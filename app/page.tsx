@@ -1,6 +1,23 @@
 import Link from "next/link";
+import {
+  BitcoinIcon,
+  EyeOffIcon,
+  KeyRoundIcon,
+  ShieldCheckIcon,
+  UserRoundXIcon,
+  WalletIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/constants";
+
+const features = [
+  { text: "No account required", icon: UserRoundXIcon },
+  { text: "Bitcoin only", icon: BitcoinIcon },
+  { text: "We never hold your funds", icon: ShieldCheckIcon },
+  { text: "Payments go directly to your wallet", icon: WalletIcon },
+  { text: "No donation tracking", icon: EyeOffIcon },
+  { text: "Edit your page with your Edit Key", icon: KeyRoundIcon },
+];
 
 export default function HomePage() {
   return (
@@ -25,16 +42,10 @@ export default function HomePage() {
       <section className="grid gap-4">
         <h2 className="text-sm font-medium text-muted-foreground">How it works</h2>
         <ul className="grid gap-3 text-sm sm:grid-cols-2">
-          {[
-            "No account required",
-            "Bitcoin only",
-            "We never hold your funds",
-            "Payments go directly to your wallet",
-            "No donation tracking",
-            "Edit your page with your Edit Key",
-          ].map((item) => (
-            <li key={item} className="rounded-xl bg-muted/60 px-4 py-3">
-              {item}
+          {features.map(({ text, icon: Icon }) => (
+            <li key={text} className="flex items-center gap-3 rounded-xl bg-muted/60 px-4 py-3">
+              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              {text}
             </li>
           ))}
         </ul>
