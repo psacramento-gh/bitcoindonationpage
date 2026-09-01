@@ -251,12 +251,15 @@ export function VisitForm() {
           value={editKey}
           onChange={(event) => setEditKey(event.target.value)}
           autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
           spellCheck={false}
           className="h-11 font-mono"
           aria-invalid={Boolean(error)}
+          aria-describedby={error ? "editKey-error" : undefined}
         />
         {error ? (
-          <p className="text-sm text-destructive" role="alert">
+          <p id="editKey-error" className="text-sm text-destructive" role="alert">
             {error}
           </p>
         ) : null}

@@ -8,6 +8,7 @@ import { MethodMeta } from "@/components/method-meta";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { INTRO_MAX, LINK_LABEL_MAX, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey, hallmarkIdentityFromEditKey } from "@/lib/crypto";
@@ -326,7 +327,18 @@ export function CreateWizard() {
             </AlertDescription>
           </Alert>
           <div className="grid gap-3 rounded-xl bg-muted/50 p-4">
-            <p className="break-all font-mono text-sm">{editKey}</p>
+            <label htmlFor="edit-key-value" className="text-sm font-medium">
+              Edit Key
+            </label>
+            <Input
+              id="edit-key-value"
+              readOnly
+              value={editKey}
+              onFocus={(event) => event.currentTarget.select()}
+              spellCheck={false}
+              autoComplete="off"
+              className="h-11 font-mono text-sm"
+            />
             <CopyButton value={editKey} label="Copy Edit Key" />
           </div>
           <label className="flex items-start gap-3 text-sm">
