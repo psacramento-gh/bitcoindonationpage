@@ -97,7 +97,10 @@ export function CreateWizard() {
         if (!url.ok) nextErrors.externalUrl = url.error;
       }
       setErrors(nextErrors);
-      if (Object.keys(nextErrors).length) return;
+      if (Object.keys(nextErrors).length) {
+        setFormError(firstError(nextErrors));
+        return;
+      }
       update("slug", draft.slug.trim().toLowerCase());
       setStep(1);
       return;
@@ -108,7 +111,10 @@ export function CreateWizard() {
         ? {}
         : { lightningAddress: lightning.error };
       setErrors(nextErrors);
-      if (!lightning.ok) return;
+      if (!lightning.ok) {
+        setFormError(lightning.error);
+        return;
+      }
       setStep(2);
       return;
     }
@@ -127,7 +133,10 @@ export function CreateWizard() {
         if (!result.ok) nextErrors.bip47PaymentCode = result.error;
       }
       setErrors(nextErrors);
-      if (Object.keys(nextErrors).length) return;
+      if (Object.keys(nextErrors).length) {
+        setFormError(firstError(nextErrors));
+        return;
+      }
       setEditKey((current) => current ?? generateEditKey());
       setStep(3);
       return;
@@ -136,7 +145,11 @@ export function CreateWizard() {
       const content = draftToContent(draft);
       const nextErrors = validatePageContent(content);
       setErrors(nextErrors);
-      if (firstError(nextErrors)) return;
+      const previewError = firstError(nextErrors);
+      if (previewError) {
+        setFormError(previewError);
+        return;
+      }
       setEditKey((current) => current ?? generateEditKey());
       setStep(4);
     }

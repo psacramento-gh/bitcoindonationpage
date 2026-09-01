@@ -37,9 +37,14 @@ async function createPostgresDb(url: string) {
 }
 
 async function createPgliteDb() {
+  if (process.env.VERCEL) {
+    throw new Error("DATABASE_URL is required on Vercel.");
+  }
+  const { mkdirSync } = await import("node:fs");
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
   const dataDir = process.env.PGLITE_DATA_DIR || ".data/pglite";
+  mkdirSync(dataDir, { recursive: true });
   const client = new PGlite(dataDir);
   await client.exec(SCHEMA_SQL);
   return drizzle(client, { schema });
