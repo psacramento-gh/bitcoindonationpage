@@ -21,6 +21,9 @@ const BIP47_EXAMPLE =
 const BOLT12_EXAMPLE =
   "lno1qgsqvgnwgcg35z6ee2h3yczraddm72xrfua9uve2rlrm9deu7xyfzrc2q42xjurnyyfqys2zzcssx06thlxk00g0epvynxff5vj46p3en8hz8ax9uy4ckyyfuyet8eqg";
 
+const PHOENIX_BOLT12_OFFER =
+  "lno1zrxq8pjw7qjlm68mtp7e3yvxee4y5xrgjhhyf2fxhlphpckrvevh50u0qgdp960mnlm0lj7klh8djf0s6uxn65pw53k6qjj0lumssvuyj773sqsrq2358xsr57yjq2v3dwev8thg3vtpvy92k7r0nmnp7vzjvzqrw4qsqvmzcu8q9d44de9hme3zn4chjsmuqr9hsx79v8xc7ngp0tz6vjx44d5znmt5l8ertl3yk5a3pk77vmsm2hkyqfcv34a2sunzmjz0w8amytk7uh4hv74wm7va6tlwx26g0dq64z3czqqs5qdgvkad0p7slurqtg2cskujk5";
+
 function silentPaymentAddress(): string {
   const scan = secp256k1.getPublicKey(secp256k1.utils.randomSecretKey(), true);
   const spend = secp256k1.getPublicKey(secp256k1.utils.randomSecretKey(), true);
@@ -43,6 +46,9 @@ describe("Lightning Address", () => {
 describe("BOLT 12", () => {
   it("accepts a decoded offer", () => {
     expect(validateBolt12Offer(BOLT12_EXAMPLE).ok).toBe(true);
+  });
+  it("accepts a Phoenix offer that uses blinded paths", () => {
+    expect(validateBolt12Offer(PHOENIX_BOLT12_OFFER).ok).toBe(true);
   });
   it("rejects invoices and random strings", () => {
     expect(validateBolt12Offer("lnbc1something").ok).toBe(false);
