@@ -21,9 +21,39 @@ npm run dev
 
 Without `DATABASE_URL`, the app stores data in a local PGlite database under `.data/pglite`.
 
-## Production
+## Database
 
-Set `DATABASE_URL` to a PostgreSQL-compatible database (Neon or Vercel Marketplace Postgres recommended) and `NEXT_PUBLIC_APP_URL` to the public origin.
+The app applies its own schema on first connection. You do not need a separate migration command.
+
+### Local
+
+Leave `DATABASE_URL` unset. Data is stored in `.data/pglite`.
+
+To use Postgres locally instead, put a connection string in `.env.local`:
+
+```bash
+DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DATABASE
+```
+
+### Production (Vercel + Neon)
+
+This project needs a PostgreSQL-compatible `DATABASE_URL` on Vercel. Preview and production will not persist pages without it.
+
+1. Open the Vercel project: [bitcoindonationpage](https://vercel.com/sacramentop/bitcoindonationpage/stores)
+2. Install **Neon** from the Vercel Marketplace and connect it to this project for Production, Preview, and Development.
+3. Confirm Vercel created `DATABASE_URL` (Neon may also set `DATABASE_URL_UNPOOLED`; this app uses `DATABASE_URL`).
+4. Add `NEXT_PUBLIC_APP_URL` for Production and Preview, for example `https://bitcoindonationpage.vercel.app`.
+5. Redeploy the latest preview or production deployment.
+
+CLI equivalent after `vercel login` and `vercel link`:
+
+```bash
+npx vercel integration add neon --name bitcoindonationpage-db -e production -e preview -e development
+npx vercel env add NEXT_PUBLIC_APP_URL
+npx vercel env pull .env.local
+```
+
+Tables (`pages`, `sessions`, `slug_reservations`, `rate_limits`) are created automatically the first time the app connects.
 
 Protect write routes with Vercel WAF rate limits and BotID Deep Analysis in the project Firewall settings. Application-level rate limits are also configurable through environment variables.
 

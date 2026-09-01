@@ -2,14 +2,11 @@ import { drizzle as drizzlePg } from "drizzle-orm/postgres-js";
 import { schema } from "@/lib/db/schema";
 import { SCHEMA_SQL } from "@/lib/db/sql";
 
-type AppDb =
-  | ReturnType<typeof drizzlePg<typeof schema>>
-  | Awaited<ReturnType<typeof createPgliteDb>>;
+type AppDb = ReturnType<typeof drizzlePg<typeof schema>>;
 
 declare global {
   var __bdpDb: AppDb | undefined;
   var __bdpDbReady: Promise<AppDb> | undefined;
-  var __bdpPglite: Awaited<ReturnType<typeof createPgliteDb>> | undefined;
 }
 
 function shouldUseSsl(url: string): boolean {
@@ -30,6 +27,10 @@ async function createPostgresDb(url: string) {
   const client = postgres(url, {
     max: 1,
     ssl: shouldUseSsl(url) ? "require" : false,
+    // Neon pooled (PgBouncer) connections do not support prepared statements.
+    prepare: false,
+    idle_timeout: 20,
+    connect_timeout: 10,
   });
   for (const statement of splitSql(SCHEMA_SQL)) {
     await client.unsafe(statement);
@@ -37,11 +38,10 @@ async function createPostgresDb(url: string) {
   return drizzlePg(client, { schema });
 }
 
-async function createPgliteDb() {
+async function createPgliteDb(): Promise<AppDb> {
   if (process.env.VERCEL) {
     throw new Error("DATABASE_URL is required on Vercel.");
   }
-  if (globalThis.__bdpPglite) return globalThis.__bdpPglite;
   const { mkdirSync } = await import("node:fs");
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
@@ -49,9 +49,7 @@ async function createPgliteDb() {
   mkdirSync(dataDir, { recursive: true });
   const client = new PGlite(dataDir);
   await client.exec(SCHEMA_SQL);
-  const db = drizzle(client, { schema });
-  globalThis.__bdpPglite = db;
-  return db;
+  return drizzle(client, { schema }) as unknown as AppDb;
 }
 
 export async function getDb(): Promise<AppDb> {
@@ -66,7 +64,6 @@ export async function getDb(): Promise<AppDb> {
       } catch (error) {
         globalThis.__bdpDb = undefined;
         globalThis.__bdpDbReady = undefined;
-        globalThis.__bdpPglite = undefined;
         throw error;
       }
     })();
