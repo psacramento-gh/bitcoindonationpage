@@ -2,7 +2,7 @@ import { bech32m } from "@scure/base";
 import { base58check } from "@scure/base";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { decodeBolt12, Bech32mPrefix } from "bolt12-ts";
+import { inspectBolt12Offer } from "@/lib/bolt12";
 import {
   INTRO_MAX,
   LINK_LABEL_MAX,
@@ -69,25 +69,21 @@ export function validateLightningAddress(value: string): { ok: true } | { ok: fa
 }
 
 export function validateBolt12Offer(value: string): { ok: true } | { ok: false; error: string } {
-  const offer = value.trim();
-  if (!offer) {
+  const failure = inspectBolt12Offer(value);
+  if (!failure) return ok();
+  if (failure === "empty") {
     return fail(
       "Enter the BOLT 12 Offer provided by your wallet. Offers are usually long strings that start with lno1."
     );
   }
-  try {
-    const decoded = decodeBolt12(offer.toLowerCase());
-    if (decoded.prefix !== Bech32mPrefix.Offer) {
-      return fail(
-        "This is not a BOLT 12 Offer. Enter the reusable offer from your wallet, which usually starts with lno1."
-      );
-    }
-    return ok();
-  } catch {
+  if (failure === "not-offer") {
     return fail(
-      "This does not look like a valid BOLT 12 Offer. Enter the reusable offer provided by your wallet."
+      "This is not a BOLT 12 Offer. Enter the reusable offer from your wallet, which usually starts with lno1."
     );
   }
+  return fail(
+    "This does not look like a valid BOLT 12 Offer. Enter the reusable offer provided by your wallet."
+  );
 }
 
 export function validateSilentPaymentAddress(
