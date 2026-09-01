@@ -9,6 +9,7 @@ type AppDb =
 declare global {
   var __bdpDb: AppDb | undefined;
   var __bdpDbReady: Promise<AppDb> | undefined;
+  var __bdpPglite: Awaited<ReturnType<typeof createPgliteDb>> | undefined;
 }
 
 function shouldUseSsl(url: string): boolean {
@@ -40,6 +41,7 @@ async function createPgliteDb() {
   if (process.env.VERCEL) {
     throw new Error("DATABASE_URL is required on Vercel.");
   }
+  if (globalThis.__bdpPglite) return globalThis.__bdpPglite;
   const { mkdirSync } = await import("node:fs");
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
@@ -47,17 +49,26 @@ async function createPgliteDb() {
   mkdirSync(dataDir, { recursive: true });
   const client = new PGlite(dataDir);
   await client.exec(SCHEMA_SQL);
-  return drizzle(client, { schema });
+  const db = drizzle(client, { schema });
+  globalThis.__bdpPglite = db;
+  return db;
 }
 
 export async function getDb(): Promise<AppDb> {
   if (globalThis.__bdpDb) return globalThis.__bdpDb;
   if (!globalThis.__bdpDbReady) {
     globalThis.__bdpDbReady = (async () => {
-      const url = process.env.DATABASE_URL;
-      const db = url ? await createPostgresDb(url) : await createPgliteDb();
-      globalThis.__bdpDb = db;
-      return db;
+      try {
+        const url = process.env.DATABASE_URL;
+        const db = url ? await createPostgresDb(url) : await createPgliteDb();
+        globalThis.__bdpDb = db;
+        return db;
+      } catch (error) {
+        globalThis.__bdpDb = undefined;
+        globalThis.__bdpDbReady = undefined;
+        globalThis.__bdpPglite = undefined;
+        throw error;
+      }
     })();
   }
   return globalThis.__bdpDbReady;
