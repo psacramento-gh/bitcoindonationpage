@@ -32,6 +32,7 @@ import {
   type FieldErrors,
 } from "@/lib/validation";
 import { CopyButton } from "@/components/copy-button";
+import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 
 const STEPS = [
   "Page information",
@@ -193,11 +194,11 @@ export function CreateWizard() {
 
   return (
     <div className="grid gap-8">
-      <div className="grid gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className={PAGE_TITLE_CLASS}>{STEPS[step]}</h1>
         <p className="text-sm text-muted-foreground">
           Step {step + 1} of {STEPS.length}
         </p>
-        <h1 className="text-2xl font-medium tracking-tight">{STEPS[step]}</h1>
         <ol className="sr-only">
           {STEPS.map((name, index) => (
             <li key={name} aria-current={index === step ? "step" : undefined}>

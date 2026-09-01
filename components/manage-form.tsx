@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { AreaField, TextField } from "@/components/form-fields";
 import { DonationPageView } from "@/components/donation-page-view";
+import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,7 +91,7 @@ export function ManageForm({ page }: { page: PublicPage }) {
     <div className="grid gap-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-2">
-          <h1 className="text-2xl font-medium tracking-tight">Manage your page</h1>
+          <h1 className={PAGE_TITLE_CLASS}>Manage your page</h1>
           <p className="text-sm text-muted-foreground">
             This browser will remain authorized to edit this page for {SESSION_TTL_DAYS} days.
           </p>
@@ -239,7 +240,7 @@ export function VisitForm() {
   return (
     <form className="grid gap-5" onSubmit={onSubmit}>
       <div className="grid gap-2">
-        <h1 className="text-2xl font-medium tracking-tight">Edit your page</h1>
+        <h1 className={PAGE_TITLE_CLASS}>Edit your page</h1>
         <p className="text-sm text-muted-foreground">
           Paste your Edit Key. After a successful check, this browser can manage the page for {SESSION_TTL_DAYS} days.
         </p>
