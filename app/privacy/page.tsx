@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { APP_NAME } from "@/lib/constants";
+
+export const metadata: Metadata = {
+  title: "Privacy",
+};
+
+export default function PrivacyPage() {
+  return (
+    <article className="grid gap-6 text-sm leading-6">
+      <h1 className="text-3xl font-medium tracking-tight">Privacy</h1>
+      <p>
+        {APP_NAME} is designed so anyone can publish a Bitcoin donation page without creating an account.
+        No account or personal information is required.
+      </p>
+      <p>
+        Public page content is stored, including the title, introduction, optional external link, chosen URL slug, and the public payment identifiers you provide. Those identifiers are shown on the public page so donors can pay you directly.
+      </p>
+      <p>
+        The raw Edit Key is not stored. The service stores only a one-way verifier used to recognize that key later. If the Edit Key is lost, it cannot be recovered.
+      </p>
+      <p>
+        The service does not track Bitcoin payments, does not confirm donations, and does not custody funds. Payments go from the donor to the recipient wallet.
+      </p>
+      <p>
+        Infrastructure providers such as the host and database may process standard operational request data needed to run the website. Donation pages default to <code>noindex</code>. Public pages remain reachable by anyone who knows the URL.
+      </p>
+    </article>
+  );
+}

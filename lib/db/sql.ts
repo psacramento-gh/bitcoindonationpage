@@ -1,0 +1,43 @@
+export const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS pages (
+  id text PRIMARY KEY,
+  slug text NOT NULL,
+  title text NOT NULL,
+  intro text NOT NULL,
+  external_url text,
+  external_link_label text,
+  lightning_address text NOT NULL,
+  bolt12_offer text,
+  silent_payment_address text,
+  bip47_payment_code text,
+  edit_key_verifier text NOT NULL,
+  hallmark_identity text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS pages_slug_unique ON pages (slug);
+CREATE UNIQUE INDEX IF NOT EXISTS pages_edit_key_verifier_unique ON pages (edit_key_verifier);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id text PRIMARY KEY,
+  page_id text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  session_token_hash text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS sessions_token_hash_unique ON sessions (session_token_hash);
+CREATE INDEX IF NOT EXISTS sessions_page_id_idx ON sessions (page_id);
+
+CREATE TABLE IF NOT EXISTS slug_reservations (
+  slug text PRIMARY KEY,
+  page_id text NOT NULL,
+  reserved_until timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS slug_reservations_until_idx ON slug_reservations (reserved_until);
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key text PRIMARY KEY,
+  window_start timestamptz NOT NULL,
+  count integer NOT NULL
+);
+`;

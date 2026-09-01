@@ -1,0 +1,83 @@
+export type PageContent = {
+  slug: string;
+  title: string;
+  intro: string;
+  externalUrl: string | null;
+  externalLinkLabel: string | null;
+  lightningAddress: string;
+  bolt12Offer: string | null;
+  silentPaymentAddress: string | null;
+  bip47PaymentCode: string | null;
+};
+
+export type PublicPage = PageContent & {
+  id: string;
+  hallmarkIdentity: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type PageDraft = {
+  title: string;
+  intro: string;
+  externalUrl: string;
+  externalLinkLabel: string;
+  slug: string;
+  lightningAddress: string;
+  bolt12Enabled: boolean;
+  bolt12Offer: string;
+  silentEnabled: boolean;
+  silentPaymentAddress: string;
+  bip47Enabled: boolean;
+  bip47PaymentCode: string;
+};
+
+export const emptyDraft = (): PageDraft => ({
+  title: "",
+  intro: "",
+  externalUrl: "",
+  externalLinkLabel: "",
+  slug: "",
+  lightningAddress: "",
+  bolt12Enabled: false,
+  bolt12Offer: "",
+  silentEnabled: false,
+  silentPaymentAddress: "",
+  bip47Enabled: false,
+  bip47PaymentCode: "",
+});
+
+export function draftToContent(draft: PageDraft): PageContent {
+  return {
+    slug: draft.slug.trim(),
+    title: draft.title.trim(),
+    intro: draft.intro.trim(),
+    externalUrl: draft.externalUrl.trim() || null,
+    externalLinkLabel: draft.externalLinkLabel.trim() || null,
+    lightningAddress: draft.lightningAddress.trim(),
+    bolt12Offer: draft.bolt12Enabled ? draft.bolt12Offer.trim() || null : null,
+    silentPaymentAddress: draft.silentEnabled
+      ? draft.silentPaymentAddress.trim() || null
+      : null,
+    bip47PaymentCode: draft.bip47Enabled
+      ? draft.bip47PaymentCode.trim() || null
+      : null,
+  };
+}
+
+export function pageToDraft(page: PageContent): PageDraft {
+  return {
+    title: page.title,
+    intro: page.intro,
+    externalUrl: page.externalUrl ?? "",
+    externalLinkLabel: page.externalLinkLabel ?? "",
+    slug: page.slug,
+    lightningAddress: page.lightningAddress,
+    bolt12Enabled: Boolean(page.bolt12Offer),
+    bolt12Offer: page.bolt12Offer ?? "",
+    silentEnabled: Boolean(page.silentPaymentAddress),
+    silentPaymentAddress: page.silentPaymentAddress ?? "",
+    bip47Enabled: Boolean(page.bip47PaymentCode),
+    bip47PaymentCode: page.bip47PaymentCode ?? "",
+  };
+}
