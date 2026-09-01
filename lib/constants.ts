@@ -1,0 +1,58 @@
+export const APP_NAME = "Bitcoin Donation Page";
+
+export const TITLE_MAX = 80;
+export const INTRO_MAX = 500;
+export const LINK_LABEL_MAX = 40;
+export const SLUG_MIN = 3;
+export const SLUG_MAX = 48;
+
+export const SESSION_TTL_DAYS = 30;
+export const SESSION_TTL_MS = SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+export const SESSION_COOKIE = "bdp_session";
+
+export const SLUG_RESERVATION_DAYS = 30;
+
+export const RESERVED_SLUGS = [
+  "visit",
+  "create",
+  "manage",
+  "api",
+  "privacy",
+  "terms",
+  "about",
+  "admin",
+  "login",
+  "logout",
+  "robots.txt",
+  "sitemap.xml",
+  "favicon.ico",
+] as const;
+
+export const PRIVACY_DISCLAIMER =
+  "These payment methods can improve payment privacy compared with repeatedly publishing a traditional Bitcoin address, but they do not make you anonymous.";
+
+export function envInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+export const RATE_LIMITS = {
+  create: {
+    max: () => envInt("RATE_LIMIT_CREATE_MAX", 5),
+    windowSeconds: () => envInt("RATE_LIMIT_CREATE_WINDOW_SECONDS", 3600),
+  },
+  visit: {
+    max: () => envInt("RATE_LIMIT_VISIT_MAX", 20),
+    windowSeconds: () => envInt("RATE_LIMIT_VISIT_WINDOW_SECONDS", 900),
+  },
+  mutate: {
+    max: () => envInt("RATE_LIMIT_MUTATE_MAX", 30),
+    windowSeconds: () => envInt("RATE_LIMIT_MUTATE_WINDOW_SECONDS", 900),
+  },
+  slug: {
+    max: () => envInt("RATE_LIMIT_SLUG_MAX", 60),
+    windowSeconds: () => envInt("RATE_LIMIT_SLUG_WINDOW_SECONDS", 60),
+  },
+} as const;

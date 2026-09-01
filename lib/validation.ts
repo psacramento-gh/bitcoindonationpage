@@ -1,0 +1,251 @@
+import { bech32m } from "@scure/base";
+import { base58check } from "@scure/base";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { secp256k1 } from "@noble/curves/secp256k1.js";
+import { decodeBolt12, Bech32mPrefix } from "bolt12-ts";
+import {
+  INTRO_MAX,
+  LINK_LABEL_MAX,
+  TITLE_MAX,
+} from "@/lib/constants";
+import { slugFormatError } from "@/lib/slugs";
+import type { PageContent } from "@/lib/types";
+
+export type FieldErrors = Partial<
+  Record<
+    | "title"
+    | "intro"
+    | "externalUrl"
+    | "externalLinkLabel"
+    | "slug"
+    | "lightningAddress"
+    | "bolt12Offer"
+    | "silentPaymentAddress"
+    | "bip47PaymentCode",
+    string
+  >
+>;
+
+const b58check = base58check(sha256);
+
+function fail(message: string): { ok: false; error: string } {
+  return { ok: false, error: message };
+}
+
+function ok(): { ok: true } {
+  return { ok: true };
+}
+
+export function validateLightningAddress(value: string): { ok: true } | { ok: false; error: string } {
+  const address = value.trim();
+  if (!address) {
+    return fail(
+      "Enter your Lightning Address in the format name@example.com, as shown by your wallet."
+    );
+  }
+  if (address.length > 320) {
+    return fail(
+      "This does not look like a valid Lightning Address. Enter it in the format name@example.com."
+    );
+  }
+  const parts = address.split("@");
+  if (parts.length !== 2) {
+    return fail(
+      "This does not look like a valid Lightning Address. Enter it in the format name@example.com."
+    );
+  }
+  const [name, domain] = parts;
+  if (!/^[a-zA-Z0-9._+-]{1,64}$/.test(name)) {
+    return fail(
+      "This does not look like a valid Lightning Address. Enter it in the format name@example.com."
+    );
+  }
+  if (!/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(domain) || domain.startsWith("-") || domain.endsWith("-") || domain.includes("..")) {
+    return fail(
+      "This does not look like a valid Lightning Address. Enter it in the format name@example.com."
+    );
+  }
+  return ok();
+}
+
+export function validateBolt12Offer(value: string): { ok: true } | { ok: false; error: string } {
+  const offer = value.trim();
+  if (!offer) {
+    return fail(
+      "Enter the BOLT 12 Offer provided by your wallet. Offers are usually long strings that start with lno1."
+    );
+  }
+  try {
+    const decoded = decodeBolt12(offer.toLowerCase());
+    if (decoded.prefix !== Bech32mPrefix.Offer) {
+      return fail(
+        "This is not a BOLT 12 Offer. Enter the reusable offer from your wallet, which usually starts with lno1."
+      );
+    }
+    return ok();
+  } catch {
+    return fail(
+      "This does not look like a valid BOLT 12 Offer. Enter the reusable offer provided by your wallet."
+    );
+  }
+}
+
+export function validateSilentPaymentAddress(
+  value: string
+): { ok: true } | { ok: false; error: string } {
+  const address = value.trim();
+  const message =
+    "This does not look like a valid Silent Payment address. Enter the reusable Silent Payments address provided by your wallet.";
+  if (!address) {
+    return fail(message);
+  }
+  try {
+    const decoded = bech32m.decode(address.toLowerCase(), 1023);
+    if (decoded.prefix !== "sp") {
+      return fail(message);
+    }
+    if (decoded.words.length < 1) {
+      return fail(message);
+    }
+    const version = decoded.words[0];
+    if (version !== 0) {
+      return fail(message);
+    }
+    const payload = bech32m.fromWords(decoded.words.slice(1));
+    if (payload.length !== 66) {
+      return fail(message);
+    }
+    const scan = payload.slice(0, 33);
+    const spend = payload.slice(33);
+    if (scan[0] !== 2 && scan[0] !== 3) return fail(message);
+    if (spend[0] !== 2 && spend[0] !== 3) return fail(message);
+    if (!secp256k1.utils.isValidPublicKey(scan, true)) return fail(message);
+    if (!secp256k1.utils.isValidPublicKey(spend, true)) return fail(message);
+    return ok();
+  } catch {
+    return fail(message);
+  }
+}
+
+export function validateBip47PaymentCode(
+  value: string
+): { ok: true } | { ok: false; error: string } {
+  const code = value.trim();
+  const message =
+    "This does not look like a valid BIP47 payment code. Enter the reusable payment code provided by your wallet.";
+  if (!code) {
+    return fail(message);
+  }
+  try {
+    const decoded = b58check.decode(code);
+    if (decoded.length !== 81) {
+      return fail(message);
+    }
+    if (decoded[0] !== 0x47) {
+      return fail(message);
+    }
+    const payload = decoded.slice(1);
+    const version = payload[0];
+    if (version !== 0x01 && version !== 0x02) {
+      return fail(message);
+    }
+    const sign = payload[2];
+    if (sign !== 0x02 && sign !== 0x03) {
+      return fail(message);
+    }
+    const pubkey = payload.slice(2, 35);
+    if (!secp256k1.utils.isValidPublicKey(pubkey, true)) {
+      return fail(message);
+    }
+    return ok();
+  } catch {
+    return fail(message);
+  }
+}
+
+export function validateExternalUrl(
+  value: string
+): { ok: true } | { ok: false; error: string } {
+  const url = value.trim();
+  if (!url) return ok();
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return fail("Enter a valid http:// or https:// URL.");
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return fail("Only http:// and https:// URLs are allowed.");
+  }
+  if (!parsed.hostname) {
+    return fail("Enter a valid http:// or https:// URL.");
+  }
+  return ok();
+}
+
+export function validateTitle(value: string): { ok: true } | { ok: false; error: string } {
+  const title = value.trim();
+  if (!title) return fail("Enter a page title.");
+  if (title.length > TITLE_MAX) {
+    return fail(`Keep the title to ${TITLE_MAX} characters or fewer.`);
+  }
+  return ok();
+}
+
+export function validateIntro(value: string): { ok: true } | { ok: false; error: string } {
+  const intro = value.trim();
+  if (!intro) return fail("Enter a short introduction.");
+  if (intro.length > INTRO_MAX) {
+    return fail(`Keep the introduction to ${INTRO_MAX} characters or fewer.`);
+  }
+  return ok();
+}
+
+export function validateLinkLabel(
+  value: string,
+  url: string
+): { ok: true } | { ok: false; error: string } {
+  const label = value.trim();
+  if (!url.trim() && !label) return ok();
+  if (url.trim() && !label) {
+    return fail("Add a short label for your external link.");
+  }
+  if (label.length > LINK_LABEL_MAX) {
+    return fail(`Keep the link label to ${LINK_LABEL_MAX} characters or fewer.`);
+  }
+  return ok();
+}
+
+export function validatePageContent(input: PageContent): FieldErrors {
+  const errors: FieldErrors = {};
+  const title = validateTitle(input.title);
+  if (!title.ok) errors.title = title.error;
+  const intro = validateIntro(input.intro);
+  if (!intro.ok) errors.intro = intro.error;
+  const url = validateExternalUrl(input.externalUrl ?? "");
+  if (!url.ok) errors.externalUrl = url.error;
+  const label = validateLinkLabel(input.externalLinkLabel ?? "", input.externalUrl ?? "");
+  if (!label.ok) errors.externalLinkLabel = label.error;
+  const slugError = slugFormatError(input.slug);
+  if (slugError) errors.slug = slugError;
+  const lightning = validateLightningAddress(input.lightningAddress);
+  if (!lightning.ok) errors.lightningAddress = lightning.error;
+  if (input.bolt12Offer) {
+    const bolt12 = validateBolt12Offer(input.bolt12Offer);
+    if (!bolt12.ok) errors.bolt12Offer = bolt12.error;
+  }
+  if (input.silentPaymentAddress) {
+    const silent = validateSilentPaymentAddress(input.silentPaymentAddress);
+    if (!silent.ok) errors.silentPaymentAddress = silent.error;
+  }
+  if (input.bip47PaymentCode) {
+    const bip47 = validateBip47PaymentCode(input.bip47PaymentCode);
+    if (!bip47.ok) errors.bip47PaymentCode = bip47.error;
+  }
+  return errors;
+}
+
+export function firstError(errors: FieldErrors): string | null {
+  const values = Object.values(errors).filter(Boolean);
+  return values[0] ?? null;
+}

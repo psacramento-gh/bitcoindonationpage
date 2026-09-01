@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { bech32m } from "@scure/base";
+import { secp256k1 } from "@noble/curves/secp256k1.js";
+import {
+  validateBip47PaymentCode,
+  validateBolt12Offer,
+  validateExternalUrl,
+  validateLightningAddress,
+  validateSilentPaymentAddress,
+} from "@/lib/validation";
+import { slugFormatError } from "@/lib/slugs";
+import {
+  editKeyVerifier,
+  generateEditKey,
+  hallmarkIdentityFromEditKey,
+} from "@/lib/crypto";
+
+const BIP47_EXAMPLE =
+  "PM8TJTLJbPRGxSbc8EJi42Wrr6QbNSaSSVJ5Y3E4pbCYiTHUskHg13935Ubb7q8tx9GVbh2UuRnBc3WSyJHhUrw8KhprKnn9eDznYGieTzFcwQRya4GA";
+
+const BOLT12_EXAMPLE =
+  "lno1qgsqvgnwgcg35z6ee2h3yczraddm72xrfua9uve2rlrm9deu7xyfzrc2q42xjurnyyfqys2zzcssx06thlxk00g0epvynxff5vj46p3en8hz8ax9uy4ckyyfuyet8eqg";
+
+function silentPaymentAddress(): string {
+  const scan = secp256k1.getPublicKey(secp256k1.utils.randomSecretKey(), true);
+  const spend = secp256k1.getPublicKey(secp256k1.utils.randomSecretKey(), true);
+  const payload = new Uint8Array(66);
+  payload.set(scan, 0);
+  payload.set(spend, 33);
+  return bech32m.encode("sp", [0, ...bech32m.toWords(payload)], 1023);
+}
+
+describe("Lightning Address", () => {
+  it("accepts a well-formed address", () => {
+    expect(validateLightningAddress("you@example.com").ok).toBe(true);
+  });
+  it("rejects malformed values", () => {
+    expect(validateLightningAddress("not-an-address").ok).toBe(false);
+    expect(validateLightningAddress("bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh").ok).toBe(false);
+  });
+});
+
+describe("BOLT 12", () => {
+  it("accepts a decoded offer", () => {
+    expect(validateBolt12Offer(BOLT12_EXAMPLE).ok).toBe(true);
+  });
+  it("rejects invoices and random strings", () => {
+    expect(validateBolt12Offer("lnbc1something").ok).toBe(false);
+    expect(validateBolt12Offer("hello").ok).toBe(false);
+  });
+});
+
+describe("Silent Payments", () => {
+  it("accepts a mainnet BIP352 address", () => {
+    expect(validateSilentPaymentAddress(silentPaymentAddress()).ok).toBe(true);
+  });
+  it("rejects traditional Bitcoin addresses", () => {
+    expect(validateSilentPaymentAddress("bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh").ok).toBe(false);
+    expect(validateSilentPaymentAddress("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa").ok).toBe(false);
+    expect(validateSilentPaymentAddress("tsp1qqtest").ok).toBe(false);
+  });
+});
+
+describe("BIP47", () => {
+  it("accepts a valid payment code", () => {
+    expect(validateBip47PaymentCode(BIP47_EXAMPLE).ok).toBe(true);
+  });
+  it("rejects traditional addresses", () => {
+    expect(validateBip47PaymentCode("bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh").ok).toBe(false);
+  });
+});
+
+describe("external URLs", () => {
+  it("allows http and https only", () => {
+    expect(validateExternalUrl("https://example.com").ok).toBe(true);
+    expect(validateExternalUrl("http://example.com/path").ok).toBe(true);
+    expect(validateExternalUrl("javascript:alert(1)").ok).toBe(false);
+    expect(validateExternalUrl("data:text/html,hi").ok).toBe(false);
+  });
+});
+
+describe("slugs", () => {
+  it("enforces format and reserved names", () => {
+    expect(slugFormatError("paulo")).toBeNull();
+    expect(slugFormatError("bitcoin-research")).toBeNull();
+    expect(slugFormatError("ab")).not.toBeNull();
+    expect(slugFormatError("-abc")).not.toBeNull();
+    expect(slugFormatError("abc-")).not.toBeNull();
+    expect(slugFormatError("ab--c")).not.toBeNull();
+    expect(slugFormatError("Create")).not.toBeNull();
+    expect(slugFormatError("create")).not.toBeNull();
+    expect(slugFormatError("visit")).not.toBeNull();
+  });
+});
+
+describe("edit key derivations", () => {
+  it("generates 256-bit keys and domain-separated hashes", () => {
+    const key = generateEditKey();
+    expect(key.startsWith("bdp_")).toBe(true);
+    const verifier = editKeyVerifier(key);
+    const identity = hallmarkIdentityFromEditKey(key);
+    expect(verifier).toHaveLength(64);
+    expect(identity).toHaveLength(64);
+    expect(verifier).not.toBe(identity);
+    expect(editKeyVerifier(key)).toBe(verifier);
+  });
+});
