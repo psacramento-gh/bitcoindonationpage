@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DonationPageView } from "@/components/donation-page-view";
 import { AreaField, Field, TextField } from "@/components/form-fields";
 import { MethodMeta } from "@/components/method-meta";
@@ -47,6 +47,7 @@ const STEPS = [
 type Step = 0 | 1 | 2 | 3 | 4 | 5;
 
 export function CreateWizard() {
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState<Step>(0);
   const [draft, setDraft] = useState<PageDraft>(emptyDraft);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -69,6 +70,11 @@ export function CreateWizard() {
     }
     return false;
   }, [step, draft, slugChecking]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -204,7 +210,9 @@ export function CreateWizard() {
   return (
     <div className="grid gap-8">
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className={PAGE_TITLE_CLASS}>{STEPS[step]}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={PAGE_TITLE_CLASS}>
+          {STEPS[step]}
+        </h1>
         <p className="text-sm text-muted-foreground">
           Step {step + 1} of {STEPS.length}
         </p>
