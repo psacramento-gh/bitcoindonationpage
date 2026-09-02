@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { AreaField, TextField } from "@/components/form-fields";
 import { DonationPageView } from "@/components/donation-page-view";
@@ -19,8 +20,13 @@ import { MethodMeta } from "@/components/method-meta";
 import { Field } from "@/components/form-fields";
 import { Switch } from "@/components/ui/switch";
 
+function draftsEqual(a: PageDraft, b: PageDraft): boolean {
+  return (Object.keys(a) as (keyof PageDraft)[]).every((key) => a[key] === b[key]);
+}
+
 export function ManageForm({ page }: { page: PublicPage }) {
   const router = useRouter();
+  const [savedDraft, setSavedDraft] = useState<PageDraft>(() => pageToDraft(page));
   const [draft, setDraft] = useState<PageDraft>(() => pageToDraft(page));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -28,6 +34,7 @@ export function ManageForm({ page }: { page: PublicPage }) {
   const [preview, setPreview] = useState(false);
   const [deleteSlug, setDeleteSlug] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const isDirty = !draftsEqual(draft, savedDraft);
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -48,9 +55,20 @@ export function ManageForm({ page }: { page: PublicPage }) {
         setFormError(data.error || "Unable to save changes.");
         return;
       }
-      router.refresh();
+      const savedSlug = data.slug ?? draft.slug;
+      const nextDraft = { ...draft, slug: savedSlug };
+      setSavedDraft(nextDraft);
+      setDraft(nextDraft);
       setFormError(null);
       setErrors({});
+      router.refresh();
+      toast.success("Your page has been updated", {
+        description: "Changes are live for visitors.",
+        action: {
+          label: "View page",
+          onClick: () => window.open(`/${savedSlug}`, "_blank", "noopener,noreferrer"),
+        },
+      });
     } catch {
       setFormError("Unable to save changes. Please try again.");
     } finally {
@@ -128,21 +146,21 @@ export function ManageForm({ page }: { page: PublicPage }) {
         <Button type="button" variant="outline" className="h-11" onClick={() => setPreview((value) => !value)}>
           {preview ? "Edit" : "Preview"}
         </Button>
-        <Button type="button" className="h-11" onClick={save} disabled={saving}>
-          {saving ? "Saving…" : "Save changes"}
+        <Button type="button" className="h-11" onClick={save} disabled={saving || !isDirty}>
+          {saving ? "Saving…" : isDirty ? "Save changes" : "Saved"}
         </Button>
       </div>
 
       <section className="grid gap-4 rounded-xl ring-1 ring-destructive/30 p-4">
         <h2 className="font-medium">Delete this donation page permanently?</h2>
         <p className="text-sm text-muted-foreground">
-          Type the current slug <span className="font-mono">{page.slug}</span> to confirm. This cannot be undone.
+          Type the current slug <span className="font-mono">{savedDraft.slug}</span> to confirm. This cannot be undone.
         </p>
         <div className="grid gap-2">
           <Label htmlFor="delete-slug">Current slug</Label>
           <Input id="delete-slug" value={deleteSlug} onChange={(event) => setDeleteSlug(event.target.value)} className="h-11" />
         </div>
-        <Button type="button" variant="destructive" className="h-11 w-fit" onClick={remove} disabled={deleting || deleteSlug !== page.slug}>
+        <Button type="button" variant="destructive" className="h-11 w-fit" onClick={remove} disabled={deleting || deleteSlug !== savedDraft.slug}>
           {deleting ? "Deleting…" : "Delete page"}
         </Button>
       </section>
