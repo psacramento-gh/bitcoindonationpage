@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bech32m } from "@scure/base";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import {
+  canAdvanceCreateStep,
   validateBip47PaymentCode,
   validateBolt12Offer,
   validateExternalUrl,
@@ -9,6 +10,7 @@ import {
   validateSilentPaymentAddress,
 } from "@/lib/validation";
 import { slugFormatError } from "@/lib/slugs";
+import { emptyDraft } from "@/lib/types";
 import {
   editKeyVerifier,
   generateEditKey,
@@ -96,6 +98,41 @@ describe("slugs", () => {
     expect(slugFormatError("Create")).not.toBeNull();
     expect(slugFormatError("create")).not.toBeNull();
     expect(slugFormatError("visit")).not.toBeNull();
+  });
+});
+
+describe("canAdvanceCreateStep", () => {
+  it("requires page information before continuing", () => {
+    const draft = emptyDraft();
+    expect(canAdvanceCreateStep(0, draft)).toBe(false);
+
+    draft.title = "My page";
+    expect(canAdvanceCreateStep(0, draft)).toBe(false);
+
+    draft.intro = "Support my work.";
+    expect(canAdvanceCreateStep(0, draft)).toBe(false);
+
+    draft.slug = "my-page";
+    expect(canAdvanceCreateStep(0, draft)).toBe(true);
+  });
+
+  it("requires a valid lightning address before continuing", () => {
+    const draft = emptyDraft();
+    expect(canAdvanceCreateStep(1, draft)).toBe(false);
+
+    draft.lightningAddress = "you@example.com";
+    expect(canAdvanceCreateStep(1, draft)).toBe(true);
+  });
+
+  it("requires enabled optional methods to be valid", () => {
+    const draft = emptyDraft();
+    expect(canAdvanceCreateStep(2, draft)).toBe(true);
+
+    draft.bolt12Enabled = true;
+    expect(canAdvanceCreateStep(2, draft)).toBe(false);
+
+    draft.bolt12Offer = BOLT12_EXAMPLE;
+    expect(canAdvanceCreateStep(2, draft)).toBe(true);
   });
 });
 

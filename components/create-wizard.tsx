@@ -20,6 +20,7 @@ import {
   type PageDraft,
 } from "@/lib/types";
 import {
+  canAdvanceCreateStep,
   firstError,
   validateBip47PaymentCode,
   validateBolt12Offer,
@@ -60,6 +61,11 @@ export function CreateWizard() {
     () => (editKey ? hallmarkIdentityFromEditKey(editKey) : "preview"),
     [editKey]
   );
+
+  const canContinue = useMemo(() => {
+    if (slugChecking || step > 2) return false;
+    return canAdvanceCreateStep(step, draft);
+  }, [step, draft, slugChecking]);
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -378,7 +384,7 @@ export function CreateWizard() {
           </Button>
         ) : null}
         {step < 3 ? (
-          <Button type="button" className="h-11" onClick={goNext} disabled={slugChecking}>
+          <Button type="button" className="h-11" onClick={goNext} disabled={!canContinue}>
             Continue
           </Button>
         ) : null}

@@ -8,8 +8,8 @@ import {
   LINK_LABEL_MAX,
   TITLE_MAX,
 } from "@/lib/constants";
-import { slugFormatError } from "@/lib/slugs";
-import type { PageContent } from "@/lib/types";
+import { normalizeSlugInput, slugFormatError } from "@/lib/slugs";
+import type { PageContent, PageDraft } from "@/lib/types";
 
 export type FieldErrors = Partial<
   Record<
@@ -244,4 +244,24 @@ export function validatePageContent(input: PageContent): FieldErrors {
 export function firstError(errors: FieldErrors): string | null {
   const values = Object.values(errors).filter(Boolean);
   return values[0] ?? null;
+}
+
+export function canAdvanceCreateStep(step: 0 | 1 | 2, draft: PageDraft): boolean {
+  if (step === 0) {
+    if (!validateTitle(draft.title).ok) return false;
+    if (!validateIntro(draft.intro).ok) return false;
+    if (slugFormatError(normalizeSlugInput(draft.slug))) return false;
+    if (draft.externalUrl.trim()) {
+      if (!validateExternalUrl(draft.externalUrl).ok) return false;
+      if (!validateLinkLabel(draft.externalLinkLabel, draft.externalUrl).ok) return false;
+    }
+    return true;
+  }
+  if (step === 1) {
+    return validateLightningAddress(draft.lightningAddress).ok;
+  }
+  if (draft.bolt12Enabled && !validateBolt12Offer(draft.bolt12Offer).ok) return false;
+  if (draft.silentEnabled && !validateSilentPaymentAddress(draft.silentPaymentAddress).ok) return false;
+  if (draft.bip47Enabled && !validateBip47PaymentCode(draft.bip47PaymentCode).ok) return false;
+  return true;
 }
