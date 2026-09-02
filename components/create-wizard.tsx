@@ -63,8 +63,11 @@ export function CreateWizard() {
   );
 
   const canContinue = useMemo(() => {
-    if (slugChecking || step > 2) return false;
-    return canAdvanceCreateStep(step, draft);
+    if (slugChecking) return false;
+    if (step === 0 || step === 1 || step === 2) {
+      return canAdvanceCreateStep(step, draft);
+    }
+    return false;
   }, [step, draft, slugChecking]);
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
