@@ -41,13 +41,14 @@ export function ManageForm({ page }: { page: PublicPage }) {
   }
 
   async function save() {
+    const submitted = draft;
     setSaving(true);
     setFormError(null);
     try {
       const response = await fetch("/api/manage", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draft }),
+        body: JSON.stringify({ draft: submitted }),
       });
       const data = (await response.json()) as { error?: string; errors?: FieldErrors; slug?: string };
       if (!response.ok) {
@@ -55,10 +56,18 @@ export function ManageForm({ page }: { page: PublicPage }) {
         setFormError(data.error || "Unable to save changes.");
         return;
       }
-      const savedSlug = data.slug ?? draft.slug;
-      const nextDraft = { ...draft, slug: savedSlug };
-      setSavedDraft(nextDraft);
-      setDraft(nextDraft);
+      const savedSlug = data.slug ?? submitted.slug;
+      const persisted = { ...submitted, slug: savedSlug };
+      setSavedDraft(persisted);
+      setDraft((current) => {
+        if (draftsEqual(current, submitted)) {
+          return persisted;
+        }
+        if (current.slug === submitted.slug && savedSlug !== submitted.slug) {
+          return { ...current, slug: savedSlug };
+        }
+        return current;
+      });
       setFormError(null);
       setErrors({});
       router.refresh();
