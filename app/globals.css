@@ -120,9 +120,38 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+@keyframes donation-travel {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.65;
+  }
+  90% {
+    opacity: 0.65;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
 @layer utilities {
   .text-primary {
     color: var(--primary-text);
+  }
+
+  .donation-network-particle {
+    offset-rotate: 0deg;
+    animation: donation-travel var(--duration) linear var(--delay) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .donation-network-particle {
+      animation: none !important;
+      display: none;
+    }
   }
 }
 

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   BitcoinIcon,
   EyeOffIcon,
@@ -7,7 +6,7 @@ import {
   UserRoundXIcon,
   WalletIcon,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { HeroSection } from "@/components/hero/hero-section";
 import { APP_NAME } from "@/lib/constants";
 
 const features = [
@@ -22,23 +21,7 @@ const features = [
 export default function HomePage() {
   return (
     <div className="grid gap-12">
-      <section className="grid gap-6">
-        <p className="text-sm font-medium text-primary">Bitcoin only · No account · No custody</p>
-        <h1 className="text-4xl font-medium tracking-tight text-balance">
-          Receive Bitcoin donations privately
-        </h1>
-        <p className="max-w-xl text-lg text-muted-foreground text-pretty">
-          Create a simple donation page with Lightning and privacy-conscious Bitcoin payment methods. No account. No custody. Payments go directly to your wallet.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Button nativeButton={false} render={<Link href="/create" />} className="h-11 px-4">
-            Create donation page
-          </Button>
-          <Button nativeButton={false} render={<Link href="/visit" />} variant="outline" className="h-11 px-4">
-            Edit an existing page
-          </Button>
-        </div>
-      </section>
+      <HeroSection />
       <section className="grid gap-4">
         <h2 className="text-sm font-medium text-muted-foreground">How it works</h2>
         <ul className="grid gap-3 text-sm sm:grid-cols-2">
