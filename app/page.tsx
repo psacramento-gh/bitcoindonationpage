@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   BitcoinIcon,
   EyeOffIcon,
@@ -7,7 +6,7 @@ import {
   UserRoundXIcon,
   WalletIcon,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CtaLink } from "@/components/cta-link";
 import { APP_NAME } from "@/lib/constants";
 
 const features = [
@@ -31,12 +30,10 @@ export default function HomePage() {
           Create a simple donation page with Lightning and privacy-conscious Bitcoin payment methods. No account. No custody. Payments go directly to your wallet.
         </p>
         <div className="flex flex-wrap gap-3">
-          <Button nativeButton={false} render={<Link href="/create" />} className="h-11 px-4">
-            Create donation page
-          </Button>
-          <Button nativeButton={false} render={<Link href="/visit" />} variant="outline" className="h-11 px-4">
+          <CtaLink href="/create">Create donation page</CtaLink>
+          <CtaLink href="/visit" variant="outline">
             Edit an existing page
-          </Button>
+          </CtaLink>
         </div>
       </section>
       <section className="grid gap-4">

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLinkStatus } from "next/link";
 import { useMemo, useState } from "react";
 import { DonationPageView } from "@/components/donation-page-view";
 import { AreaField, Field, TextField } from "@/components/form-fields";
@@ -34,6 +35,7 @@ import {
 } from "@/lib/validation";
 import { CopyButton } from "@/components/copy-button";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
+import { cn } from "@/lib/utils";
 
 const STEPS = [
   "Page information",
@@ -43,6 +45,17 @@ const STEPS = [
   "Save Edit Key",
   "Live",
 ] as const;
+
+function VisitPagePendingDot() {
+  const { pending } = useLinkStatus();
+
+  return (
+    <span
+      aria-hidden
+      className={cn("link-pending-dot ml-2 size-1.5 shrink-0 rounded-full bg-current", pending && "is-pending")}
+    />
+  );
+}
 
 type Step = 0 | 1 | 2 | 3 | 4 | 5;
 
@@ -375,6 +388,7 @@ export function CreateWizard() {
             <CopyButton value={publicUrl} label="Copy URL" />
             <Button nativeButton={false} render={<Link href={`/${content.slug}`} />} className="h-11">
               Visit page
+              <VisitPagePendingDot />
             </Button>
           </div>
         </div>

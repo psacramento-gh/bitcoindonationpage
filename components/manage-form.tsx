@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { AreaField, TextField } from "@/components/form-fields";
@@ -26,6 +26,7 @@ function draftsEqual(a: PageDraft, b: PageDraft): boolean {
 
 export function ManageForm({ page }: { page: PublicPage }) {
   const router = useRouter();
+  const [isNavigating, startTransition] = useTransition();
   const [savedDraft, setSavedDraft] = useState<PageDraft>(() => pageToDraft(page));
   const [draft, setDraft] = useState<PageDraft>(() => pageToDraft(page));
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -87,8 +88,10 @@ export function ManageForm({ page }: { page: PublicPage }) {
 
   async function logout() {
     await fetch("/api/manage/logout", { method: "POST" });
-    router.push("/visit");
-    router.refresh();
+    startTransition(() => {
+      router.push("/visit");
+      router.refresh();
+    });
   }
 
   async function remove() {
@@ -105,8 +108,10 @@ export function ManageForm({ page }: { page: PublicPage }) {
         setFormError(data.error || "Unable to delete this page.");
         return;
       }
-      router.push("/");
-      router.refresh();
+      startTransition(() => {
+        router.push("/");
+        router.refresh();
+      });
     } catch {
       setFormError("Unable to delete this page. Please try again.");
     } finally {
@@ -123,8 +128,8 @@ export function ManageForm({ page }: { page: PublicPage }) {
             This browser will remain authorized to edit this page for {SESSION_TTL_DAYS} days.
           </p>
         </div>
-        <Button type="button" variant="outline" className="h-11" onClick={logout}>
-          Log out
+        <Button type="button" variant="outline" className="h-11" onClick={logout} disabled={isNavigating}>
+          {isNavigating ? "Logging out…" : "Log out"}
         </Button>
       </div>
 
@@ -169,8 +174,14 @@ export function ManageForm({ page }: { page: PublicPage }) {
           <Label htmlFor="delete-slug">Current slug</Label>
           <Input id="delete-slug" value={deleteSlug} onChange={(event) => setDeleteSlug(event.target.value)} className="h-11" />
         </div>
-        <Button type="button" variant="destructive" className="h-11 w-fit" onClick={remove} disabled={deleting || deleteSlug !== savedDraft.slug}>
-          {deleting ? "Deleting…" : "Delete page"}
+        <Button
+          type="button"
+          variant="destructive"
+          className="h-11 w-fit"
+          onClick={remove}
+          disabled={deleting || isNavigating || deleteSlug !== savedDraft.slug}
+        >
+          {deleting || isNavigating ? "Deleting…" : "Delete page"}
         </Button>
       </section>
     </div>
@@ -236,6 +247,7 @@ function OptionalEditor({
 
 export function VisitForm() {
   const router = useRouter();
+  const [isNavigating, startTransition] = useTransition();
   const [editKey, setEditKey] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -255,8 +267,10 @@ export function VisitForm() {
         setError(data.error || "Edit Key not recognized.");
         return;
       }
-      router.push("/manage");
-      router.refresh();
+      startTransition(() => {
+        router.push("/manage");
+        router.refresh();
+      });
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -292,8 +306,8 @@ export function VisitForm() {
           </p>
         ) : null}
       </div>
-      <Button type="submit" className="h-11 w-fit" disabled={submitting || !editKey.trim()}>
-        {submitting ? "Checking…" : "Continue"}
+      <Button type="submit" className="h-11 w-fit" disabled={submitting || isNavigating || !editKey.trim()}>
+        {submitting || isNavigating ? "Checking…" : "Continue"}
       </Button>
     </form>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InlineNavLink, NavLink } from "@/components/nav-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -16,18 +17,12 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
         <nav className="flex items-center gap-1">
           {!compact ? (
             <>
-              <Link
-                href="/create"
-                className="inline-flex h-11 items-center px-3 text-sm text-muted-foreground hover:text-foreground"
-              >
+              <NavLink href="/create" className="px-3">
                 Create
-              </Link>
-              <Link
-                href="/visit"
-                className="inline-flex h-11 items-center px-3 text-sm text-muted-foreground hover:text-foreground"
-              >
+              </NavLink>
+              <NavLink href="/visit" className="px-3">
                 Edit
-              </Link>
+              </NavLink>
             </>
           ) : null}
           <ThemeToggle />
@@ -43,12 +38,8 @@ export function SiteFooter() {
       <div className={cn(SHELL_INNER_CLASS, "flex flex-wrap items-center justify-between gap-3 py-6 text-sm text-muted-foreground")}>
         <p>Payments go directly to the recipient wallet.</p>
         <div className="flex gap-4">
-          <Link href="/privacy" className="hover:text-foreground">
-            Privacy
-          </Link>
-          <Link href="/visit" className="hover:text-foreground">
-            Edit a page
-          </Link>
+          <InlineNavLink href="/privacy">Privacy</InlineNavLink>
+          <InlineNavLink href="/visit">Edit a page</InlineNavLink>
         </div>
       </div>
     </footer>
