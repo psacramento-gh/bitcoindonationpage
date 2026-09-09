@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         The raw Edit Key is not stored. The service stores only a one-way verifier used to recognize that key later. If the Edit Key is lost, it cannot be recovered.
       </p>
       <p>
-        The service does not track Bitcoin payments, does not confirm donations, and does not custody funds. Payments go from the donor to the recipient wallet.
+        The service does not track Bitcoin payments, does not confirm donations, and does not custody funds. Payments go from the donor to the recipient wallet. If a donor uses a browser Lightning wallet (WebLN), the wallet talks to the Lightning Address provider. This site does not fetch invoices, does not observe whether a payment succeeded, and does not route Lightning requests through a third-party proxy.
       </p>
       <p>
         Infrastructure providers such as the host and database may process standard operational request data needed to run the website. Donation pages default to <code>noindex</code>. Public pages remain reachable by anyone who knows the URL.

@@ -17,6 +17,8 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self'",
+      // Keep connect-src narrow: Lightning invoice/LNURL fetches belong in the
+      // donor wallet (WebLN), not in this origin or a third-party proxy.
       "connect-src 'self' https://api.vercel.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",

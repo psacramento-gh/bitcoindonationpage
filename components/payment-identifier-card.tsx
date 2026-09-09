@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CopyButton } from "@/components/copy-button";
 import { MethodMeta } from "@/components/method-meta";
 import { PaymentQr } from "@/components/payment-qr";
+import { WebLnPayButton } from "@/components/webln-pay-button";
 import type { PaymentMethodCopy } from "@/lib/payment-methods";
 
 export function PaymentIdentifierCard({
@@ -23,7 +24,12 @@ export function PaymentIdentifierCard({
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
           <div className="grid gap-3 min-w-0">
             <p className="break-all font-mono text-sm leading-6 select-text">{value}</p>
-            <CopyButton value={value} />
+            <div className="flex flex-wrap gap-2">
+              <CopyButton value={value} />
+              {method.id === "lightning" ? (
+                <WebLnPayButton lightningAddress={value} />
+              ) : null}
+            </div>
           </div>
           <PaymentQr value={value} label={method.name} />
         </div>
