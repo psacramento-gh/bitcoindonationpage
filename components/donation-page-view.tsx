@@ -7,10 +7,14 @@ import type { PageContent } from "@/lib/types";
 export function DonationPageView({
   page,
   hallmarkIdentity,
+  headingLevel = 1,
 }: {
   page: PageContent;
   hallmarkIdentity: string;
+  headingLevel?: 1 | 2;
 }) {
+  const TitleTag = headingLevel === 1 ? "h1" : "h2";
+  const SectionTag = headingLevel === 1 ? "h2" : "h3";
   const alternatives = [
     page.bolt12Offer
       ? { method: PAYMENT_METHODS.bolt12, value: page.bolt12Offer }
@@ -30,7 +34,7 @@ export function DonationPageView({
       <header className="grid gap-4">
         <HallmarkMark identity={hallmarkIdentity} size={32} />
         <div className="grid gap-3">
-          <h1 className="text-3xl font-medium tracking-tight">{page.title}</h1>
+          <TitleTag className="text-3xl font-medium tracking-tight">{page.title}</TitleTag>
           <p className="whitespace-pre-wrap text-muted-foreground">{page.intro}</p>
           {page.externalUrl && page.externalLinkLabel ? (
             <a
@@ -45,9 +49,9 @@ export function DonationPageView({
         </div>
       </header>
       <section className="grid gap-4" aria-labelledby="lightning-heading">
-        <h2 id="lightning-heading" className="text-xl font-medium">
+        <SectionTag id="lightning-heading" className="text-xl font-medium">
           Donate with Lightning
-        </h2>
+        </SectionTag>
         <PaymentIdentifierCard
           method={PAYMENT_METHODS.lightning}
           value={page.lightningAddress}
@@ -56,9 +60,9 @@ export function DonationPageView({
       </section>
       {alternatives.length > 0 ? (
         <section className="grid gap-4" aria-labelledby="alt-heading">
-          <h2 id="alt-heading" className="text-xl font-medium">
+          <SectionTag id="alt-heading" className="text-xl font-medium">
             Alternative payment methods
-          </h2>
+          </SectionTag>
           <div className="grid gap-4">
             {alternatives.map((item) => (
               <PaymentIdentifierCard
