@@ -1,0 +1,14 @@
+{
+  "name": "Bitcoin Donation Page",
+  "install": "npm ci",
+  "terminals": [
+    {
+      "name": "next-dev",
+      "command": "BOTID_DISABLED=1 npm run dev",
+      "description": "Next.js dev server on http://localhost:3000. Uses a local PGlite database (./.data/pglite) when DATABASE_URL is unset; BotID checks are disabled for local development."
+    }
+  ],
+  "ports": [
+    { "name": "web", "port": 3000 }
+  ]
+}
