@@ -2,9 +2,16 @@ import Link from "next/link";
 import { DonationPageView } from "@/components/donation-page-view";
 import { EXAMPLE_PAGE_SLUG } from "@/lib/constants";
 import { getPageBySlug } from "@/lib/db/queries";
+import type { PublicPage } from "@/lib/types";
 
 export async function ExampleDonationPage() {
-  const page = await getPageBySlug(EXAMPLE_PAGE_SLUG);
+  let page: PublicPage | null;
+  try {
+    page = await getPageBySlug(EXAMPLE_PAGE_SLUG);
+  } catch (error) {
+    console.error("Failed to load the example donation page", error);
+    return null;
+  }
   if (!page) return null;
 
   return (

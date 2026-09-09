@@ -24,7 +24,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Page details are required." }, { status: 400 });
     }
     const content = draftToContent(body.draft);
-    const errors = validatePageContent(content);
+    const errors = validatePageContent(content, { currentSlug: page.slug });
     const message = firstError(errors);
     if (message) {
       return NextResponse.json({ error: message, errors }, { status: 400 });

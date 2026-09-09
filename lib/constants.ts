@@ -27,6 +27,7 @@ export const RESERVED_SLUGS = [
   "robots.txt",
   "sitemap.xml",
   "favicon.ico",
+  EXAMPLE_PAGE_SLUG,
 ] as const;
 
 export const PRIVACY_DISCLAIMER =
