@@ -34,118 +34,103 @@ export function AdminModerationActions({
   status: PageStatus;
 }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
+  const deactivated = status === "deactivated";
 
-  async function deactivate() {
+  async function run(action: "deactivate" | "reactivate") {
     setPending(true);
     try {
-      const response = await fetch(`/api/admin/pages/${pageId}/deactivate`, {
+      const response = await fetch(`/api/admin/pages/${pageId}/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: reason || undefined }),
+        body:
+          action === "deactivate"
+            ? JSON.stringify({ reason: reason || undefined })
+            : undefined,
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        toast.error(data.error || "Unable to deactivate this page.");
+        toast.error(
+          data.error ||
+            (action === "deactivate"
+              ? "Unable to deactivate this page."
+              : "Unable to reactivate this page.")
+        );
         return;
       }
-      toast.success("Page deactivated");
+      toast.success(action === "deactivate" ? "Page deactivated" : "Page reactivated");
       setReason("");
+      setOpen(false);
       router.refresh();
     } catch {
-      toast.error("Unable to deactivate this page.");
+      toast.error(
+        action === "deactivate"
+          ? "Unable to deactivate this page."
+          : "Unable to reactivate this page."
+      );
     } finally {
       setPending(false);
     }
-  }
-
-  async function reactivate() {
-    setPending(true);
-    try {
-      const response = await fetch(`/api/admin/pages/${pageId}/reactivate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-      const data = (await response.json()) as { error?: string };
-      if (!response.ok) {
-        toast.error(data.error || "Unable to reactivate this page.");
-        return;
-      }
-      toast.success("Page reactivated");
-      router.refresh();
-    } catch {
-      toast.error("Unable to reactivate this page.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  if (status === "deactivated") {
-    return (
-      <AlertDialog>
-        <AlertDialogTrigger render={<Button className="h-11" disabled={pending} />}>
-          Reactivate page
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Reactivate this page?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The existing page content and Edit Key stay the same. Visitors will see the
-              page again. Only you can do this — the creator cannot restore it by editing.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={reactivate} disabled={pending}>
-              {pending ? "Reactivating…" : "Reactivate page"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    );
   }
 
   return (
-    <AlertDialog>
+    <AlertDialog key={status} open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger
-        render={<Button variant="destructive" className="h-11" disabled={pending} />}
+        render={
+          <Button
+            variant={deactivated ? "default" : "destructive"}
+            className="h-11"
+            disabled={pending}
+          />
+        }
       >
-        Deactivate page
+        {deactivated ? "Reactivate page" : "Deactivate page"}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Deactivate this page?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {deactivated ? "Reactivate this page?" : "Deactivate this page?"}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            The page stays in the database and keeps its slug. Visitors will no longer see
-            its content or payment information. The creator cannot undo this with their
-            Edit Key.
+            {deactivated
+              ? "The existing page content and Edit Key stay the same. Visitors will see the page again. Only you can do this — the creator cannot restore it by editing."
+              : "The page stays in the database and keeps its slug. Visitors will no longer see its content or payment information. The creator cannot undo this with their Edit Key."}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="grid gap-2">
-          <Label htmlFor="moderation-reason">Internal reason (optional)</Label>
-          <select
-            id="moderation-reason"
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            className={selectClassName}
-          >
-            <option value="">No reason</option>
-            {MODERATION_REASON_LABELS.map((label) => (
-              <option key={label} value={label}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {deactivated ? null : (
+          <div className="grid gap-2">
+            <Label htmlFor="moderation-reason">Internal reason (optional)</Label>
+            <select
+              id="moderation-reason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              className={selectClassName}
+            >
+              <option value="">No reason</option>
+              {MODERATION_REASON_LABELS.map((label) => (
+                <option key={label} value={label}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            variant="destructive"
-            onClick={deactivate}
+            variant={deactivated ? "default" : "destructive"}
+            onClick={() => run(deactivated ? "reactivate" : "deactivate")}
             disabled={pending}
           >
-            {pending ? "Deactivating…" : "Deactivate page"}
+            {pending
+              ? deactivated
+                ? "Reactivating…"
+                : "Deactivating…"
+              : deactivated
+                ? "Reactivate page"
+                : "Deactivate page"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
