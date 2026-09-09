@@ -212,7 +212,10 @@ export function validateLinkLabel(
   return ok();
 }
 
-export function validatePageContent(input: PageContent): FieldErrors {
+export function validatePageContent(
+  input: PageContent,
+  options?: { currentSlug?: string }
+): FieldErrors {
   const errors: FieldErrors = {};
   const title = validateTitle(input.title);
   if (!title.ok) errors.title = title.error;
@@ -222,7 +225,7 @@ export function validatePageContent(input: PageContent): FieldErrors {
   if (!url.ok) errors.externalUrl = url.error;
   const label = validateLinkLabel(input.externalLinkLabel ?? "", input.externalUrl ?? "");
   if (!label.ok) errors.externalLinkLabel = label.error;
-  const slugError = slugFormatError(input.slug);
+  const slugError = slugFormatError(input.slug, { currentSlug: options?.currentSlug });
   if (slugError) errors.slug = slugError;
   const lightning = validateLightningAddress(input.lightningAddress);
   if (!lightning.ok) errors.lightningAddress = lightning.error;

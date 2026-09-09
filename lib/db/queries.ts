@@ -1,5 +1,6 @@
 import { and, eq, gt, lt } from "drizzle-orm";
 import { SLUG_RESERVATION_DAYS } from "@/lib/constants";
+import { isReservedSlug } from "@/lib/slugs";
 import {
   editKeyVerifier,
   hallmarkIdentityFromEditKey,
@@ -37,6 +38,16 @@ export async function isSlugAvailable(
   slug: string,
   exceptPageId?: string
 ): Promise<boolean> {
+  if (isReservedSlug(slug)) {
+    if (!exceptPageId) return false;
+    const db = await getDb();
+    const existing = await db
+      .select({ id: pages.id })
+      .from(pages)
+      .where(eq(pages.slug, slug))
+      .limit(1);
+    return existing[0]?.id === exceptPageId;
+  }
   const db = await getDb();
   const now = new Date();
   const existing = await db

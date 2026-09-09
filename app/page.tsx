@@ -6,7 +6,10 @@ import {
   UserRoundXIcon,
   WalletIcon,
 } from "lucide-react";
+import { Suspense } from "react";
 import { CtaLink } from "@/components/cta-link";
+import { ExampleDonationPage } from "@/components/example-donation-page";
+import { DonationPageSkeleton } from "@/components/route-loading";
 import { APP_NAME } from "@/lib/constants";
 
 const features = [
@@ -17,6 +20,8 @@ const features = [
   { text: "No donation tracking", icon: EyeOffIcon },
   { text: "Edit your page with your Edit Key", icon: KeyRoundIcon },
 ];
+
+export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   return (
@@ -36,6 +41,9 @@ export default function HomePage() {
           </CtaLink>
         </div>
       </section>
+      <Suspense fallback={<DonationPageSkeleton />}>
+        <ExampleDonationPage />
+      </Suspense>
       <section className="grid gap-4">
         <h2 className="text-sm font-medium text-muted-foreground">How it works</h2>
         <ul className="grid gap-3 text-sm sm:grid-cols-2">

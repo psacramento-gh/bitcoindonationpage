@@ -11,6 +11,7 @@ import {
 } from "@/lib/validation";
 import { slugFormatError } from "@/lib/slugs";
 import { emptyDraft } from "@/lib/types";
+import { EXAMPLE_PAGE_SLUG } from "@/lib/constants";
 import {
   editKeyVerifier,
   generateEditKey,
@@ -98,6 +99,9 @@ describe("slugs", () => {
     expect(slugFormatError("Create")).not.toBeNull();
     expect(slugFormatError("create")).not.toBeNull();
     expect(slugFormatError("visit")).not.toBeNull();
+    expect(slugFormatError(EXAMPLE_PAGE_SLUG)).not.toBeNull();
+    expect(slugFormatError(EXAMPLE_PAGE_SLUG, { currentSlug: EXAMPLE_PAGE_SLUG })).toBeNull();
+    expect(slugFormatError(EXAMPLE_PAGE_SLUG, { currentSlug: "other" })).not.toBeNull();
   });
 });
 

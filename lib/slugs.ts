@@ -13,7 +13,10 @@ export function normalizeSlugInput(value: string): string {
   return value.trim().toLowerCase();
 }
 
-export function slugFormatError(slug: string): string | null {
+export function slugFormatError(
+  slug: string,
+  options?: { currentSlug?: string }
+): string | null {
   if (slug.length < SLUG_MIN) {
     return `Use ${SLUG_MIN}–${SLUG_MAX} lowercase letters, numbers, or hyphens.`;
   }
@@ -26,7 +29,7 @@ export function slugFormatError(slug: string): string | null {
   if (!SLUG_PATTERN.test(slug)) {
     return "Use only lowercase letters, numbers, and hyphens.";
   }
-  if (isReservedSlug(slug)) {
+  if (isReservedSlug(slug) && options?.currentSlug !== slug) {
     return "That URL is reserved by the application. Choose a different slug.";
   }
   return null;
