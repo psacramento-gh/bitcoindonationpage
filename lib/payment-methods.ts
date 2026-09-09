@@ -18,6 +18,8 @@ export type PaymentMethodCopy = {
   wallets: {
     mobile: string;
     desktop: string;
+    mobileGuide: string;
+    desktopGuide: string;
   };
   shortNote: string;
   expectedFormat: string;
@@ -37,6 +39,8 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
     speed: "Instant",
     wallets: {
       mobile: "Wallet of Satoshi",
+      mobileGuide: "https://support.walletofsatoshi.com/en/support/solutions/articles/36000485341-where-can-i-find-my-lightning-address-",
+      desktopGuide: "https://guides.getalby.com/user-guide",
       desktop: "Alby Hub",
     },
     shortNote:
@@ -55,6 +59,8 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
     speed: "Instant",
     wallets: {
       mobile: "Phoenix",
+      mobileGuide: "https://phoenix.acinq.co/",
+      desktopGuide: "https://guides.getalby.com/user-guide",
       desktop: "Alby Hub",
     },
     shortNote:
@@ -73,6 +79,8 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
     speed: "Confirmation-based",
     wallets: {
       mobile: "Cake Wallet",
+      mobileGuide: "https://docs.cakewallet.com/",
+      desktopGuide: "https://sparrowwallet.com/",
       desktop: "Sparrow",
     },
     shortNote:
@@ -91,6 +99,8 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
     speed: "Confirmation-based",
     wallets: {
       mobile: "BlueWallet",
+      mobileGuide: "https://bluewallet.io/docs/bip47-paycodes/",
+      desktopGuide: "https://sparrowwallet.com/docs/spending-privately.html",
       desktop: "Sparrow",
     },
     shortNote:
@@ -106,3 +116,4 @@ export const ORDERED_OPTIONAL_METHODS: PaymentMethodId[] = [
   "silent",
   "bip47",
 ];
+

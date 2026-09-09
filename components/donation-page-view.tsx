@@ -7,10 +7,16 @@ import type { PageContent } from "@/lib/types";
 export function DonationPageView({
   page,
   hallmarkIdentity,
+  demo = false,
+  embedded = false,
 }: {
   page: PageContent;
   hallmarkIdentity: string;
+  demo?: boolean;
+  embedded?: boolean;
 }) {
+  const Title = embedded ? "h3" : "h1";
+  const SectionTitle = embedded ? "h4" : "h2";
   const alternatives = [
     page.bolt12Offer
       ? { method: PAYMENT_METHODS.bolt12, value: page.bolt12Offer }
@@ -30,7 +36,7 @@ export function DonationPageView({
       <header className="grid gap-4">
         <HallmarkMark identity={hallmarkIdentity} size={32} />
         <div className="grid gap-3">
-          <h1 className="text-3xl font-medium tracking-tight">{page.title}</h1>
+          <Title className="text-3xl font-medium tracking-tight break-words">{page.title}</Title>
           <p className="whitespace-pre-wrap text-muted-foreground">{page.intro}</p>
           {page.externalUrl && page.externalLinkLabel ? (
             <a
@@ -45,26 +51,28 @@ export function DonationPageView({
         </div>
       </header>
       <section className="grid gap-4" aria-labelledby="lightning-heading">
-        <h2 id="lightning-heading" className="text-xl font-medium">
+        <SectionTitle id="lightning-heading" className="text-xl font-medium">
           Donate with Lightning
-        </h2>
+        </SectionTitle>
         <PaymentIdentifierCard
           method={PAYMENT_METHODS.lightning}
           value={page.lightningAddress}
           heading="Lightning Address"
+          demo={demo}
         />
       </section>
       {alternatives.length > 0 ? (
         <section className="grid gap-4" aria-labelledby="alt-heading">
-          <h2 id="alt-heading" className="text-xl font-medium">
+          <SectionTitle id="alt-heading" className="text-xl font-medium">
             Alternative payment methods
-          </h2>
+          </SectionTitle>
           <div className="grid gap-4">
             {alternatives.map((item) => (
               <PaymentIdentifierCard
                 key={item.method.id}
                 method={item.method}
                 value={item.value}
+                demo={demo}
               />
             ))}
           </div>

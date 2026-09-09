@@ -28,10 +28,11 @@ export function MethodMeta({ method }: { method: PaymentMethodCopy }) {
       <p className="text-sm text-muted-foreground">{method.shortNote}</p>
       <p className="text-sm">
         <span className="text-muted-foreground">Recommended wallets: </span>
-        <span>📱 {method.wallets.mobile}</span>
+        <a href={method.wallets.mobileGuide} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-primary">📱 {method.wallets.mobile}<span className="sr-only"> help (opens in a new tab)</span></a>
         <span className="mx-2 text-muted-foreground">·</span>
-        <span>🖥️ {method.wallets.desktop}</span>
+        <a href={method.wallets.desktopGuide} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-primary">🖥️ {method.wallets.desktop}<span className="sr-only"> help (opens in a new tab)</span></a>
       </p>
     </div>
   );
 }
+

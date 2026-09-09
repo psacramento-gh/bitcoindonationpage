@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLinkStatus } from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DonationPageView } from "@/components/donation-page-view";
 import { AreaField, Field, TextField } from "@/components/form-fields";
 import { MethodMeta } from "@/components/method-meta";
@@ -21,11 +21,11 @@ import {
   type PageDraft,
 } from "@/lib/types";
 import {
-  canAdvanceCreateStep,
   firstError,
   validateBip47PaymentCode,
   validateBolt12Offer,
   validateIntro,
+  validateExternalUrl,
   validateLightningAddress,
   validateLinkLabel,
   validatePageContent,
@@ -36,6 +36,10 @@ import {
 import { CopyButton } from "@/components/copy-button";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 import { cn } from "@/lib/utils";
+import { SlugField } from "@/components/slug-field";
+import { useUnsavedChanges } from "@/components/unsaved-changes";
+import { checkSlugAvailability } from "@/lib/slug-availability";
+import { DRAFT_STORAGE_KEY, parseSavedDraft, serializeDraft } from "@/lib/draft-storage";
 
 const STEPS = [
   "Page information",
@@ -59,9 +63,32 @@ function VisitPagePendingDot() {
 
 type Step = 0 | 1 | 2 | 3 | 4 | 5;
 
+const subscribeHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
+function readDraft() {
+  try { return parseSavedDraft(sessionStorage.getItem(DRAFT_STORAGE_KEY)); }
+  catch { return null; }
+}
+
+function suggestSlug(title: string) {
+  const slug = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48).replace(/-$/, "");
+  return slugFormatError(slug) ? "" : slug;
+}
+
 export function CreateWizard() {
+  const ready = useSyncExternalStore(subscribeHydration, clientReady, serverReady);
+  if (!ready) return <p role="status" className="text-sm text-muted-foreground">Loading your draft…</p>;
+  return <CreateWizardForm />;
+}
+
+function CreateWizardForm() {
+  const [restoredDraft] = useState(readDraft);
+  const [storageFailed, setStorageFailed] = useState(false);
   const [step, setStep] = useState<Step>(0);
-  const [draft, setDraft] = useState<PageDraft>(emptyDraft);
+  const [draft, setDraft] = useState<PageDraft>(() => restoredDraft ?? emptyDraft());
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [editKey, setEditKey] = useState<string | null>(null);
@@ -75,35 +102,49 @@ export function CreateWizard() {
     [editKey]
   );
 
-  const canContinue = useMemo(() => {
-    if (slugChecking) return false;
-    if (step === 0 || step === 1 || step === 2) {
-      return canAdvanceCreateStep(step, draft);
-    }
-    return false;
-  }, [step, draft, slugChecking]);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const pendingNext = useRef(false);
+  const publishInFlight = useRef(false);
+  const hasDraft = JSON.stringify(draft) !== JSON.stringify(emptyDraft());
+  useUnsavedChanges(step < 5 && hasDraft);
+  useEffect(() => { headingRef.current?.focus(); }, [step]);
+  useEffect(() => { if (formError) errorRef.current?.focus(); }, [formError, errors]);
+
+  function replaceDraft(next: PageDraft) {
+    setDraft(next);
+    try {
+      sessionStorage.setItem(DRAFT_STORAGE_KEY, serializeDraft(next));
+      setStorageFailed(false);
+    } catch { setStorageFailed(true); }
+  }
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
-    setDraft((current) => ({ ...current, [key]: value }));
+    const next = { ...draft, [key]: value };
+    if (key === "title" && (!draft.slug || draft.slug === suggestSlug(draft.title))) {
+      next.slug = suggestSlug(String(value));
+    }
+    replaceDraft(next);
+    setErrors((current) => ({ ...current, [key]: undefined }));
+    setFormError(null);
   }
 
   async function checkSlug(slug: string): Promise<string | null> {
     const formatError = slugFormatError(slug);
     if (formatError) return formatError;
     setSlugChecking(true);
-    try {
-      const response = await fetch(`/api/slugs?slug=${encodeURIComponent(slug)}`);
-      const data = (await response.json()) as { available?: boolean; error?: string };
-      if (data.available === false) {
-        return data.error || "That URL is already in use. Choose a different slug.";
-      }
-      return null;
-    } finally {
-      setSlugChecking(false);
-    }
+    try { return await checkSlugAvailability(slug); }
+    finally { setSlugChecking(false); }
   }
 
   async function goNext() {
+    if (pendingNext.current) return;
+    pendingNext.current = true;
+    try { await advance(); }
+    finally { pendingNext.current = false; }
+  }
+
+  async function advance() {
     setFormError(null);
     if (step === 0) {
       const nextErrors: FieldErrors = {};
@@ -113,16 +154,21 @@ export function CreateWizard() {
       if (!intro.ok) nextErrors.intro = intro.error;
       const label = validateLinkLabel(draft.externalLinkLabel, draft.externalUrl);
       if (!label.ok) nextErrors.externalLinkLabel = label.error;
-      const slugError = await checkSlug(draft.slug.trim().toLowerCase());
-      if (slugError) nextErrors.slug = slugError;
+      const formatError = slugFormatError(draft.slug.trim().toLowerCase());
+      if (formatError) nextErrors.slug = formatError;
       if (draft.externalUrl) {
-        const { validateExternalUrl } = await import("@/lib/validation");
         const url = validateExternalUrl(draft.externalUrl);
         if (!url.ok) nextErrors.externalUrl = url.error;
       }
       setErrors(nextErrors);
       if (Object.keys(nextErrors).length) {
         setFormError(firstError(nextErrors));
+        return;
+      }
+      const slugError = await checkSlug(draft.slug.trim().toLowerCase());
+      if (slugError) {
+        setErrors({ slug: slugError });
+        setFormError(slugError);
         return;
       }
       update("slug", draft.slug.trim().toLowerCase());
@@ -180,7 +226,8 @@ export function CreateWizard() {
   }
 
   async function publish() {
-    if (!editKey || !acknowledged) return;
+    if (!editKey || !acknowledged || publishInFlight.current) return;
+    publishInFlight.current = true;
     setPublishing(true);
     setFormError(null);
     try {
@@ -204,10 +251,12 @@ export function CreateWizard() {
       }
       const origin = window.location.origin;
       setPublicUrl(`${origin}/${data.slug}`);
+      try { sessionStorage.removeItem(DRAFT_STORAGE_KEY); } catch { /* Storage may be unavailable. */ }
       setStep(5);
     } catch {
       setFormError("Unable to publish this page. Please try again.");
     } finally {
+      publishInFlight.current = false;
       setPublishing(false);
     }
   }
@@ -215,9 +264,9 @@ export function CreateWizard() {
   const content = draftToContent(draft);
 
   return (
-    <div className="grid gap-8">
+    <form className="grid gap-8" onSubmit={(event) => { event.preventDefault(); if (step < 4) void goNext(); else if (step === 4) void publish(); }}>
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className={PAGE_TITLE_CLASS}>{STEPS[step]}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={cn(PAGE_TITLE_CLASS, "outline-none")}>{STEPS[step]}</h1>
         <p className="text-sm text-muted-foreground">
           Step {step + 1} of {STEPS.length}
         </p>
@@ -230,15 +279,19 @@ export function CreateWizard() {
         </ol>
       </div>
 
+      {step < 5 ? <p className="text-sm text-muted-foreground" role="status">
+        {storageFailed ? "Your browser could not save this draft. Keep this tab open until you publish." : restoredDraft ? "Your draft has been restored. Review the details before publishing. Edit Keys are not saved in this browser." : "Your draft stays in this browser tab so you can return to it. Save your Edit Key separately when prompted."}
+      </p> : null}
+
       {formError ? (
-        <Alert variant="destructive">
+        <Alert ref={errorRef} tabIndex={-1} variant="destructive">
           <AlertTitle>Check this step</AlertTitle>
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
       ) : null}
 
       {step === 0 ? (
-        <div className="grid gap-5">
+        <fieldset disabled={slugChecking} className="grid min-w-0 gap-5">
           <TextField
             id="title"
             label="Page title"
@@ -274,16 +327,8 @@ export function CreateWizard() {
             maxLength={LINK_LABEL_MAX}
             placeholder="My website"
           />
-          <TextField
-            id="slug"
-            label="Custom URL"
-            value={draft.slug}
-            onChange={(value) => update("slug", value.toLowerCase())}
-            error={errors.slug}
-            hint="Lowercase letters, numbers, and hyphens. 3–48 characters."
-            placeholder="bitcoin-research"
-          />
-        </div>
+          <SlugField value={draft.slug} onChange={(value) => update("slug", value)} error={errors.slug} onCheckStart={() => { setErrors((current) => ({ ...current, slug: undefined })); setFormError(null); }} />
+        </fieldset>
       ) : null}
 
       {step === 1 ? (
@@ -337,7 +382,7 @@ export function CreateWizard() {
       ) : null}
 
       {step === 3 ? (
-        <DonationPageView page={content} hallmarkIdentity={hallmarkIdentity} />
+        <DonationPageView page={content} hallmarkIdentity={hallmarkIdentity} embedded />
       ) : null}
 
       {step === 4 && editKey ? (
@@ -396,32 +441,31 @@ export function CreateWizard() {
 
       <div className="flex flex-wrap gap-3">
         {step > 0 && step < 5 ? (
-          <Button type="button" variant="outline" className="h-11" onClick={() => setStep((current) => (current - 1) as Step)}>
+          <Button type="button" variant="outline" className="h-11" disabled={publishing || slugChecking} onClick={() => setStep((current) => (current - 1) as Step)}>
             Back
           </Button>
         ) : null}
         {step < 3 ? (
-          <Button type="button" className="h-11" onClick={goNext} disabled={!canContinue}>
-            Continue
+          <Button type="submit" className="h-11" disabled={slugChecking}>
+            {slugChecking ? "Checking URL…" : "Continue"}
           </Button>
         ) : null}
         {step === 3 ? (
-          <Button type="button" className="h-11" onClick={goNext}>
-            Publish
+          <Button type="submit" className="h-11">
+            Continue to Edit Key
           </Button>
         ) : null}
         {step === 4 ? (
           <Button
-            type="button"
+            type="submit"
             className="h-11"
-            onClick={publish}
             disabled={!acknowledged || publishing}
           >
-            {publishing ? "Publishing…" : "Continue"}
+            {publishing ? "Publishing…" : "Publish donation page"}
           </Button>
         ) : null}
       </div>
-    </div>
+    </form>
   );
 }
 
@@ -465,6 +509,10 @@ function OptionalMethod({
               onChange={(event) => onValue(event.target.value)}
               placeholder={method.placeholder}
               aria-invalid={Boolean(error)}
+              aria-describedby={error ? `${methodId}-error` : `${methodId}-hint`}
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
               className="min-h-24 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           </Field>
@@ -473,3 +521,4 @@ function OptionalMethod({
     </div>
   );
 }
+

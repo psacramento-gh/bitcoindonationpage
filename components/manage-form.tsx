@@ -19,6 +19,8 @@ import { type FieldErrors } from "@/lib/validation";
 import { MethodMeta } from "@/components/method-meta";
 import { Field } from "@/components/form-fields";
 import { Switch } from "@/components/ui/switch";
+import { SlugField } from "@/components/slug-field";
+import { useUnsavedChanges } from "@/components/unsaved-changes";
 
 function draftsEqual(a: PageDraft, b: PageDraft): boolean {
   return (Object.keys(a) as (keyof PageDraft)[]).every((key) => a[key] === b[key]);
@@ -36,9 +38,12 @@ export function ManageForm({ page }: { page: PublicPage }) {
   const [deleteSlug, setDeleteSlug] = useState("");
   const [deleting, setDeleting] = useState(false);
   const isDirty = !draftsEqual(draft, savedDraft);
+  useUnsavedChanges(isDirty && !isNavigating);
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: undefined }));
+    setFormError(null);
   }
 
   async function save() {
@@ -87,6 +92,7 @@ export function ManageForm({ page }: { page: PublicPage }) {
   }
 
   async function logout() {
+    if (isDirty && !window.confirm("Log out and discard your unpublished changes?")) return;
     await fetch("/api/manage/logout", { method: "POST" });
     startTransition(() => {
       router.push("/visit");
@@ -141,14 +147,15 @@ export function ManageForm({ page }: { page: PublicPage }) {
       ) : null}
 
       {preview ? (
-        <DonationPageView page={{ ...page, ...draftToPreview(draft) }} hallmarkIdentity={page.hallmarkIdentity} />
+        <DonationPageView page={{ ...page, ...draftToPreview(draft) }} hallmarkIdentity={page.hallmarkIdentity} embedded />
       ) : (
         <div className="grid gap-5">
           <TextField id="title" label="Page title" value={draft.title} onChange={(value) => update("title", value)} error={errors.title} maxLength={TITLE_MAX} />
           <AreaField id="intro" label="Introduction" value={draft.intro} onChange={(value) => update("intro", value)} error={errors.intro} maxLength={INTRO_MAX} />
           <TextField id="externalUrl" label="External link URL" value={draft.externalUrl} onChange={(value) => update("externalUrl", value)} error={errors.externalUrl} />
           <TextField id="externalLinkLabel" label="Link label" value={draft.externalLinkLabel} onChange={(value) => update("externalLinkLabel", value)} error={errors.externalLinkLabel} maxLength={LINK_LABEL_MAX} />
-          <TextField id="slug" label="Custom URL" value={draft.slug} onChange={(value) => update("slug", value.toLowerCase())} error={errors.slug} hint="Changing the slug does not redirect the old URL. The previous slug is reserved for 30 days." />
+          <SlugField value={draft.slug} onChange={(value) => update("slug", value)} error={errors.slug} currentSlug={savedDraft.slug} onCheckStart={() => { setErrors((current) => ({ ...current, slug: undefined })); setFormError(null); }} />
+          <p className="text-sm text-muted-foreground">Changing the URL does not redirect the old link. The previous URL is reserved for 30 days.</p>
           <TextField id="lightningAddress" label="Lightning Address" value={draft.lightningAddress} onChange={(value) => update("lightningAddress", value)} error={errors.lightningAddress} />
           <OptionalEditor enabled={draft.bolt12Enabled} onEnabled={(enabled) => update("bolt12Enabled", enabled)} methodId="bolt12" value={draft.bolt12Offer} onValue={(value) => update("bolt12Offer", value)} error={errors.bolt12Offer} enableLabel="BOLT 12 Offer" />
           <OptionalEditor enabled={draft.silentEnabled} onEnabled={(enabled) => update("silentEnabled", enabled)} methodId="silent" value={draft.silentPaymentAddress} onValue={(value) => update("silentPaymentAddress", value)} error={errors.silentPaymentAddress} enableLabel="Silent Payments" />
@@ -236,6 +243,11 @@ function OptionalEditor({
               id={`${methodId}-value`}
               value={value}
               onChange={(event) => onValue(event.target.value)}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? `${methodId}-value-error` : undefined}
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
               className="min-h-24 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           </Field>
@@ -316,3 +328,4 @@ export function VisitForm() {
 export function UrlCopy({ url }: { url: string }) {
   return <CopyButton value={url} label="Copy URL" />;
 }
+
