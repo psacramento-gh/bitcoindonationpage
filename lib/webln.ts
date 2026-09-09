@@ -36,6 +36,7 @@ export function isWebLnUserCancellation(error: unknown): boolean {
  *
  * Uses WebLN `lnurl()` so the wallet talks to the recipient's LNURL server.
  * This site must not fetch invoices, proxy LNURL, or inspect preimages.
+ * A resolved `lnurl()` promise is not proof that the donor paid.
  */
 export async function payLightningAddressWithWebLn(
   lightningAddress: string,
@@ -48,6 +49,6 @@ export async function payLightningAddressWithWebLn(
   await webln.enable();
   const result = await webln.lnurl(lightningAddress.trim());
   if (result && result.status === "ERROR") {
-    throw new Error(result.reason || "The wallet could not complete the payment.");
+    throw new Error(result.reason || "The wallet could not complete the request.");
   }
 }

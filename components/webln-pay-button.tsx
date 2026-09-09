@@ -34,12 +34,14 @@ export function WebLnPayButton({ lightningAddress }: { lightningAddress: string 
     setPaying(true);
     try {
       await payLightningAddressWithWebLn(lightningAddress);
-      toast.success("Sent from your wallet");
+      toast.message("Opened your browser wallet");
     } catch (error) {
       if (isWebLnUserCancellation(error)) {
         toast.message("Payment cancelled");
       } else {
-        toast.error(error instanceof Error ? error.message : "The wallet could not send the payment.");
+        toast.error(
+          error instanceof Error ? error.message : "The wallet could not complete the request."
+        );
       }
     } finally {
       setPaying(false);
