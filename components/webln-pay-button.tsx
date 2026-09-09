@@ -19,10 +19,12 @@ export function WebLnPayButton({ lightningAddress }: { lightningAddress: string 
       if (!stopped) setAvailable(canPayLightningAddressWithWebLn(window.webln));
     };
     update();
+    window.addEventListener("focus", update);
     const interval = window.setInterval(update, 400);
     const timeout = window.setTimeout(() => window.clearInterval(interval), 4000);
     return () => {
       stopped = true;
+      window.removeEventListener("focus", update);
       window.clearInterval(interval);
       window.clearTimeout(timeout);
     };
