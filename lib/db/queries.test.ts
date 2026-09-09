@@ -1,0 +1,108 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { generateEditKey } from "@/lib/crypto";
+import { resetDbCacheForTests } from "@/lib/db";
+import {
+  createPage,
+  deactivatePage,
+  getAdminPage,
+  isSlugAvailable,
+  listPagesForAdmin,
+  reactivatePage,
+  updatePage,
+} from "@/lib/db/queries";
+import type { PageContent } from "@/lib/types";
+
+const dataDir = mkdtempSync(join(tmpdir(), "bdp-admin-"));
+
+function content(overrides: Partial<PageContent> = {}): PageContent {
+  return {
+    slug: "helpcats",
+    title: "Help the cats",
+    intro: "Food and shelter",
+    externalUrl: null,
+    externalLinkLabel: null,
+    lightningAddress: "cats@wallet.example",
+    bolt12Offer: null,
+    silentPaymentAddress: null,
+    bip47PaymentCode: null,
+    ...overrides,
+  };
+}
+
+beforeAll(() => {
+  delete process.env.DATABASE_URL;
+  process.env.PGLITE_DATA_DIR = dataDir;
+  resetDbCacheForTests();
+});
+
+afterAll(() => {
+  resetDbCacheForTests();
+  rmSync(dataDir, { recursive: true, force: true });
+});
+
+describe("moderation queries", () => {
+  it("keeps pages active after an Edit Key save and never returns the verifier", async () => {
+    const page = await createPage({
+      content: content({ slug: "saveonly", lightningAddress: "save@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    expect(page.status).toBe("active");
+
+    await deactivatePage(page.id, "Impersonation");
+    const afterEdit = await updatePage(page.id, {
+      ...content({ slug: "saveonly", title: "Renamed cats", lightningAddress: "save@wallet.example" }),
+    });
+    expect(afterEdit.status).toBe("deactivated");
+    expect(afterEdit.title).toBe("Renamed cats");
+
+    const admin = await getAdminPage(page.id);
+    expect(admin).not.toBeNull();
+    expect(admin && "editKeyVerifier" in admin).toBe(false);
+    expect(admin?.events.map((event) => event.action)).toEqual(["deactivated"]);
+    expect(await isSlugAvailable("saveonly")).toBe(false);
+  });
+
+  it("reactivates without rewriting page content", async () => {
+    const page = await createPage({
+      content: content({ slug: "restoreme", title: "Keep this title", lightningAddress: "keep@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    await deactivatePage(page.id, "Spam");
+    const restored = await reactivatePage(page.id);
+    expect(restored.status).toBe("active");
+    expect(restored.title).toBe("Keep this title");
+    expect(restored.lightningAddress).toBe("keep@wallet.example");
+    expect(restored.events.map((event) => event.action)).toEqual(["deactivated", "reactivated"]);
+  });
+
+  it("searches pages by payment identifiers and can filter status", async () => {
+    await createPage({
+      content: content({
+        slug: "paysearch",
+        title: "Visible fund",
+        lightningAddress: "unique-ln@wallet.example",
+      }),
+      editKey: generateEditKey(),
+    });
+    const hidden = await createPage({
+      content: content({
+        slug: "hiddenpay",
+        title: "Hidden fund",
+        lightningAddress: "other@wallet.example",
+      }),
+      editKey: generateEditKey(),
+    });
+    await deactivatePage(hidden.id, "Fraud or scam");
+
+    const byPayment = await listPagesForAdmin({ q: "unique-ln@wallet.example" });
+    expect(byPayment.map((row) => row.slug)).toEqual(["paysearch"]);
+    expect(byPayment[0] && "editKeyVerifier" in byPayment[0]).toBe(false);
+
+    const deactivated = await listPagesForAdmin({ status: "deactivated" });
+    expect(deactivated.some((row) => row.slug === "hiddenpay")).toBe(true);
+    expect(deactivated.every((row) => row.status === "deactivated")).toBe(true);
+  });
+});

@@ -1,4 +1,4 @@
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, or, sql } from "drizzle-orm";
 import { SLUG_RESERVATION_DAYS } from "@/lib/constants";
 import { isReservedSlug } from "@/lib/slugs";
 import {
@@ -6,8 +6,23 @@ import {
   hallmarkIdentityFromEditKey,
 } from "@/lib/crypto";
 import { getDb } from "@/lib/db";
-import { pages, sessions, slugReservations } from "@/lib/db/schema";
-import type { PageContent, PublicPage } from "@/lib/types";
+import {
+  adminSessions,
+  moderationEvents,
+  pages,
+  sessions,
+  slugReservations,
+} from "@/lib/db/schema";
+import { escapeLikePattern, normalizePageStatus, PAGE_STATUS } from "@/lib/moderation";
+import type {
+  AdminPageDetail,
+  AdminPageSummary,
+  AdminStatusFilter,
+  ModerationAction,
+  ModerationEvent,
+  PageContent,
+  PublicPage,
+} from "@/lib/types";
 
 function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
   return {
@@ -24,7 +39,47 @@ function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
     hallmarkIdentity: row.hallmarkIdentity,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    status: normalizePageStatus(row.status),
   };
+}
+
+function toAdminSummary(row: {
+  id: string;
+  slug: string;
+  title: string;
+  createdAt: Date;
+  updatedAt: Date;
+  status: string;
+}): AdminPageSummary {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    status: normalizePageStatus(row.status),
+  };
+}
+
+function toModerationEvent(row: typeof moderationEvents.$inferSelect): ModerationEvent {
+  return {
+    id: row.id,
+    action: row.action === "reactivated" ? "reactivated" : "deactivated",
+    reason: row.reason,
+    createdAt: row.createdAt,
+  };
+}
+
+function adminSearchCondition(query: string) {
+  const pattern = `%${escapeLikePattern(query)}%`;
+  return or(
+    sql`${pages.slug} ILIKE ${pattern} ESCAPE '\\'`,
+    sql`${pages.title} ILIKE ${pattern} ESCAPE '\\'`,
+    sql`${pages.lightningAddress} ILIKE ${pattern} ESCAPE '\\'`,
+    sql`${pages.bolt12Offer} ILIKE ${pattern} ESCAPE '\\'`,
+    sql`${pages.silentPaymentAddress} ILIKE ${pattern} ESCAPE '\\'`,
+    sql`${pages.bip47PaymentCode} ILIKE ${pattern} ESCAPE '\\'`
+  );
 }
 
 export class SlugTakenError extends Error {
@@ -89,6 +144,9 @@ export async function createPage(input: {
     bip47PaymentCode: input.content.bip47PaymentCode,
     editKeyVerifier: editKeyVerifier(input.editKey),
     hallmarkIdentity: hallmarkIdentityFromEditKey(input.editKey),
+    status: PAGE_STATUS.active,
+    deactivatedAt: null,
+    moderationReason: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -180,9 +238,134 @@ export async function updatePage(
 
 export async function deletePage(pageId: string): Promise<void> {
   const db = await getDb();
+  await db.delete(moderationEvents).where(eq(moderationEvents.pageId, pageId));
   await db.delete(sessions).where(eq(sessions.pageId, pageId));
   await db.delete(slugReservations).where(eq(slugReservations.pageId, pageId));
   await db.delete(pages).where(eq(pages.id, pageId));
+}
+
+export async function listPagesForAdmin(input: {
+  q?: string;
+  status?: AdminStatusFilter;
+}): Promise<AdminPageSummary[]> {
+  const db = await getDb();
+  const filters = [];
+  if (input.status === PAGE_STATUS.active || input.status === PAGE_STATUS.deactivated) {
+    filters.push(eq(pages.status, input.status));
+  }
+  const query = input.q?.trim();
+  if (query) {
+    filters.push(adminSearchCondition(query));
+  }
+  const rows = await db
+    .select({
+      id: pages.id,
+      slug: pages.slug,
+      title: pages.title,
+      createdAt: pages.createdAt,
+      updatedAt: pages.updatedAt,
+      status: pages.status,
+    })
+    .from(pages)
+    .where(filters.length ? and(...filters) : undefined)
+    .orderBy(desc(pages.createdAt));
+  return rows.map(toAdminSummary);
+}
+
+export async function getAdminPage(pageId: string): Promise<AdminPageDetail | null> {
+  const db = await getDb();
+  const rows = await db.select().from(pages).where(eq(pages.id, pageId)).limit(1);
+  const row = rows[0];
+  if (!row) return null;
+  const events = await db
+    .select()
+    .from(moderationEvents)
+    .where(eq(moderationEvents.pageId, pageId))
+    .orderBy(asc(moderationEvents.createdAt));
+  return {
+    ...toPublicPage(row),
+    deactivatedAt: row.deactivatedAt,
+    moderationReason: row.moderationReason,
+    events: events.map(toModerationEvent),
+  };
+}
+
+export class ModerationStateError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ModerationStateError";
+  }
+}
+
+export async function deactivatePage(
+  pageId: string,
+  reason: string | null
+): Promise<AdminPageDetail> {
+  const db = await getDb();
+  const current = await getAdminPage(pageId);
+  if (!current) {
+    const error = new Error("Page not found.");
+    error.name = "NotFoundError";
+    throw error;
+  }
+  if (current.status === PAGE_STATUS.deactivated) {
+    throw new ModerationStateError("This page is already deactivated.");
+  }
+  const now = new Date();
+  await db
+    .update(pages)
+    .set({
+      status: PAGE_STATUS.deactivated,
+      deactivatedAt: now,
+      moderationReason: reason,
+    })
+    .where(eq(pages.id, pageId));
+  await insertModerationEvent(pageId, "deactivated", reason, now);
+  const updated = await getAdminPage(pageId);
+  if (!updated) throw new Error("Page not found.");
+  return updated;
+}
+
+export async function reactivatePage(pageId: string): Promise<AdminPageDetail> {
+  const db = await getDb();
+  const current = await getAdminPage(pageId);
+  if (!current) {
+    const error = new Error("Page not found.");
+    error.name = "NotFoundError";
+    throw error;
+  }
+  if (current.status === PAGE_STATUS.active) {
+    throw new ModerationStateError("This page is already active.");
+  }
+  const now = new Date();
+  await db
+    .update(pages)
+    .set({
+      status: PAGE_STATUS.active,
+      deactivatedAt: null,
+      moderationReason: null,
+    })
+    .where(eq(pages.id, pageId));
+  await insertModerationEvent(pageId, "reactivated", null, now);
+  const updated = await getAdminPage(pageId);
+  if (!updated) throw new Error("Page not found.");
+  return updated;
+}
+
+async function insertModerationEvent(
+  pageId: string,
+  action: ModerationAction,
+  reason: string | null,
+  createdAt: Date
+): Promise<void> {
+  const db = await getDb();
+  await db.insert(moderationEvents).values({
+    id: crypto.randomUUID(),
+    pageId,
+    action,
+    reason,
+    createdAt,
+  });
 }
 
 export async function createSessionRecord(input: {
@@ -216,6 +399,37 @@ export async function getSessionByHash(tokenHash: string) {
 export async function deleteSessionByHash(tokenHash: string): Promise<void> {
   const db = await getDb();
   await db.delete(sessions).where(eq(sessions.sessionTokenHash, tokenHash));
+}
+
+export async function createAdminSessionRecord(input: {
+  tokenHash: string;
+  expiresAt: Date;
+}): Promise<void> {
+  const db = await getDb();
+  await db.insert(adminSessions).values({
+    id: crypto.randomUUID(),
+    sessionTokenHash: input.tokenHash,
+    createdAt: new Date(),
+    expiresAt: input.expiresAt,
+  });
+}
+
+export async function getAdminSessionByHash(tokenHash: string) {
+  const db = await getDb();
+  const now = new Date();
+  const rows = await db
+    .select()
+    .from(adminSessions)
+    .where(
+      and(eq(adminSessions.sessionTokenHash, tokenHash), gt(adminSessions.expiresAt, now))
+    )
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export async function deleteAdminSessionByHash(tokenHash: string): Promise<void> {
+  const db = await getDb();
+  await db.delete(adminSessions).where(eq(adminSessions.sessionTokenHash, tokenHash));
 }
 
 function isUniqueViolation(error: unknown): boolean {

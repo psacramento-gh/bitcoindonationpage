@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DeactivatedPageNotice } from "@/components/deactivated-page-notice";
 import { DonationPageView } from "@/components/donation-page-view";
 import { getPageBySlug } from "@/lib/db/queries";
 import { APP_NAME } from "@/lib/constants";
+import { isPageDeactivated } from "@/lib/moderation";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!page) {
     return { title: "Page not found", robots: { index: false, follow: false } };
   }
+  if (isPageDeactivated(page.status)) {
+    return { title: "Page unavailable", robots: { index: false, follow: false } };
+  }
   return {
     title: page.title,
     description: page.intro.slice(0, 160),
@@ -27,6 +32,9 @@ export default async function PublicDonationPage({ params }: Props) {
   const { slug } = await params;
   const page = await getPageBySlug(slug);
   if (!page) notFound();
+  if (isPageDeactivated(page.status)) {
+    return <DeactivatedPageNotice />;
+  }
   return (
     <div className="grid gap-8">
       <DonationPageView page={page} hallmarkIdentity={page.hallmarkIdentity} />

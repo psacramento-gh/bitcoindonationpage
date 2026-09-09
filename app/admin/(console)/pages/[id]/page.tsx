@@ -1,0 +1,142 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AdminModerationActions } from "@/components/admin-moderation-actions";
+import { HallmarkMark } from "@/components/hallmark-mark";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { getAdminPage } from "@/lib/db/queries";
+import { PAYMENT_METHODS } from "@/lib/payment-methods";
+import { formatModerationDate, formatModerationHistoryLine } from "@/lib/moderation";
+
+export const metadata: Metadata = {
+  title: "Inspect page",
+  robots: { index: false, follow: false },
+};
+
+type Props = {
+  params: Promise<{ id: string }>;
+};
+
+export default async function AdminPageDetailPage({ params }: Props) {
+  const { id } = await params;
+  const page = await getAdminPage(id);
+  if (!page) notFound();
+
+  const payments = [
+    { method: PAYMENT_METHODS.lightning, value: page.lightningAddress },
+    page.bolt12Offer ? { method: PAYMENT_METHODS.bolt12, value: page.bolt12Offer } : null,
+    page.silentPaymentAddress
+      ? { method: PAYMENT_METHODS.silent, value: page.silentPaymentAddress }
+      : null,
+    page.bip47PaymentCode
+      ? { method: PAYMENT_METHODS.bip47, value: page.bip47PaymentCode }
+      : null,
+  ].filter((item): item is { method: (typeof PAYMENT_METHODS)["lightning"]; value: string } =>
+    Boolean(item)
+  );
+
+  return (
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-2">
+          <Button nativeButton={false} variant="ghost" size="sm" render={<Link href="/admin" />}>
+            All pages
+          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-xl font-medium tracking-tight">{page.title}</h2>
+            <Badge variant={page.status === "deactivated" ? "destructive" : "secondary"}>
+              {page.status === "deactivated" ? "Deactivated" : "Active"}
+            </Badge>
+          </div>
+          <p className="font-mono text-sm text-muted-foreground">/{page.slug}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            nativeButton={false}
+            variant="outline"
+            className="h-11"
+            render={<a href={`/${page.slug}`} target="_blank" rel="noopener noreferrer" />}
+          >
+            View public page
+          </Button>
+          <AdminModerationActions pageId={page.id} status={page.status} />
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Page</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <div className="grid gap-2">
+            <p className="text-xs font-medium text-muted-foreground uppercase">Avatar</p>
+            <HallmarkMark identity={page.hallmarkIdentity} size={32} />
+          </div>
+          <div className="grid gap-1">
+            <p className="text-xs font-medium text-muted-foreground uppercase">Introduction</p>
+            <p className="whitespace-pre-wrap text-sm">{page.intro}</p>
+          </div>
+          {page.externalUrl && page.externalLinkLabel ? (
+            <div className="grid gap-1">
+              <p className="text-xs font-medium text-muted-foreground uppercase">Creator link</p>
+              <a
+                href={page.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {page.externalLinkLabel}
+              </a>
+              <p className="break-all font-mono text-xs text-muted-foreground">{page.externalUrl}</p>
+            </div>
+          ) : null}
+          <Separator />
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">Created</dt>
+              <dd>{formatModerationDate(page.createdAt)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Last updated</dt>
+              <dd>{formatModerationDate(page.updatedAt)}</dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Bitcoin payment methods</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          {payments.map((item) => (
+            <div key={item.method.id} className="grid gap-1">
+              <p className="text-sm font-medium">{item.method.name}</p>
+              <p className="break-all font-mono text-xs text-muted-foreground">{item.value}</p>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Moderation history</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {page.events.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No moderation actions yet.</p>
+          ) : (
+            <ul className="grid gap-2 text-sm">
+              {page.events.map((event) => (
+                <li key={event.id}>{formatModerationHistoryLine(event)}</li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

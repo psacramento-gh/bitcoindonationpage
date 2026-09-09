@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DonationPageView } from "@/components/donation-page-view";
 import { EXAMPLE_PAGE_SLUG } from "@/lib/constants";
 import { getPageBySlug } from "@/lib/db/queries";
+import { isPageDeactivated } from "@/lib/moderation";
 import type { PublicPage } from "@/lib/types";
 
 export async function ExampleDonationPage() {
@@ -12,7 +13,7 @@ export async function ExampleDonationPage() {
     console.error("Failed to load the example donation page", error);
     return null;
   }
-  if (!page) return null;
+  if (!page || isPageDeactivated(page.status)) return null;
 
   return (
     <section className="grid gap-6">

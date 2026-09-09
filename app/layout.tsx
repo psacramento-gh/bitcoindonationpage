@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { SHELL_INNER_CLASS, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { AdaptiveSiteFooter, AdaptiveSiteHeader } from "@/components/adaptive-site-chrome";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -40,9 +40,9 @@ export default function RootLayout({
       <body className="flex min-h-dvh flex-col">
         <ThemeProvider>
           <TooltipProvider>
-            <SiteHeader />
-            <main className={`${SHELL_INNER_CLASS} flex-1 py-10`}>{children}</main>
-            <SiteFooter />
+            <AdaptiveSiteHeader />
+            <main className="flex-1 py-10">{children}</main>
+            <AdaptiveSiteFooter />
             <Toaster />
           </TooltipProvider>
         </ThemeProvider>
