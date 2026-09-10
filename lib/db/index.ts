@@ -52,6 +52,11 @@ async function createPgliteDb(): Promise<AppDb> {
   return drizzle(client, { schema }) as unknown as AppDb;
 }
 
+export function resetDbCacheForTests(): void {
+  globalThis.__bdpDb = undefined;
+  globalThis.__bdpDbReady = undefined;
+}
+
 export async function getDb(): Promise<AppDb> {
   if (globalThis.__bdpDb) return globalThis.__bdpDb;
   if (!globalThis.__bdpDbReady) {

@@ -12,11 +12,21 @@ CREATE TABLE IF NOT EXISTS pages (
   bip47_payment_code text,
   edit_key_verifier text NOT NULL,
   hallmark_identity text NOT NULL,
+  status text NOT NULL DEFAULT 'active',
+  deactivated_at timestamptz,
+  moderation_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS pages_slug_unique ON pages (slug);
 CREATE UNIQUE INDEX IF NOT EXISTS pages_edit_key_verifier_unique ON pages (edit_key_verifier);
+
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'active';
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS deactivated_at timestamptz;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS moderation_reason text;
+
+CREATE INDEX IF NOT EXISTS pages_status_idx ON pages (status);
+CREATE INDEX IF NOT EXISTS pages_created_at_idx ON pages (created_at);
 
 CREATE TABLE IF NOT EXISTS sessions (
   id text PRIMARY KEY,
@@ -40,4 +50,21 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   window_start timestamptz NOT NULL,
   count integer NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS moderation_events (
+  id text PRIMARY KEY,
+  page_id text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  action text NOT NULL,
+  reason text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS moderation_events_page_id_idx ON moderation_events (page_id);
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  id text PRIMARY KEY,
+  session_token_hash text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS admin_sessions_token_hash_unique ON admin_sessions (session_token_hash);
 `;

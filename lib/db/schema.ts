@@ -22,12 +22,17 @@ export const pages = pgTable(
     bip47PaymentCode: text("bip47_payment_code"),
     editKeyVerifier: text("edit_key_verifier").notNull(),
     hallmarkIdentity: text("hallmark_identity").notNull(),
+    status: text("status").notNull().default("active"),
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
+    moderationReason: text("moderation_reason"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   },
   (table) => [
     uniqueIndex("pages_slug_unique").on(table.slug),
     uniqueIndex("pages_edit_key_verifier_unique").on(table.editKeyVerifier),
+    index("pages_status_idx").on(table.status),
+    index("pages_created_at_idx").on(table.createdAt),
   ]
 );
 
@@ -64,9 +69,38 @@ export const rateLimits = pgTable("rate_limits", {
   count: integer("count").notNull(),
 });
 
+export const moderationEvents = pgTable(
+  "moderation_events",
+  {
+    id: text("id").primaryKey(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    action: text("action").notNull(),
+    reason: text("reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("moderation_events_page_id_idx").on(table.pageId)]
+);
+
+export const adminSessions = pgTable(
+  "admin_sessions",
+  {
+    id: text("id").primaryKey(),
+    sessionTokenHash: text("session_token_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("admin_sessions_token_hash_unique").on(table.sessionTokenHash),
+  ]
+);
+
 export const schema = {
   pages,
   sessions,
   slugReservations,
   rateLimits,
+  moderationEvents,
+  adminSessions,
 };

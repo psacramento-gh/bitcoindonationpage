@@ -53,9 +53,19 @@ npx vercel env add NEXT_PUBLIC_APP_URL
 npx vercel env pull .env.local
 ```
 
-Tables (`pages`, `sessions`, `slug_reservations`, `rate_limits`) are created automatically the first time the app connects.
+Tables (`pages`, `sessions`, `slug_reservations`, `rate_limits`, `moderation_events`, `admin_sessions`) are created automatically the first time the app connects.
 
 Protect write routes with Vercel WAF rate limits and BotID Deep Analysis in the project Firewall settings. Application-level rate limits are also configurable through environment variables.
+
+## Admin moderation
+
+`/admin` is a private moderation area for the site operator. It is separate from page Edit Keys and is disabled unless `ADMIN_PASSWORD` is set.
+
+```bash
+ADMIN_PASSWORD=a-long-random-secret
+```
+
+Treat this as a high-entropy secret. The admin area lists donation pages, can search by slug, title, or payment information, and can deactivate or reactivate hosting. Deactivation does not delete page data, does not expose Edit Keys, and has no effect on the recipient's wallet or Bitcoin funds.
 
 ## Tests
 

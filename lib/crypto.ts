@@ -15,6 +15,24 @@ export function hashSessionToken(token: string): string {
   return bytesToHex(sha256(utf8ToBytes(`session:v1:${token}`)));
 }
 
+export function hashAdminPassword(password: string): string {
+  return bytesToHex(sha256(utf8ToBytes(`admin-password:v1:${password}`)));
+}
+
+export function hashAdminSessionToken(token: string): string {
+  return bytesToHex(sha256(utf8ToBytes(`admin-session:v1:${token}`)));
+}
+
+export function isAdminConfigured(): boolean {
+  return Boolean(process.env.ADMIN_PASSWORD?.trim());
+}
+
+export function verifyAdminPassword(password: string): boolean {
+  const expected = process.env.ADMIN_PASSWORD;
+  if (!expected?.trim() || !password) return false;
+  return timingSafeEqualHex(hashAdminPassword(password), hashAdminPassword(expected));
+}
+
 export function generateSessionToken(): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);

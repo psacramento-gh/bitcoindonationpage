@@ -24,6 +24,11 @@ export default function PrivacyPage() {
         The service does not track Bitcoin payments, does not confirm donations, and does not custody funds. Payments go from the donor to the recipient wallet. If a donor uses a browser Lightning wallet (WebLN), the wallet talks to the Lightning Address provider. This site does not fetch invoices, does not observe whether a payment succeeded, and does not route Lightning requests through a third-party proxy.
       </p>
       <p>
+        The site operator may deactivate a page so {APP_NAME} no longer hosts or displays it.
+        Deactivation does not affect the recipient&apos;s wallet, Lightning Address, or Bitcoin
+        funds, and the operator does not take custody of payments.
+      </p>
+      <p>
         Infrastructure providers such as the host and database may process standard operational request data needed to run the website. Donation pages default to <code>noindex</code>. Public pages remain reachable by anyone who knows the URL.
       </p>
     </article>

@@ -133,6 +133,17 @@ export function ManageForm({ page }: { page: PublicPage }) {
         </Button>
       </div>
 
+      {page.status === "deactivated" ? (
+        <Alert>
+          <AlertTitle>This page has been deactivated</AlertTitle>
+          <AlertDescription>
+            Bitcoin Donation Page has deactivated this page. You can still edit the saved
+            content, but saving will not make the page public again. Only the site operator
+            can restore it.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       {formError ? (
         <Alert variant="destructive">
           <AlertTitle>Could not save</AlertTitle>

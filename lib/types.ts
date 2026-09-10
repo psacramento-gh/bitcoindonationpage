@@ -1,3 +1,5 @@
+export type PageStatus = "active" | "deactivated";
+
 export type PageContent = {
   slug: string;
   title: string;
@@ -15,7 +17,34 @@ export type PublicPage = PageContent & {
   hallmarkIdentity: string;
   createdAt: Date;
   updatedAt: Date;
+  status: PageStatus;
 };
+
+export type ModerationAction = "deactivated" | "reactivated";
+
+export type ModerationEvent = {
+  id: string;
+  action: ModerationAction;
+  reason: string | null;
+  createdAt: Date;
+};
+
+export type AdminPageSummary = {
+  id: string;
+  slug: string;
+  title: string;
+  createdAt: Date;
+  updatedAt: Date;
+  status: PageStatus;
+};
+
+export type AdminPageDetail = PublicPage & {
+  deactivatedAt: Date | null;
+  moderationReason: string | null;
+  events: ModerationEvent[];
+};
+
+export type AdminStatusFilter = "all" | PageStatus;
 
 export type PageDraft = {
   title: string;

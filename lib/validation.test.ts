@@ -16,6 +16,7 @@ import {
   editKeyVerifier,
   generateEditKey,
   hallmarkIdentityFromEditKey,
+  verifyAdminPassword,
 } from "@/lib/crypto";
 
 const BIP47_EXAMPLE =
@@ -150,5 +151,16 @@ describe("edit key derivations", () => {
     expect(identity).toHaveLength(64);
     expect(verifier).not.toBe(identity);
     expect(editKeyVerifier(key)).toBe(verifier);
+  });
+});
+
+describe("admin password", () => {
+  it("is compared against the configured secret and rejects other values", () => {
+    const previous = process.env.ADMIN_PASSWORD;
+    process.env.ADMIN_PASSWORD = "operator-secret";
+    expect(verifyAdminPassword("operator-secret")).toBe(true);
+    expect(verifyAdminPassword("wrong")).toBe(false);
+    if (previous === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = previous;
   });
 });

@@ -11,6 +11,10 @@ export const SESSION_TTL_DAYS = 30;
 export const SESSION_TTL_MS = SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
 export const SESSION_COOKIE = "bdp_session";
 
+export const ADMIN_SESSION_TTL_DAYS = 7;
+export const ADMIN_SESSION_TTL_MS = ADMIN_SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+export const ADMIN_SESSION_COOKIE = "bdp_admin_session";
+
 export const SLUG_RESERVATION_DAYS = 30;
 
 export const RESERVED_SLUGS = [
@@ -56,5 +60,9 @@ export const RATE_LIMITS = {
   slug: {
     max: () => envInt("RATE_LIMIT_SLUG_MAX", 60),
     windowSeconds: () => envInt("RATE_LIMIT_SLUG_WINDOW_SECONDS", 60),
+  },
+  admin: {
+    max: () => envInt("RATE_LIMIT_ADMIN_MAX", 10),
+    windowSeconds: () => envInt("RATE_LIMIT_ADMIN_WINDOW_SECONDS", 900),
   },
 } as const;
