@@ -3,6 +3,7 @@ import { AdminPageFilters } from "@/components/admin-page-filters";
 import { AdminPagesTable } from "@/components/admin-pages-table";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { requireAdminSession } from "@/lib/admin-session";
 import { listPagesForAdmin } from "@/lib/db/queries";
 import type { AdminStatusFilter } from "@/lib/types";
 
@@ -21,6 +22,7 @@ function parseStatus(value: string | undefined): AdminStatusFilter {
 }
 
 export default async function AdminDashboardPage({ searchParams }: Props) {
+  await requireAdminSession();
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
   const status = parseStatus(params.status);

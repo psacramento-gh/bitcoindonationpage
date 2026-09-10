@@ -20,12 +20,13 @@ CREATE TABLE IF NOT EXISTS pages (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS pages_slug_unique ON pages (slug);
 CREATE UNIQUE INDEX IF NOT EXISTS pages_edit_key_verifier_unique ON pages (edit_key_verifier);
-CREATE INDEX IF NOT EXISTS pages_status_idx ON pages (status);
-CREATE INDEX IF NOT EXISTS pages_created_at_idx ON pages (created_at);
 
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'active';
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS deactivated_at timestamptz;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS moderation_reason text;
+
+CREATE INDEX IF NOT EXISTS pages_status_idx ON pages (status);
+CREATE INDEX IF NOT EXISTS pages_created_at_idx ON pages (created_at);
 
 CREATE TABLE IF NOT EXISTS sessions (
   id text PRIMARY KEY,

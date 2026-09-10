@@ -10,6 +10,7 @@ import {
   getAdminPage,
   isSlugAvailable,
   listPagesForAdmin,
+  ModerationStateError,
   reactivatePage,
   updatePage,
 } from "@/lib/db/queries";
@@ -63,6 +64,7 @@ describe("moderation queries", () => {
     expect(admin && "editKeyVerifier" in admin).toBe(false);
     expect(admin?.events.map((event) => event.action)).toEqual(["deactivated"]);
     expect(await isSlugAvailable("saveonly")).toBe(false);
+    await expect(deactivatePage(page.id, "Spam")).rejects.toBeInstanceOf(ModerationStateError);
   });
 
   it("reactivates without rewriting page content", async () => {

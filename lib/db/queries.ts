@@ -301,71 +301,79 @@ export async function deactivatePage(
   pageId: string,
   reason: string | null
 ): Promise<AdminPageDetail> {
-  const db = await getDb();
-  const current = await getAdminPage(pageId);
-  if (!current) {
-    const error = new Error("Page not found.");
-    error.name = "NotFoundError";
-    throw error;
-  }
-  if (current.status === PAGE_STATUS.deactivated) {
-    throw new ModerationStateError("This page is already deactivated.");
-  }
-  const now = new Date();
-  await db
-    .update(pages)
-    .set({
-      status: PAGE_STATUS.deactivated,
-      deactivatedAt: now,
-      moderationReason: reason,
-    })
-    .where(eq(pages.id, pageId));
-  await insertModerationEvent(pageId, "deactivated", reason, now);
-  const updated = await getAdminPage(pageId);
-  if (!updated) throw new Error("Page not found.");
-  return updated;
+  return applyModerationChange({
+    pageId,
+    expectedStatus: PAGE_STATUS.active,
+    nextStatus: PAGE_STATUS.deactivated,
+    action: "deactivated",
+    reason,
+    alreadyMessage: "This page is already deactivated.",
+  });
 }
 
 export async function reactivatePage(pageId: string): Promise<AdminPageDetail> {
-  const db = await getDb();
-  const current = await getAdminPage(pageId);
-  if (!current) {
-    const error = new Error("Page not found.");
-    error.name = "NotFoundError";
-    throw error;
-  }
-  if (current.status === PAGE_STATUS.active) {
-    throw new ModerationStateError("This page is already active.");
-  }
-  const now = new Date();
-  await db
-    .update(pages)
-    .set({
-      status: PAGE_STATUS.active,
-      deactivatedAt: null,
-      moderationReason: null,
-    })
-    .where(eq(pages.id, pageId));
-  await insertModerationEvent(pageId, "reactivated", null, now);
-  const updated = await getAdminPage(pageId);
-  if (!updated) throw new Error("Page not found.");
-  return updated;
+  return applyModerationChange({
+    pageId,
+    expectedStatus: PAGE_STATUS.deactivated,
+    nextStatus: PAGE_STATUS.active,
+    action: "reactivated",
+    reason: null,
+    alreadyMessage: "This page is already active.",
+  });
 }
 
-async function insertModerationEvent(
-  pageId: string,
-  action: ModerationAction,
-  reason: string | null,
-  createdAt: Date
-): Promise<void> {
+async function applyModerationChange(input: {
+  pageId: string;
+  expectedStatus: "active" | "deactivated";
+  nextStatus: "active" | "deactivated";
+  action: ModerationAction;
+  reason: string | null;
+  alreadyMessage: string;
+}): Promise<AdminPageDetail> {
   const db = await getDb();
-  await db.insert(moderationEvents).values({
-    id: crypto.randomUUID(),
-    pageId,
-    action,
-    reason,
-    createdAt,
+  const now = new Date();
+  const fields =
+    input.nextStatus === PAGE_STATUS.deactivated
+      ? {
+          status: PAGE_STATUS.deactivated,
+          deactivatedAt: now,
+          moderationReason: input.reason,
+        }
+      : {
+          status: PAGE_STATUS.active,
+          deactivatedAt: null,
+          moderationReason: null,
+        };
+  await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(pages)
+      .set(fields)
+      .where(and(eq(pages.id, input.pageId), eq(pages.status, input.expectedStatus)))
+      .returning({ id: pages.id });
+    if (updated.length === 0) {
+      const existing = await tx
+        .select({ id: pages.id })
+        .from(pages)
+        .where(eq(pages.id, input.pageId))
+        .limit(1);
+      if (!existing[0]) {
+        const error = new Error("Page not found.");
+        error.name = "NotFoundError";
+        throw error;
+      }
+      throw new ModerationStateError(input.alreadyMessage);
+    }
+    await tx.insert(moderationEvents).values({
+      id: crypto.randomUUID(),
+      pageId: input.pageId,
+      action: input.action,
+      reason: input.reason,
+      createdAt: now,
+    });
   });
+  const result = await getAdminPage(input.pageId);
+  if (!result) throw new Error("Page not found.");
+  return result;
 }
 
 export async function createSessionRecord(input: {

@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_TTL_MS } from "@/lib/constants";
 import { generateSessionToken, hashAdminSessionToken, isAdminConfigured } from "@/lib/crypto";
 import {
@@ -47,6 +48,10 @@ export async function isAdminAuthenticated(): Promise<boolean> {
   if (!token) return false;
   const session = await getAdminSessionByHash(hashAdminSessionToken(token));
   return Boolean(session);
+}
+
+export async function requireAdminSession(): Promise<void> {
+  if (!(await isAdminAuthenticated())) redirect("/admin/login");
 }
 
 export async function destroyAdminSession(): Promise<void> {

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { requireAdminSession } from "@/lib/admin-session";
 import { getAdminPage } from "@/lib/db/queries";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { formatModerationDate, formatModerationHistoryLine } from "@/lib/moderation";
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export default async function AdminPageDetailPage({ params }: Props) {
+  await requireAdminSession();
   const { id } = await params;
   const page = await getAdminPage(id);
   if (!page) notFound();
