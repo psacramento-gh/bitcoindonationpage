@@ -30,7 +30,6 @@ export type LightningUriOpener = {
   addEventListener: (type: "visibilitychange" | "pagehide", listener: WalletOpenListener) => void;
   removeEventListener: (type: "visibilitychange" | "pagehide", listener: WalletOpenListener) => void;
   visibilityState: () => "visible" | "hidden" | string;
-  hasFocus: () => boolean;
 };
 
 export function planLightningWalletHandoff(
@@ -56,15 +55,14 @@ function browserLightningUriOpener(): LightningUriOpener {
       document.removeEventListener(type, listener);
     },
     visibilityState: () => document.visibilityState,
-    hasFocus: () => document.hasFocus(),
   };
 }
 
 /**
  * Open a lightning: URI from a user click.
- * Leaving the page counts as opened. A protocol prompt often only blurs the
- * page; if focus returns before the timeout, the handoff is treated as unhandled
- * so the donor can use the QR code or copy the address.
+ * The page counts as opened only if it actually leaves (pagehide, or still
+ * hidden when the timeout ends). A protocol prompt can blur the page while
+ * leaving it visible, so blur alone shows the QR and Copy fallback.
  */
 export function openLightningWalletUri(
   uri: string,
@@ -78,19 +76,13 @@ export function openLightningWalletUri(
       if (settled) return;
       settled = true;
       opener.clearTimeout(timer);
-      opener.removeEventListener("visibilitychange", onVisibility);
       opener.removeEventListener("pagehide", onPageHide);
       resolve(result);
     };
-    const onVisibility = () => {
-      if (opener.visibilityState() === "hidden") finish("opened");
-    };
     const onPageHide = () => finish("opened");
     timer = opener.setTimeout(() => {
-      const stillAway = opener.visibilityState() === "hidden" || !opener.hasFocus();
-      finish(stillAway ? "opened" : "unhandled");
+      finish(opener.visibilityState() === "hidden" ? "opened" : "unhandled");
     }, timeoutMs);
-    opener.addEventListener("visibilitychange", onVisibility);
     opener.addEventListener("pagehide", onPageHide);
     opener.assign(uri);
   });
