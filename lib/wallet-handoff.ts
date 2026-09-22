@@ -27,15 +27,10 @@ export type LightningUriOpener = {
   assign: (uri: string) => void;
   setTimeout: (handler: () => void, timeoutMs: number) => number;
   clearTimeout: (id: number) => void;
-  addEventListener: (
-    type: "visibilitychange" | "pagehide" | "blur",
-    listener: WalletOpenListener
-  ) => void;
-  removeEventListener: (
-    type: "visibilitychange" | "pagehide" | "blur",
-    listener: WalletOpenListener
-  ) => void;
+  addEventListener: (type: "visibilitychange" | "pagehide", listener: WalletOpenListener) => void;
+  removeEventListener: (type: "visibilitychange" | "pagehide", listener: WalletOpenListener) => void;
   visibilityState: () => "visible" | "hidden" | string;
+  hasFocus: () => boolean;
 };
 
 export function planLightningWalletHandoff(
@@ -55,21 +50,21 @@ function browserLightningUriOpener(): LightningUriOpener {
     setTimeout: (handler, timeoutMs) => window.setTimeout(handler, timeoutMs),
     clearTimeout: (id) => window.clearTimeout(id),
     addEventListener: (type, listener) => {
-      if (type === "blur") window.addEventListener("blur", listener);
-      else document.addEventListener(type, listener);
+      document.addEventListener(type, listener);
     },
     removeEventListener: (type, listener) => {
-      if (type === "blur") window.removeEventListener("blur", listener);
-      else document.removeEventListener(type, listener);
+      document.removeEventListener(type, listener);
     },
     visibilityState: () => document.visibilityState,
+    hasFocus: () => document.hasFocus(),
   };
 }
 
 /**
- * Open a lightning: URI from a user click. The page cannot know whether the
- * operating system has a handler, so a blur, hide, or pagehide within the
- * timeout counts as opened. Otherwise the caller shows the QR and Copy fallback.
+ * Open a lightning: URI from a user click.
+ * Leaving the page counts as opened. A protocol prompt often only blurs the
+ * page; if focus returns before the timeout, the handoff is treated as unhandled
+ * so the donor can use the QR code or copy the address.
  */
 export function openLightningWalletUri(
   uri: string,
@@ -85,18 +80,18 @@ export function openLightningWalletUri(
       opener.clearTimeout(timer);
       opener.removeEventListener("visibilitychange", onVisibility);
       opener.removeEventListener("pagehide", onPageHide);
-      opener.removeEventListener("blur", onBlur);
       resolve(result);
     };
     const onVisibility = () => {
       if (opener.visibilityState() === "hidden") finish("opened");
     };
     const onPageHide = () => finish("opened");
-    const onBlur = () => finish("opened");
-    timer = opener.setTimeout(() => finish("unhandled"), timeoutMs);
+    timer = opener.setTimeout(() => {
+      const stillAway = opener.visibilityState() === "hidden" || !opener.hasFocus();
+      finish(stillAway ? "opened" : "unhandled");
+    }, timeoutMs);
     opener.addEventListener("visibilitychange", onVisibility);
     opener.addEventListener("pagehide", onPageHide);
-    opener.addEventListener("blur", onBlur);
     opener.assign(uri);
   });
 }

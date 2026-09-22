@@ -18,6 +18,7 @@ function provider(overrides: Partial<WebLnProvider> = {}): WebLnProvider {
 function fakeOpener() {
   const listeners = new Map<string, Set<() => void>>();
   let visibility: "visible" | "hidden" = "visible";
+  let focused = true;
   const assigned: string[] = [];
   let timer: (() => void) | undefined;
   const opener: LightningUriOpener = {
@@ -40,16 +41,24 @@ function fakeOpener() {
       listeners.get(type)?.delete(listener);
     },
     visibilityState: () => visibility,
+    hasFocus: () => focused,
   };
   return {
     opener,
     assigned,
-    fire(type: "visibilitychange" | "pagehide" | "blur") {
+    fire(type: "visibilitychange" | "pagehide") {
       listeners.get(type)?.forEach((listener) => listener());
     },
     hide() {
       visibility = "hidden";
+      focused = false;
       this.fire("visibilitychange");
+    },
+    blur() {
+      focused = false;
+    },
+    focus() {
+      focused = true;
     },
     timeout() {
       timer?.();
@@ -149,15 +158,25 @@ describe("openLightningWalletUri", () => {
     await expect(pending).resolves.toBe("unhandled");
   });
 
-  it("treats blur and pagehide as an opened wallet", async () => {
-    const blurred = fakeOpener();
-    const blurPending = openLightningWalletUri("lightning:LNURL1EXAMPLE", blurred.opener, 1500);
-    blurred.fire("blur");
-    await expect(blurPending).resolves.toBe("opened");
-
+  it("treats pagehide, and a page that stays unfocused, as an opened wallet", async () => {
     const hidden = fakeOpener();
     const hidePending = openLightningWalletUri("lightning:LNURL1EXAMPLE", hidden.opener, 1500);
     hidden.fire("pagehide");
     await expect(hidePending).resolves.toBe("opened");
+
+    const away = fakeOpener();
+    const awayPending = openLightningWalletUri("lightning:LNURL1EXAMPLE", away.opener, 1500);
+    away.blur();
+    away.timeout();
+    await expect(awayPending).resolves.toBe("opened");
+  });
+
+  it("treats a dismissed protocol prompt as unhandled", async () => {
+    const fake = fakeOpener();
+    const pending = openLightningWalletUri("lightning:LNURL1EXAMPLE", fake.opener, 1500);
+    fake.blur();
+    fake.focus();
+    fake.timeout();
+    await expect(pending).resolves.toBe("unhandled");
   });
 });
