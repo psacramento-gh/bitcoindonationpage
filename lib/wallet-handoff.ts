@@ -43,25 +43,37 @@ export function planLightningWalletHandoff(
   return { kind: "lnurl", uri };
 }
 
+function listenForHandoff(
+  type: "visibilitychange" | "pagehide",
+  listener: WalletOpenListener,
+  add: boolean
+) {
+  // pagehide is fired at the Window and does not bubble. visibilitychange is
+  // fired at the Document and does not bubble either.
+  if (type === "pagehide") {
+    if (add) window.addEventListener(type, listener);
+    else window.removeEventListener(type, listener);
+    return;
+  }
+  if (add) document.addEventListener(type, listener);
+  else document.removeEventListener(type, listener);
+}
+
 function browserLightningUriOpener(): LightningUriOpener {
   return {
     assign: (uri) => window.location.assign(uri),
     setTimeout: (handler, timeoutMs) => window.setTimeout(handler, timeoutMs),
     clearTimeout: (id) => window.clearTimeout(id),
-    addEventListener: (type, listener) => {
-      document.addEventListener(type, listener);
-    },
-    removeEventListener: (type, listener) => {
-      document.removeEventListener(type, listener);
-    },
+    addEventListener: (type, listener) => listenForHandoff(type, listener, true),
+    removeEventListener: (type, listener) => listenForHandoff(type, listener, false),
     visibilityState: () => document.visibilityState,
   };
 }
 
 /**
  * Open a lightning: URI from a user click.
- * The page counts as opened only if it actually leaves (pagehide, or still
- * hidden when the timeout ends). A protocol prompt can blur the page while
+ * The page counts as opened only if it actually leaves (pagehide on window, or
+ * still hidden when the timeout ends). A protocol prompt can blur the page while
  * leaving it visible, so blur alone shows the QR and Copy fallback.
  */
 export function openLightningWalletUri(

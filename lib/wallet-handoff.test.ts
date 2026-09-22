@@ -163,4 +163,38 @@ describe("openLightningWalletUri", () => {
     fake.timeout();
     await expect(pending).resolves.toBe("unhandled");
   });
+
+  it("listens for pagehide on window so a cached page can count as opened", async () => {
+    const windowListeners = new Map<string, Set<() => void>>();
+    const documentListeners = new Map<string, Set<() => void>>();
+    const track = (map: Map<string, Set<() => void>>) => ({
+      addEventListener(type: string, listener: () => void) {
+        const set = map.get(type) ?? new Set();
+        set.add(listener);
+        map.set(type, set);
+      },
+      removeEventListener(type: string, listener: () => void) {
+        map.get(type)?.delete(listener);
+      },
+    });
+    vi.stubGlobal("window", {
+      ...track(windowListeners),
+      location: { assign: vi.fn() },
+      setTimeout: () => 1,
+      clearTimeout: () => undefined,
+    });
+    vi.stubGlobal("document", {
+      ...track(documentListeners),
+      visibilityState: "visible",
+    });
+
+    const pending = openLightningWalletUri("lightning:LNURL1EXAMPLE");
+    expect(windowListeners.get("pagehide")?.size).toBe(1);
+    expect(documentListeners.get("pagehide")?.size ?? 0).toBe(0);
+
+    windowListeners.get("pagehide")?.forEach((listener) => listener());
+    await expect(pending).resolves.toBe("opened");
+    expect(windowListeners.get("pagehide")?.size ?? 0).toBe(0);
+    vi.unstubAllGlobals();
+  });
 });
