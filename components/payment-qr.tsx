@@ -4,17 +4,21 @@ import { QRCodeSVG } from "qrcode.react";
 
 export function PaymentQr({ value, label }: { value: string; label: string }) {
   return (
-    <div className="w-full max-w-[220px] rounded-lg bg-white p-3 ring-1 ring-black/10">
-      <QRCodeSVG
-        value={value}
-        size={196}
-        bgColor="#ffffff"
-        fgColor="#000000"
-        level="M"
-        className="h-auto w-full"
-        aria-hidden="true"
-      />
-      <span className="sr-only">QR code for {label}</span>
+    <div className="flex w-full justify-center">
+      <div className="relative aspect-square w-[min(280px,100%)] overflow-hidden rounded-lg bg-white ring-1 ring-black/10">
+        <div className="absolute inset-0 p-3">
+          <QRCodeSVG
+            value={value}
+            size={256}
+            bgColor="#ffffff"
+            fgColor="#000000"
+            level="M"
+            className="block h-full w-full"
+            aria-hidden="true"
+          />
+        </div>
+        <span className="sr-only">QR code for {label}</span>
+      </div>
     </div>
   );
 }

@@ -50,6 +50,7 @@ export function LightningWalletButton({ lightningAddress }: { lightningAddress: 
       <Button
         ref={buttonRef}
         type="button"
+        variant="outline"
         className="h-11 min-w-24 focus-visible:outline-offset-2 focus-visible:[outline:2px_solid_var(--foreground)]"
         onClick={onPay}
         aria-busy={paying}

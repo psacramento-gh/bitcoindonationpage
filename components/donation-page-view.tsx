@@ -1,4 +1,5 @@
 import { HallmarkMark } from "@/components/hallmark-mark";
+import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { PaymentIdentifierCard } from "@/components/payment-identifier-card";
 import { PRIVACY_DISCLAIMER } from "@/lib/constants";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
@@ -56,6 +57,7 @@ export function DonationPageView({
           method={PAYMENT_METHODS.lightning}
           value={page.lightningAddress}
           heading="Lightning Address"
+          actions={<LightningWalletButton lightningAddress={page.lightningAddress} />}
         />
       </section>
       {alternatives.length > 0 ? (
