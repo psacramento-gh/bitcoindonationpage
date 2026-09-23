@@ -2,13 +2,18 @@ import { Badge } from "@/components/ui/badge";
 import { RatingDots } from "@/components/rating-dots";
 import type { PaymentMethodCopy } from "@/lib/payment-methods";
 
-export function MethodMeta({ method }: { method: PaymentMethodCopy }) {
+export function PaymentMethodBadges({ method }: { method: PaymentMethodCopy }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge variant="secondary">{method.network}</Badge>
+      {method.recommended ? <Badge>Recommended</Badge> : null}
+    </div>
+  );
+}
+
+export function PaymentMethodFacts({ method }: { method: PaymentMethodCopy }) {
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary">{method.network}</Badge>
-        {method.recommended ? <Badge>Recommended</Badge> : null}
-      </div>
       <dl className="grid gap-2 text-sm sm:grid-cols-2">
         <div>
           <RatingDots value={method.privacy} label="Privacy" />
@@ -32,6 +37,15 @@ export function MethodMeta({ method }: { method: PaymentMethodCopy }) {
         <span className="mx-2 text-muted-foreground">·</span>
         <span>🖥️ {method.wallets.desktop}</span>
       </p>
+    </div>
+  );
+}
+
+export function MethodMeta({ method }: { method: PaymentMethodCopy }) {
+  return (
+    <div className="grid gap-3">
+      <PaymentMethodBadges method={method} />
+      <PaymentMethodFacts method={method} />
     </div>
   );
 }

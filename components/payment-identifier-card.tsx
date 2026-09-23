@@ -1,38 +1,30 @@
+import type { ReactNode } from "react";
+import { PaymentMethodDetailsAccordion } from "@/components/payment-method-details-accordion";
+import { PaymentMethodBadges } from "@/components/method-meta";
+import { PaymentOutput } from "@/components/payment-output";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CopyButton } from "@/components/copy-button";
-import { MethodMeta } from "@/components/method-meta";
-import { PaymentQr } from "@/components/payment-qr";
-import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import type { PaymentMethodCopy } from "@/lib/payment-methods";
 
 export function PaymentIdentifierCard({
   method,
   value,
   heading,
+  actions,
 }: {
   method: PaymentMethodCopy;
   value: string;
   heading?: string;
+  actions?: ReactNode;
 }) {
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="gap-3">
         <CardTitle className="text-lg">{heading ?? method.name}</CardTitle>
+        <PaymentMethodBadges method={method} />
       </CardHeader>
-      <CardContent className="grid gap-5">
-        <MethodMeta method={method} />
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-          <div className="grid gap-3 min-w-0">
-            <p className="break-all font-mono text-sm leading-6 select-text">{value}</p>
-            <div className="flex flex-wrap items-start gap-2">
-              {method.id === "lightning" ? (
-                <LightningWalletButton lightningAddress={value} />
-              ) : null}
-              <CopyButton value={value} />
-            </div>
-          </div>
-          <PaymentQr value={value} label={method.name} />
-        </div>
+      <CardContent className="grid gap-4">
+        <PaymentOutput value={value} label={method.name} actions={actions} />
+        <PaymentMethodDetailsAccordion method={method} />
       </CardContent>
     </Card>
   );

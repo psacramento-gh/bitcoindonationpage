@@ -1,30 +1,59 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState } from "react";
+import type { VariantProps } from "class-variance-authority";
+import { CheckIcon } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export function CopyButton({
   value,
   label = "Copy",
+  variant = "outline",
+  resetMs = 1500,
+  showCheck = false,
 }: {
   value: string;
   label?: string;
+  variant?: VariantProps<typeof buttonVariants>["variant"];
+  resetMs?: number;
+  showCheck?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
   async function onCopy() {
-    await navigator.clipboard.writeText(value);
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      return;
+    }
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
+    if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current);
+    timeoutRef.current = window.setTimeout(() => setCopied(false), resetMs);
   }
+
   return (
     <Button
       type="button"
-      variant="outline"
-      className="h-11 min-w-24"
+      variant={variant}
+      className="h-11 min-w-24 px-3"
       onClick={onCopy}
       aria-live="polite"
     >
-      {copied ? "Copied" : label}
+      {copied ? (
+        <>
+          {showCheck ? <CheckIcon aria-hidden="true" /> : null}
+          Copied
+        </>
+      ) : (
+        label
+      )}
     </Button>
   );
 }
