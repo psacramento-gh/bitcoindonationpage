@@ -15,11 +15,13 @@ export function PaymentMethodDetailsAccordion({ method }: { method: PaymentMetho
         About this payment method
         <ChevronDownIcon
           aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground transition-transform in-data-[panel-open]:rotate-180"
+          className="size-4 shrink-0 text-muted-foreground transition-transform duration-[380ms] ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:transition-none in-data-[panel-open]:rotate-180"
         />
       </Collapsible.Trigger>
-      <Collapsible.Panel className="pt-4">
-        <PaymentMethodFacts method={method} />
+      <Collapsible.Panel className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-[380ms] ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:transition-none data-ending-style:h-0 data-starting-style:h-0 [&[hidden]:not([hidden='until-found'])]:hidden">
+        <div className="pt-4">
+          <PaymentMethodFacts method={method} />
+        </div>
       </Collapsible.Panel>
     </Collapsible.Root>
   );
