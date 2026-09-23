@@ -177,11 +177,9 @@ export function PaymentOutput({
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-          <div className="flex min-w-0 flex-wrap items-start gap-2">
-            <CopyButton value={value} variant="default" showCheck resetMs={2000} />
-            {actions}
-          </div>
+        <div className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
+          <CopyButton value={value} variant="default" showCheck resetMs={2000} />
+          {actions}
           {showToggle ? (
             <button
               type="button"

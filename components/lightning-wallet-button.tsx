@@ -60,7 +60,7 @@ export function LightningWalletButton({ lightningAddress }: { lightningAddress: 
       <p
         className={
           visible
-            ? "basis-full text-sm leading-5 text-muted-foreground"
+            ? "w-full basis-full text-sm leading-5 text-muted-foreground"
             : "sr-only"
         }
         role="status"
