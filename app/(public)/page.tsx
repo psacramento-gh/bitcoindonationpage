@@ -41,9 +41,6 @@ export default function HomePage() {
           </CtaLink>
         </div>
       </section>
-      <Suspense fallback={<DonationPageSkeleton />}>
-        <ExampleDonationPage />
-      </Suspense>
       <section className="grid gap-4">
         <h2 className="text-sm font-medium text-muted-foreground">How it works</h2>
         <ul className="grid gap-3 text-sm sm:grid-cols-2">
@@ -55,6 +52,9 @@ export default function HomePage() {
           ))}
         </ul>
       </section>
+      <Suspense fallback={<DonationPageSkeleton />}>
+        <ExampleDonationPage />
+      </Suspense>
       <section className="grid gap-3 text-sm text-muted-foreground">
         <h2 className="text-foreground font-medium">Payment methods</h2>
         <p>
