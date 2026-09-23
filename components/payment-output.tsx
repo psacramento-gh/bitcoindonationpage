@@ -7,7 +7,7 @@ import { PaymentQr } from "@/components/payment-qr";
 import { fitMiddleTruncate, truncateMiddle } from "@/lib/truncate-middle";
 
 const COLLAPSED_CHAR_BUDGET = 28;
-const HEIGHT_TRANSITION = "height 200ms ease-out";
+const HEIGHT_TRANSITION = "height 320ms cubic-bezier(0.22, 1, 0.36, 1)";
 const COLLAPSED_TEXT_CLASS = "overflow-hidden whitespace-nowrap select-text";
 const EXPANDED_TEXT_CLASS = "break-all select-text";
 
@@ -93,7 +93,7 @@ export function PaymentOutput({
     const onEnd = (event: TransitionEvent) => {
       if (event.propertyName === "height") settle();
     };
-    const timer = window.setTimeout(settle, 260);
+    const timer = window.setTimeout(settle, 400);
     clip.addEventListener("transitionend", onEnd);
     return () => {
       clip.removeEventListener("transitionend", onEnd);
