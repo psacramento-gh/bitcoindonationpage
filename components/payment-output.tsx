@@ -46,7 +46,9 @@ export function PaymentOutput({
     const fit = () => {
       if (cancelled) return;
       const measure = textMeasurer(row);
-      const width = row.clientWidth;
+      const style = getComputedStyle(row);
+      const width =
+        row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       if (!measure || width <= 0) return;
       const next = fitMiddleTruncate(value, (text) => measure(text) <= width - 2);
       setCollapsedText((current) => (current === next ? current : next));
@@ -71,7 +73,7 @@ export function PaymentOutput({
       <PaymentQr value={value} label={label} />
       <div
         ref={rowRef}
-        className="min-w-0 font-mono text-[13px] leading-5 font-normal text-foreground"
+        className="min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-2.5 font-mono text-[13px] leading-5 font-normal text-foreground"
       >
         <p
           id={valueId}
