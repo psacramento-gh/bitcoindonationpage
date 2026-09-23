@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { RatingDots } from "@/components/rating-dots";
 import type { PaymentMethodCopy } from "@/lib/payment-methods";
@@ -11,7 +12,13 @@ export function PaymentMethodBadges({ method }: { method: PaymentMethodCopy }) {
   );
 }
 
-export function PaymentMethodFacts({ method }: { method: PaymentMethodCopy }) {
+export function PaymentMethodFacts({
+  method,
+  note,
+}: {
+  method: PaymentMethodCopy;
+  note?: ReactNode;
+}) {
   return (
     <div className="grid gap-3">
       <dl className="grid gap-2 text-sm sm:grid-cols-2">
@@ -30,7 +37,11 @@ export function PaymentMethodFacts({ method }: { method: PaymentMethodCopy }) {
           <dd>{method.speed}</dd>
         </div>
       </dl>
-      <p className="text-sm text-muted-foreground">{method.shortNote}</p>
+      {note === undefined ? (
+        <p className="text-sm text-muted-foreground">{method.shortNote}</p>
+      ) : (
+        note
+      )}
       <p className="text-sm">
         <span className="text-muted-foreground">Recommended wallets: </span>
         <span>📱 {method.wallets.mobile}</span>
