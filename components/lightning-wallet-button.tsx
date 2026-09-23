@@ -5,14 +5,13 @@ import { Button } from "@/components/ui/button";
 import { getWebLnProvider } from "@/lib/webln";
 import { handoffLightningPayment, type WalletHandoffResult } from "@/lib/wallet-handoff";
 
+const WALLET_OPEN_FAILED = "⚠ Could not open a compatible Lightning wallet on this device.";
+
 const STATUS_COPY: Record<WalletHandoffResult["status"], { title: string; hint?: string }> = {
   opened: { title: "Payment opened in your wallet." },
   cancelled: { title: "Payment cancelled." },
-  "wallet-error": { title: "Your wallet could not open this Lightning payment." },
-  unavailable: {
-    title: "Couldn't open a Lightning wallet.",
-    hint: "Scan the QR code or copy the Lightning Address instead.",
-  },
+  "wallet-error": { title: WALLET_OPEN_FAILED },
+  unavailable: { title: WALLET_OPEN_FAILED },
 };
 
 export function LightningWalletButton({ lightningAddress }: { lightningAddress: string }) {
@@ -37,16 +36,15 @@ export function LightningWalletButton({ lightningAddress }: { lightningAddress: 
     } finally {
       busy.current = false;
       setPaying(false);
-      if (restoreFocus) buttonRef.current?.focus();
     }
+    if (restoreFocus) buttonRef.current?.focus();
   }
 
   const message = status && status !== "opening" ? STATUS_COPY[status] : null;
-
   const visible = status !== null;
 
   return (
-    <div>
+    <>
       <Button
         ref={buttonRef}
         type="button"
@@ -61,7 +59,9 @@ export function LightningWalletButton({ lightningAddress }: { lightningAddress: 
       </Button>
       <p
         className={
-          visible ? "mt-2 max-w-sm text-sm leading-5 text-muted-foreground" : "sr-only"
+          visible
+            ? "w-full basis-full text-sm leading-5 text-muted-foreground"
+            : "sr-only"
         }
         role="status"
         aria-live="polite"
@@ -70,6 +70,6 @@ export function LightningWalletButton({ lightningAddress }: { lightningAddress: 
         {message ? <span className="block">{message.title}</span> : null}
         {message?.hint ? <span className="block">{message.hint}</span> : null}
       </p>
-    </div>
+    </>
   );
 }
