@@ -21,11 +21,11 @@ export function PaymentMethodFacts({ method }: { method: PaymentMethodCopy }) {
         <div>
           <RatingDots value={method.compatibility} label="Compatibility" />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <dt className="text-muted-foreground">Fees</dt>
           <dd>{method.fees}</dd>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <dt className="text-muted-foreground">Speed</dt>
           <dd>{method.speed}</dd>
         </div>
