@@ -2,14 +2,23 @@ import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { HallmarkMark } from "@/components/hallmark-mark";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { PaymentIdentifierCard } from "@/components/payment-identifier-card";
+import { formatBip353Display } from "@/lib/bip353";
 import { PRIVACY_DISCLAIMER } from "@/lib/constants";
 import {
   completedLinks,
   linkDomainLabel,
   linkSiteFromUrl,
 } from "@/lib/external-links";
-import { PAYMENT_METHODS } from "@/lib/payment-methods";
+import { PAYMENT_METHODS, type PaymentMethodCopy } from "@/lib/payment-methods";
 import type { PageContent } from "@/lib/types";
+
+type AlternativeMethod = {
+  method: PaymentMethodCopy;
+  value: string;
+  qrValue?: string;
+  technicalValue?: string;
+  technicalLabel?: string;
+};
 
 export function DonationPageView({
   page,
@@ -23,19 +32,35 @@ export function DonationPageView({
   const TitleTag = headingLevel === 1 ? "h1" : "h2";
   const SectionTag = headingLevel === 1 ? "h2" : "h3";
   const links = completedLinks(page.links);
-  const alternatives = [
-    page.bolt12Offer
-      ? { method: PAYMENT_METHODS.bolt12, value: page.bolt12Offer }
-      : null,
-    page.silentPaymentAddress
-      ? { method: PAYMENT_METHODS.silent, value: page.silentPaymentAddress }
-      : null,
-    page.bip47PaymentCode
-      ? { method: PAYMENT_METHODS.bip47, value: page.bip47PaymentCode }
-      : null,
-  ].filter((item): item is { method: (typeof PAYMENT_METHODS)["bolt12"]; value: string } =>
-    Boolean(item)
-  );
+  const alternatives: AlternativeMethod[] = [];
+  if (page.bolt12Offer) {
+    if (page.bolt12Bip353Address) {
+      alternatives.push({
+        method: PAYMENT_METHODS.bolt12,
+        value: formatBip353Display(page.bolt12Bip353Address),
+        qrValue: page.bolt12Offer,
+        technicalValue: page.bolt12Offer,
+        technicalLabel: "BOLT12 offer",
+      });
+    } else {
+      alternatives.push({
+        method: PAYMENT_METHODS.bolt12,
+        value: page.bolt12Offer,
+      });
+    }
+  }
+  if (page.silentPaymentAddress) {
+    alternatives.push({
+      method: PAYMENT_METHODS.silent,
+      value: page.silentPaymentAddress,
+    });
+  }
+  if (page.bip47PaymentCode) {
+    alternatives.push({
+      method: PAYMENT_METHODS.bip47,
+      value: page.bip47PaymentCode,
+    });
+  }
 
   return (
     <article className="grid gap-8">
@@ -101,6 +126,9 @@ export function DonationPageView({
                 key={item.method.id}
                 method={item.method}
                 value={item.value}
+                qrValue={item.qrValue}
+                technicalValue={item.technicalValue}
+                technicalLabel={item.technicalLabel}
               />
             ))}
           </div>

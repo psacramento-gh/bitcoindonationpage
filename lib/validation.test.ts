@@ -3,15 +3,18 @@ import { bech32m } from "@scure/base";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import {
   canAdvanceCreateStep,
+  validateBip353Address,
   validateBip47PaymentCode,
   validateBolt12Offer,
+  validateBolt12Setup,
   validateExternalUrl,
   validateLightningAddress,
   validateLinkRow,
+  validatePageContent,
   validateSilentPaymentAddress,
 } from "@/lib/validation";
 import { slugFormatError } from "@/lib/slugs";
-import { createDraftLink, emptyDraft } from "@/lib/types";
+import { createDraftLink, draftToContent, emptyDraft, pageToDraft } from "@/lib/types";
 import { EXAMPLE_PAGE_SLUG } from "@/lib/constants";
 import {
   editKeyVerifier,
@@ -59,6 +62,49 @@ describe("BOLT 12", () => {
   it("rejects invoices and random strings", () => {
     expect(validateBolt12Offer("lnbc1something").ok).toBe(false);
     expect(validateBolt12Offer("hello").ok).toBe(false);
+  });
+});
+
+describe("BIP 353 human-readable address", () => {
+  it("accepts ₿user@domain without calling it a Lightning Address", () => {
+    expect(validateBip353Address("₿you@example.com").ok).toBe(true);
+    const bad = validateBip353Address("nope");
+    expect(bad.ok).toBe(false);
+    if (bad.ok) return;
+    expect(bad.error.toLowerCase()).not.toContain("lightning");
+  });
+
+  it("requires a resolved offer when a BIP 353 address is set", () => {
+    const missingOffer = validateBolt12Setup("you@example.com", "");
+    expect(missingOffer.bolt12Bip353Address).toBeTruthy();
+
+    const withOffer = validateBolt12Setup("you@example.com", BOLT12_EXAMPLE);
+    expect(withOffer).toEqual({});
+
+    const rawOnly = validateBolt12Setup("", BOLT12_EXAMPLE);
+    expect(rawOnly).toEqual({});
+  });
+
+  it("maps BIP 353 drafts to content and back", () => {
+    const draft = emptyDraft();
+    draft.bolt12Enabled = true;
+    draft.bolt12Bip353Address = "₿You@Example.com";
+    draft.bolt12Offer = BOLT12_EXAMPLE;
+    const content = draftToContent(draft);
+    expect(content.bolt12Bip353Address).toBe("You@example.com");
+    expect(content.bolt12Offer).toBe(BOLT12_EXAMPLE);
+    expect(validatePageContent({
+      ...content,
+      slug: "demo",
+      title: "Demo",
+      intro: "Intro",
+      lightningAddress: "you@example.com",
+    })).toEqual({});
+
+    const roundTrip = pageToDraft(content);
+    expect(roundTrip.bolt12Enabled).toBe(true);
+    expect(roundTrip.bolt12Bip353Address).toBe("You@example.com");
+    expect(roundTrip.bolt12Offer).toBe(BOLT12_EXAMPLE);
   });
 });
 
@@ -155,6 +201,13 @@ describe("canAdvanceCreateStep", () => {
     expect(canAdvanceCreateStep(2, draft)).toBe(true);
 
     draft.bolt12Enabled = true;
+    expect(canAdvanceCreateStep(2, draft)).toBe(false);
+
+    draft.bolt12Offer = BOLT12_EXAMPLE;
+    expect(canAdvanceCreateStep(2, draft)).toBe(true);
+
+    draft.bolt12Offer = "";
+    draft.bolt12Bip353Address = "you@example.com";
     expect(canAdvanceCreateStep(2, draft)).toBe(false);
 
     draft.bolt12Offer = BOLT12_EXAMPLE;

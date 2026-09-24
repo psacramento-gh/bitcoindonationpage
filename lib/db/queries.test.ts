@@ -26,6 +26,7 @@ function content(overrides: Partial<PageContent> = {}): PageContent {
     links: [],
     lightningAddress: "cats@wallet.example",
     bolt12Offer: null,
+    bolt12Bip353Address: null,
     silentPaymentAddress: null,
     bip47PaymentCode: null,
     ...overrides,

@@ -60,7 +60,7 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
       desktop: "Alby Hub",
     },
     strengths:
-      "Reusable Lightning payment method with strong privacy properties. Generates a fresh invoice for each payment.",
+      "Reusable Lightning payment method with strong privacy properties. Can be shared as a BIP 353 human-readable address or a raw offer. Generates a fresh invoice for each payment.",
     limitations:
       "Payments can fail if the receiver does not have enough inbound Lightning liquidity.",
     expectedFormat: "A BOLT 12 offer, usually starting with lno1",

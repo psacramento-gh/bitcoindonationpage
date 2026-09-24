@@ -2,6 +2,7 @@ import { bech32m } from "@scure/base";
 import { base58check } from "@scure/base";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
+import { parseBip353Address, stripBip353Prefix } from "@/lib/bip353";
 import { inspectBolt12Offer } from "@/lib/bolt12";
 import {
   INTRO_MAX,
@@ -25,6 +26,7 @@ export type FieldErrors = Partial<
     | "links"
     | "slug"
     | "lightningAddress"
+    | "bolt12Bip353Address"
     | "bolt12Offer"
     | "silentPaymentAddress"
     | "bip47PaymentCode",
@@ -92,6 +94,59 @@ export function validateBolt12Offer(value: string): { ok: true } | { ok: false; 
   return fail(
     "This does not look like a valid BOLT 12 Offer. Enter the reusable offer provided by your wallet."
   );
+}
+
+export function validateBip353Address(
+  value: string
+): { ok: true } | { ok: false; error: string } {
+  const parsed = parseBip353Address(value);
+  if (!parsed.ok) return fail(parsed.error);
+  return ok();
+}
+
+/** BOLT12 requires either a BIP 353 address (with resolved offer) or a raw offer. */
+export function validateBolt12Setup(
+  bip353Address: string | null | undefined,
+  offer: string | null | undefined
+): Pick<FieldErrors, "bolt12Bip353Address" | "bolt12Offer"> {
+  const address = bip353Address?.trim() ?? "";
+  const bolt12Offer = offer?.trim() ?? "";
+  const errors: Pick<FieldErrors, "bolt12Bip353Address" | "bolt12Offer"> = {};
+
+  if (address) {
+    const bip353 = validateBip353Address(address);
+    if (!bip353.ok) {
+      errors.bolt12Bip353Address = bip353.error;
+      return errors;
+    }
+    const offerResult = validateBolt12Offer(bolt12Offer);
+    if (!offerResult.ok) {
+      errors.bolt12Bip353Address =
+        "Resolve this address to find a BOLT12 offer, or paste a BOLT12 offer instead.";
+      if (bolt12Offer) {
+        errors.bolt12Offer = offerResult.error;
+      }
+    }
+    return errors;
+  }
+
+  if (bolt12Offer) {
+    const offerResult = validateBolt12Offer(bolt12Offer);
+    if (!offerResult.ok) errors.bolt12Offer = offerResult.error;
+    return errors;
+  }
+
+  return errors;
+}
+
+export function isBolt12SetupComplete(draft: PageDraft): boolean {
+  if (!draft.bolt12Enabled) return true;
+  const address = stripBip353Prefix(draft.bolt12Bip353Address);
+  const offer = draft.bolt12Offer.trim();
+  if (address) {
+    return validateBip353Address(address).ok && validateBolt12Offer(offer).ok;
+  }
+  return validateBolt12Offer(offer).ok;
 }
 
 export function validateSilentPaymentAddress(
@@ -258,9 +313,11 @@ export function validatePageContent(
   if (slugError) errors.slug = slugError;
   const lightning = validateLightningAddress(input.lightningAddress);
   if (!lightning.ok) errors.lightningAddress = lightning.error;
-  if (input.bolt12Offer) {
-    const bolt12 = validateBolt12Offer(input.bolt12Offer);
-    if (!bolt12.ok) errors.bolt12Offer = bolt12.error;
+  if (input.bolt12Offer || input.bolt12Bip353Address) {
+    Object.assign(
+      errors,
+      validateBolt12Setup(input.bolt12Bip353Address, input.bolt12Offer)
+    );
   }
   if (input.silentPaymentAddress) {
     const silent = validateSilentPaymentAddress(input.silentPaymentAddress);
@@ -285,6 +342,7 @@ export function firstError(errors: FieldErrors): string | null {
   }
   if (errors.slug) return errors.slug;
   if (errors.lightningAddress) return errors.lightningAddress;
+  if (errors.bolt12Bip353Address) return errors.bolt12Bip353Address;
   if (errors.bolt12Offer) return errors.bolt12Offer;
   if (errors.silentPaymentAddress) return errors.silentPaymentAddress;
   if (errors.bip47PaymentCode) return errors.bip47PaymentCode;
@@ -305,7 +363,7 @@ export function canAdvanceCreateStep(step: 0 | 1 | 2, draft: PageDraft): boolean
   if (step === 1) {
     return validateLightningAddress(draft.lightningAddress).ok;
   }
-  if (draft.bolt12Enabled && !validateBolt12Offer(draft.bolt12Offer).ok) return false;
+  if (draft.bolt12Enabled && !isBolt12SetupComplete(draft)) return false;
   if (draft.silentEnabled && !validateSilentPaymentAddress(draft.silentPaymentAddress).ok) return false;
   if (draft.bip47Enabled && !validateBip47PaymentCode(draft.bip47PaymentCode).ok) return false;
   return true;

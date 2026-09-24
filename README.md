@@ -2,7 +2,7 @@
 
 A simple way to create a privacy-conscious Bitcoin donation page without an account.
 
-Users provide a Lightning Address and optionally BOLT 12, Silent Payments, or BIP47 payment information. The service generates a shareable page with payment strings and QR codes. Payments always go directly to the recipient wallet. The platform never tracks donations. Pages are controlled through a secure, non-recoverable Edit Key.
+Users provide a Lightning Address and optionally BOLT 12 (via a BIP 353 human-readable address or a raw offer), Silent Payments, or BIP47 payment information. The service generates a shareable page with payment strings and QR codes. Payments always go directly to the recipient wallet. The platform never tracks donations. Pages are controlled through a secure, non-recoverable Edit Key.
 
 ## Stack
 

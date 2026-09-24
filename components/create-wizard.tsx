@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLinkStatus } from "next/link";
 import { useMemo, useState } from "react";
+import { Bolt12Editor } from "@/components/bolt12-editor";
 import { DonationPageView } from "@/components/donation-page-view";
 import { AreaField, Field, TextField } from "@/components/form-fields";
 import { LinksEditor } from "@/components/links-editor";
@@ -25,7 +26,7 @@ import {
   canAdvanceCreateStep,
   firstError,
   validateBip47PaymentCode,
-  validateBolt12Offer,
+  validateBolt12Setup,
   validateIntro,
   validateLightningAddress,
   validateLinkRow,
@@ -146,8 +147,17 @@ export function CreateWizard() {
     if (step === 2) {
       const nextErrors: FieldErrors = {};
       if (draft.bolt12Enabled) {
-        const result = validateBolt12Offer(draft.bolt12Offer);
-        if (!result.ok) nextErrors.bolt12Offer = result.error;
+        Object.assign(
+          nextErrors,
+          validateBolt12Setup(draft.bolt12Bip353Address, draft.bolt12Offer)
+        );
+        if (
+          !draft.bolt12Bip353Address.trim() &&
+          !draft.bolt12Offer.trim()
+        ) {
+          nextErrors.bolt12Bip353Address =
+            "Enter a human-readable address or paste a BOLT12 offer instead.";
+        }
       }
       if (draft.silentEnabled) {
         const result = validateSilentPaymentAddress(draft.silentPaymentAddress);
@@ -296,14 +306,17 @@ export function CreateWizard() {
           <p className="text-sm text-muted-foreground">
             Lightning Address is enough to publish. Add other methods only if your wallet provides them.
           </p>
-          <OptionalMethod
+          <Bolt12Editor
             enabled={draft.bolt12Enabled}
             onEnabled={(enabled) => update("bolt12Enabled", enabled)}
-            methodId="bolt12"
-            value={draft.bolt12Offer}
-            onValue={(value) => update("bolt12Offer", value)}
-            error={errors.bolt12Offer}
+            bip353Address={draft.bolt12Bip353Address}
+            onBip353Address={(value) => update("bolt12Bip353Address", value)}
+            offer={draft.bolt12Offer}
+            onOffer={(value) => update("bolt12Offer", value)}
+            bip353Error={errors.bolt12Bip353Address}
+            offerError={errors.bolt12Offer}
             enableLabel="Add BOLT 12"
+            toggleId="bolt12-toggle"
           />
           <OptionalMethod
             enabled={draft.silentEnabled}
@@ -434,7 +447,7 @@ function OptionalMethod({
 }: {
   enabled: boolean;
   onEnabled: (enabled: boolean) => void;
-  methodId: "bolt12" | "silent" | "bip47";
+  methodId: "silent" | "bip47";
   value: string;
   onValue: (value: string) => void;
   error?: string;

@@ -3,23 +3,23 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { Bolt12Editor } from "@/components/bolt12-editor";
 import { CopyButton } from "@/components/copy-button";
-import { AreaField, TextField } from "@/components/form-fields";
+import { AreaField, Field, TextField } from "@/components/form-fields";
 import { DonationPageView } from "@/components/donation-page-view";
 import { LinksEditor } from "@/components/links-editor";
+import { MethodMeta } from "@/components/method-meta";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { INTRO_MAX, SESSION_TTL_DAYS, TITLE_MAX } from "@/lib/constants";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { draftToContent, pageToDraft, type PageDraft } from "@/lib/types";
 import type { PublicPage } from "@/lib/types";
 import { type FieldErrors } from "@/lib/validation";
-import { MethodMeta } from "@/components/method-meta";
-import { Field } from "@/components/form-fields";
-import { Switch } from "@/components/ui/switch";
 
 function draftsEqual(a: PageDraft, b: PageDraft): boolean {
   if (a.links.length !== b.links.length) return false;
@@ -176,7 +176,18 @@ export function ManageForm({ page }: { page: PublicPage }) {
           />
           <TextField id="slug" label="Custom URL" value={draft.slug} onChange={(value) => update("slug", value.toLowerCase())} error={errors.slug} hint="Changing the slug does not redirect the old URL. The previous slug is reserved for 30 days." />
           <TextField id="lightningAddress" label="Lightning Address" value={draft.lightningAddress} onChange={(value) => update("lightningAddress", value)} error={errors.lightningAddress} />
-          <OptionalEditor enabled={draft.bolt12Enabled} onEnabled={(enabled) => update("bolt12Enabled", enabled)} methodId="bolt12" value={draft.bolt12Offer} onValue={(value) => update("bolt12Offer", value)} error={errors.bolt12Offer} enableLabel="BOLT 12 Offer" />
+          <Bolt12Editor
+            enabled={draft.bolt12Enabled}
+            onEnabled={(enabled) => update("bolt12Enabled", enabled)}
+            bip353Address={draft.bolt12Bip353Address}
+            onBip353Address={(value) => update("bolt12Bip353Address", value)}
+            offer={draft.bolt12Offer}
+            onOffer={(value) => update("bolt12Offer", value)}
+            bip353Error={errors.bolt12Bip353Address}
+            offerError={errors.bolt12Offer}
+            enableLabel="BOLT 12"
+            toggleId="manage-bolt12"
+          />
           <OptionalEditor enabled={draft.silentEnabled} onEnabled={(enabled) => update("silentEnabled", enabled)} methodId="silent" value={draft.silentPaymentAddress} onValue={(value) => update("silentPaymentAddress", value)} error={errors.silentPaymentAddress} enableLabel="Silent Payments" />
           <OptionalEditor enabled={draft.bip47Enabled} onEnabled={(enabled) => update("bip47Enabled", enabled)} methodId="bip47" value={draft.bip47PaymentCode} onValue={(value) => update("bip47PaymentCode", value)} error={errors.bip47PaymentCode} enableLabel="BIP47 Payment Code" />
         </div>
@@ -225,7 +236,7 @@ function OptionalEditor({
 }: {
   enabled: boolean;
   onEnabled: (enabled: boolean) => void;
-  methodId: "bolt12" | "silent" | "bip47";
+  methodId: "silent" | "bip47";
   value: string;
   onValue: (value: string) => void;
   error?: string;
