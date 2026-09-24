@@ -15,9 +15,7 @@ import type { PageContent } from "@/lib/types";
 type AlternativeMethod = {
   method: PaymentMethodCopy;
   value: string;
-  qrValue?: string;
-  technicalValue?: string;
-  technicalLabel?: string;
+  rawOffer?: string;
 };
 
 export function DonationPageView({
@@ -38,9 +36,7 @@ export function DonationPageView({
       alternatives.push({
         method: PAYMENT_METHODS.bolt12,
         value: formatBip353Display(page.bolt12Bip353Address),
-        qrValue: page.bolt12Offer,
-        technicalValue: page.bolt12Offer,
-        technicalLabel: "BOLT12 offer",
+        rawOffer: page.bolt12Offer,
       });
     } else {
       alternatives.push({
@@ -126,9 +122,7 @@ export function DonationPageView({
                 key={item.method.id}
                 method={item.method}
                 value={item.value}
-                qrValue={item.qrValue}
-                technicalValue={item.technicalValue}
-                technicalLabel={item.technicalLabel}
+                rawOffer={item.rawOffer}
               />
             ))}
           </div>

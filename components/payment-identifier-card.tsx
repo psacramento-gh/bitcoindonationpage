@@ -10,17 +10,14 @@ export function PaymentIdentifierCard({
   value,
   heading,
   actions,
-  qrValue,
-  technicalValue,
-  technicalLabel,
+  rawOffer,
 }: {
   method: PaymentMethodCopy;
   value: string;
   heading?: string;
   actions?: ReactNode;
-  qrValue?: string;
-  technicalValue?: string;
-  technicalLabel?: string;
+  /** When set with a BIP 353 address `value`, enables address / raw-offer tabs. */
+  rawOffer?: string;
 }) {
   return (
     <Card>
@@ -33,9 +30,7 @@ export function PaymentIdentifierCard({
           value={value}
           label={method.name}
           actions={actions}
-          qrValue={qrValue}
-          technicalValue={technicalValue}
-          technicalLabel={technicalLabel}
+          rawOffer={rawOffer}
         />
         <PaymentMethodDetailsAccordion method={method} />
       </CardContent>
