@@ -106,6 +106,29 @@ describe("BIP 353 human-readable address", () => {
     expect(roundTrip.bolt12Offer).toBe(BOLT12_EXAMPLE);
     expect(roundTrip.lightningEnabled).toBe(false);
   });
+
+  it("preserves Lightning from legacy drafts that omit lightningEnabled", () => {
+    const legacy = {
+      ...emptyDraft(),
+      lightningAddress: "you@example.com",
+      bolt12Enabled: true,
+      bolt12Offer: BOLT12_EXAMPLE,
+    };
+    delete (legacy as { lightningEnabled?: boolean }).lightningEnabled;
+
+    const content = draftToContent(legacy as ReturnType<typeof emptyDraft>);
+    expect(content.lightningAddress).toBe("you@example.com");
+    expect(content.bolt12Offer).toBe(BOLT12_EXAMPLE);
+
+    const cleared = draftToContent({
+      ...emptyDraft(),
+      lightningEnabled: false,
+      lightningAddress: "you@example.com",
+      bolt12Enabled: true,
+      bolt12Offer: BOLT12_EXAMPLE,
+    });
+    expect(cleared.lightningAddress).toBe("");
+  });
 });
 
 describe("validatePageContent payment methods", () => {

@@ -58,7 +58,7 @@ export default function HomePage() {
       <section className="grid gap-3 text-sm text-muted-foreground">
         <h2 className="text-foreground font-medium">Payment methods</h2>
         <p>
-          {APP_NAME} uses a Lightning Address, with optional BOLT 12, Silent Payments, and BIP47. Traditional reusable Bitcoin addresses are not supported.
+          {APP_NAME} supports Lightning Address, BOLT 12, Silent Payments, and BIP47. Add any one or more of these methods. Traditional reusable Bitcoin addresses are not supported.
         </p>
       </section>
     </div>

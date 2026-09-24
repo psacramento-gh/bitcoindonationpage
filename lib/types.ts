@@ -99,6 +99,17 @@ export const emptyDraft = (): PageDraft => ({
   bip47PaymentCode: "",
 });
 
+export function isLightningEnabled(
+  draft: Pick<PageDraft, "lightningAddress"> & { lightningEnabled?: boolean }
+): boolean {
+  // Legacy drafts from before lightningEnabled existed omit the flag; treat them
+  // as enabled when an address is present. Explicit false still clears it.
+  if (draft.lightningEnabled === undefined) {
+    return Boolean(draft.lightningAddress.trim());
+  }
+  return draft.lightningEnabled;
+}
+
 export function draftToContent(draft: PageDraft): PageContent {
   const bolt12Enabled = draft.bolt12Enabled;
   const bip353Parsed = parseBip353Address(draft.bolt12Bip353Address);
@@ -110,6 +121,7 @@ export function draftToContent(draft: PageDraft): PageContent {
       ? stripBip353Prefix(draft.bolt12Bip353Address)
       : null;
   const offer = draft.bolt12Offer.trim();
+  const lightningEnabled = isLightningEnabled(draft);
   return {
     slug: draft.slug.trim(),
     title: draft.title.trim(),
@@ -120,9 +132,7 @@ export function draftToContent(draft: PageDraft): PageContent {
         label: link.label.trim(),
         url: link.url.trim(),
       })),
-    lightningAddress: draft.lightningEnabled
-      ? draft.lightningAddress.trim()
-      : "",
+    lightningAddress: lightningEnabled ? draft.lightningAddress.trim() : "",
     bolt12Offer: bolt12Enabled ? offer || null : null,
     bolt12Bip353Address: bip353Normalized ?? bip353Fallback,
     silentPaymentAddress: draft.silentEnabled

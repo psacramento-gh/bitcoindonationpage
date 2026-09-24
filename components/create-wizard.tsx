@@ -19,6 +19,7 @@ import { slugFormatError } from "@/lib/slugs";
 import {
   draftToContent,
   emptyDraft,
+  isLightningEnabled,
   type PageDraft,
 } from "@/lib/types";
 import {
@@ -130,7 +131,7 @@ export function CreateWizard() {
     if (step === 1) {
       const nextErrors: FieldErrors = {};
       const anyEnabled =
-        draft.lightningEnabled ||
+        isLightningEnabled(draft) ||
         draft.bolt12Enabled ||
         draft.silentEnabled ||
         draft.bip47Enabled;
@@ -138,7 +139,7 @@ export function CreateWizard() {
         nextErrors.paymentMethods =
           "Add at least one payment method before continuing.";
       }
-      if (draft.lightningEnabled) {
+      if (isLightningEnabled(draft)) {
         const lightning = validateLightningAddress(draft.lightningAddress);
         if (!lightning.ok) nextErrors.lightningAddress = lightning.error;
       }

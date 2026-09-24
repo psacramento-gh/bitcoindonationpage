@@ -12,7 +12,7 @@ import {
 } from "@/lib/constants";
 import { isBlankLink } from "@/lib/external-links";
 import { normalizeSlugInput, slugFormatError } from "@/lib/slugs";
-import type { ExternalLink, PageContent, PageDraft } from "@/lib/types";
+import { isLightningEnabled, type ExternalLink, type PageContent, type PageDraft } from "@/lib/types";
 
 export type LinkFieldErrors = {
   label?: string;
@@ -374,12 +374,12 @@ export function canAdvanceCreateStep(step: 0 | 1, draft: PageDraft): boolean {
     return true;
   }
   const anyEnabled =
-    draft.lightningEnabled ||
+    isLightningEnabled(draft) ||
     draft.bolt12Enabled ||
     draft.silentEnabled ||
     draft.bip47Enabled;
   if (!anyEnabled) return false;
-  if (draft.lightningEnabled && !validateLightningAddress(draft.lightningAddress).ok) {
+  if (isLightningEnabled(draft) && !validateLightningAddress(draft.lightningAddress).ok) {
     return false;
   }
   if (draft.bolt12Enabled && !isBolt12SetupComplete(draft)) return false;
