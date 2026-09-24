@@ -62,6 +62,7 @@ export type PageDraft = {
   intro: string;
   links: DraftLink[];
   slug: string;
+  lightningEnabled: boolean;
   lightningAddress: string;
   bolt12Enabled: boolean;
   bolt12Bip353Address: string;
@@ -87,6 +88,7 @@ export const emptyDraft = (): PageDraft => ({
   intro: "",
   links: [],
   slug: "",
+  lightningEnabled: false,
   lightningAddress: "",
   bolt12Enabled: false,
   bolt12Bip353Address: "",
@@ -96,6 +98,17 @@ export const emptyDraft = (): PageDraft => ({
   bip47Enabled: false,
   bip47PaymentCode: "",
 });
+
+export function isLightningEnabled(
+  draft: Pick<PageDraft, "lightningAddress"> & { lightningEnabled?: boolean }
+): boolean {
+  // Legacy drafts from before lightningEnabled existed omit the flag; treat them
+  // as enabled when an address is present. Explicit false still clears it.
+  if (draft.lightningEnabled === undefined) {
+    return Boolean(draft.lightningAddress.trim());
+  }
+  return draft.lightningEnabled;
+}
 
 export function draftToContent(draft: PageDraft): PageContent {
   const bolt12Enabled = draft.bolt12Enabled;
@@ -108,6 +121,7 @@ export function draftToContent(draft: PageDraft): PageContent {
       ? stripBip353Prefix(draft.bolt12Bip353Address)
       : null;
   const offer = draft.bolt12Offer.trim();
+  const lightningEnabled = isLightningEnabled(draft);
   return {
     slug: draft.slug.trim(),
     title: draft.title.trim(),
@@ -118,7 +132,7 @@ export function draftToContent(draft: PageDraft): PageContent {
         label: link.label.trim(),
         url: link.url.trim(),
       })),
-    lightningAddress: draft.lightningAddress.trim(),
+    lightningAddress: lightningEnabled ? draft.lightningAddress.trim() : "",
     bolt12Offer: bolt12Enabled ? offer || null : null,
     bolt12Bip353Address: bip353Normalized ?? bip353Fallback,
     silentPaymentAddress: draft.silentEnabled
@@ -136,6 +150,7 @@ export function pageToDraft(page: PageContent): PageDraft {
     intro: page.intro,
     links: page.links.map((link) => createDraftLink(link)),
     slug: page.slug,
+    lightningEnabled: Boolean(page.lightningAddress.trim()),
     lightningAddress: page.lightningAddress,
     bolt12Enabled: Boolean(page.bolt12Offer || page.bolt12Bip353Address),
     bolt12Bip353Address: page.bolt12Bip353Address ?? "",

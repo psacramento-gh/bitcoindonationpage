@@ -31,7 +31,6 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
     id: "lightning",
     name: "Lightning Address",
     network: "Lightning",
-    recommended: true,
     privacy: 3,
     compatibility: 4,
     fees: "Very low",

@@ -12,10 +12,11 @@ import {
 import { PAYMENT_METHODS, type PaymentMethodCopy } from "@/lib/payment-methods";
 import type { PageContent } from "@/lib/types";
 
-type AlternativeMethod = {
+type PaymentMethodEntry = {
   method: PaymentMethodCopy;
   value: string;
   rawOffer?: string;
+  actions?: React.ReactNode;
 };
 
 export function DonationPageView({
@@ -30,29 +31,37 @@ export function DonationPageView({
   const TitleTag = headingLevel === 1 ? "h1" : "h2";
   const SectionTag = headingLevel === 1 ? "h2" : "h3";
   const links = completedLinks(page.links);
-  const alternatives: AlternativeMethod[] = [];
+  const methods: PaymentMethodEntry[] = [];
+
+  if (page.lightningAddress.trim()) {
+    methods.push({
+      method: PAYMENT_METHODS.lightning,
+      value: page.lightningAddress,
+      actions: <LightningWalletButton lightningAddress={page.lightningAddress} />,
+    });
+  }
   if (page.bolt12Offer) {
     if (page.bolt12Bip353Address) {
-      alternatives.push({
+      methods.push({
         method: PAYMENT_METHODS.bolt12,
         value: formatBip353Display(page.bolt12Bip353Address),
         rawOffer: page.bolt12Offer,
       });
     } else {
-      alternatives.push({
+      methods.push({
         method: PAYMENT_METHODS.bolt12,
         value: page.bolt12Offer,
       });
     }
   }
   if (page.silentPaymentAddress) {
-    alternatives.push({
+    methods.push({
       method: PAYMENT_METHODS.silent,
       value: page.silentPaymentAddress,
     });
   }
   if (page.bip47PaymentCode) {
-    alternatives.push({
+    methods.push({
       method: PAYMENT_METHODS.bip47,
       value: page.bip47PaymentCode,
     });
@@ -100,29 +109,20 @@ export function DonationPageView({
           </ul>
         </section>
       ) : null}
-      <section className="grid gap-4" aria-labelledby="lightning-heading">
-        <SectionTag id="lightning-heading" className="text-xl font-medium">
-          Donate with Lightning
-        </SectionTag>
-        <PaymentIdentifierCard
-          method={PAYMENT_METHODS.lightning}
-          value={page.lightningAddress}
-          heading="Lightning Address"
-          actions={<LightningWalletButton lightningAddress={page.lightningAddress} />}
-        />
-      </section>
-      {alternatives.length > 0 ? (
-        <section className="grid gap-4" aria-labelledby="alt-heading">
-          <SectionTag id="alt-heading" className="text-xl font-medium">
-            Alternative payment methods
+      {methods.length > 0 ? (
+        <section className="grid gap-4" aria-labelledby="donate-heading">
+          <SectionTag id="donate-heading" className="text-xl font-medium">
+            Payment methods
           </SectionTag>
           <div className="grid gap-4">
-            {alternatives.map((item) => (
+            {methods.map((item) => (
               <PaymentIdentifierCard
                 key={item.method.id}
                 method={item.method}
                 value={item.value}
                 rawOffer={item.rawOffer}
+                heading={item.method.name}
+                actions={item.actions}
               />
             ))}
           </div>

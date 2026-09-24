@@ -98,13 +98,69 @@ describe("BIP 353 human-readable address", () => {
       slug: "demo",
       title: "Demo",
       intro: "Intro",
-      lightningAddress: "you@example.com",
     })).toEqual({});
 
     const roundTrip = pageToDraft(content);
     expect(roundTrip.bolt12Enabled).toBe(true);
     expect(roundTrip.bolt12Bip353Address).toBe("You@example.com");
     expect(roundTrip.bolt12Offer).toBe(BOLT12_EXAMPLE);
+    expect(roundTrip.lightningEnabled).toBe(false);
+  });
+
+  it("preserves Lightning from legacy drafts that omit lightningEnabled", () => {
+    const legacy = {
+      ...emptyDraft(),
+      lightningAddress: "you@example.com",
+      bolt12Enabled: true,
+      bolt12Offer: BOLT12_EXAMPLE,
+    };
+    delete (legacy as { lightningEnabled?: boolean }).lightningEnabled;
+
+    const content = draftToContent(legacy as ReturnType<typeof emptyDraft>);
+    expect(content.lightningAddress).toBe("you@example.com");
+    expect(content.bolt12Offer).toBe(BOLT12_EXAMPLE);
+
+    const cleared = draftToContent({
+      ...emptyDraft(),
+      lightningEnabled: false,
+      lightningAddress: "you@example.com",
+      bolt12Enabled: true,
+      bolt12Offer: BOLT12_EXAMPLE,
+    });
+    expect(cleared.lightningAddress).toBe("");
+  });
+});
+
+describe("validatePageContent payment methods", () => {
+  it("requires at least one payment method", () => {
+    const errors = validatePageContent({
+      slug: "demo",
+      title: "Demo",
+      intro: "Intro",
+      links: [],
+      lightningAddress: "",
+      bolt12Offer: null,
+      bolt12Bip353Address: null,
+      silentPaymentAddress: null,
+      bip47PaymentCode: null,
+    });
+    expect(errors.paymentMethods).toBeTruthy();
+  });
+
+  it("allows a BOLT 12-only page", () => {
+    expect(
+      validatePageContent({
+        slug: "demo",
+        title: "Demo",
+        intro: "Intro",
+        links: [],
+        lightningAddress: "",
+        bolt12Offer: BOLT12_EXAMPLE,
+        bolt12Bip353Address: null,
+        silentPaymentAddress: null,
+        bip47PaymentCode: null,
+      })
+    ).toEqual({});
   });
 });
 
@@ -188,30 +244,30 @@ describe("canAdvanceCreateStep", () => {
     expect(canAdvanceCreateStep(0, draft)).toBe(true);
   });
 
-  it("requires a valid lightning address before continuing", () => {
+  it("requires at least one complete payment method", () => {
     const draft = emptyDraft();
+    expect(canAdvanceCreateStep(1, draft)).toBe(false);
+
+    draft.lightningEnabled = true;
     expect(canAdvanceCreateStep(1, draft)).toBe(false);
 
     draft.lightningAddress = "you@example.com";
     expect(canAdvanceCreateStep(1, draft)).toBe(true);
-  });
 
-  it("requires enabled optional methods to be valid", () => {
-    const draft = emptyDraft();
-    expect(canAdvanceCreateStep(2, draft)).toBe(true);
-
+    draft.lightningEnabled = false;
+    draft.lightningAddress = "";
     draft.bolt12Enabled = true;
-    expect(canAdvanceCreateStep(2, draft)).toBe(false);
+    expect(canAdvanceCreateStep(1, draft)).toBe(false);
 
     draft.bolt12Offer = BOLT12_EXAMPLE;
-    expect(canAdvanceCreateStep(2, draft)).toBe(true);
+    expect(canAdvanceCreateStep(1, draft)).toBe(true);
 
     draft.bolt12Offer = "";
     draft.bolt12Bip353Address = "you@example.com";
-    expect(canAdvanceCreateStep(2, draft)).toBe(false);
+    expect(canAdvanceCreateStep(1, draft)).toBe(false);
 
     draft.bolt12Offer = BOLT12_EXAMPLE;
-    expect(canAdvanceCreateStep(2, draft)).toBe(true);
+    expect(canAdvanceCreateStep(1, draft)).toBe(true);
   });
 });
 

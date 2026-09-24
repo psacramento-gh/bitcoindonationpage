@@ -3,23 +3,23 @@
 import Link from "next/link";
 import { useLinkStatus } from "next/link";
 import { useMemo, useState } from "react";
-import { Bolt12Editor } from "@/components/bolt12-editor";
+import { CopyButton } from "@/components/copy-button";
 import { DonationPageView } from "@/components/donation-page-view";
-import { AreaField, Field, TextField } from "@/components/form-fields";
+import { AreaField, TextField } from "@/components/form-fields";
 import { LinksEditor } from "@/components/links-editor";
-import { MethodMeta } from "@/components/method-meta";
+import { PaymentMethodsEditor } from "@/components/payment-methods-editor";
+import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey, hallmarkIdentityFromEditKey } from "@/lib/crypto";
-import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { slugFormatError } from "@/lib/slugs";
 import {
   draftToContent,
   emptyDraft,
+  isLightningEnabled,
   type PageDraft,
 } from "@/lib/types";
 import {
@@ -36,14 +36,11 @@ import {
   type FieldErrors,
   type LinkFieldErrors,
 } from "@/lib/validation";
-import { CopyButton } from "@/components/copy-button";
-import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
   "Page information",
-  "Lightning Address",
-  "Other methods",
+  "Payment methods",
   "Preview",
   "Save Edit Key",
   "Live",
@@ -60,7 +57,7 @@ function VisitPagePendingDot() {
   );
 }
 
-type Step = 0 | 1 | 2 | 3 | 4 | 5;
+type Step = 0 | 1 | 2 | 3 | 4;
 
 export function CreateWizard() {
   const [step, setStep] = useState<Step>(0);
@@ -80,7 +77,7 @@ export function CreateWizard() {
 
   const canContinue = useMemo(() => {
     if (slugChecking) return false;
-    if (step === 0 || step === 1 || step === 2) {
+    if (step === 0 || step === 1) {
       return canAdvanceCreateStep(step, draft);
     }
     return false;
@@ -132,29 +129,26 @@ export function CreateWizard() {
       return;
     }
     if (step === 1) {
-      const lightning = validateLightningAddress(draft.lightningAddress);
-      const nextErrors: FieldErrors = lightning.ok
-        ? {}
-        : { lightningAddress: lightning.error };
-      setErrors(nextErrors);
-      if (!lightning.ok) {
-        setFormError(lightning.error);
-        return;
-      }
-      setStep(2);
-      return;
-    }
-    if (step === 2) {
       const nextErrors: FieldErrors = {};
+      const anyEnabled =
+        isLightningEnabled(draft) ||
+        draft.bolt12Enabled ||
+        draft.silentEnabled ||
+        draft.bip47Enabled;
+      if (!anyEnabled) {
+        nextErrors.paymentMethods =
+          "Add at least one payment method before continuing.";
+      }
+      if (isLightningEnabled(draft)) {
+        const lightning = validateLightningAddress(draft.lightningAddress);
+        if (!lightning.ok) nextErrors.lightningAddress = lightning.error;
+      }
       if (draft.bolt12Enabled) {
         Object.assign(
           nextErrors,
           validateBolt12Setup(draft.bolt12Bip353Address, draft.bolt12Offer)
         );
-        if (
-          !draft.bolt12Bip353Address.trim() &&
-          !draft.bolt12Offer.trim()
-        ) {
+        if (!draft.bolt12Bip353Address.trim() && !draft.bolt12Offer.trim()) {
           nextErrors.bolt12Bip353Address =
             "Enter a human-readable address or paste a BOLT12 offer instead.";
         }
@@ -173,10 +167,10 @@ export function CreateWizard() {
         return;
       }
       setEditKey((current) => current ?? generateEditKey());
-      setStep(3);
+      setStep(2);
       return;
     }
-    if (step === 3) {
+    if (step === 2) {
       const content = draftToContent(draft);
       const nextErrors = validatePageContent(content);
       setErrors(nextErrors);
@@ -186,7 +180,7 @@ export function CreateWizard() {
         return;
       }
       setEditKey((current) => current ?? generateEditKey());
-      setStep(4);
+      setStep(3);
     }
   }
 
@@ -215,7 +209,7 @@ export function CreateWizard() {
       }
       const origin = window.location.origin;
       setPublicUrl(`${origin}/${data.slug}`);
-      setStep(5);
+      setStep(4);
     } catch {
       setFormError("Unable to publish this page. Please try again.");
     } finally {
@@ -287,63 +281,20 @@ export function CreateWizard() {
       ) : null}
 
       {step === 1 ? (
-        <div className="grid gap-5">
-          <MethodMeta method={PAYMENT_METHODS.lightning} />
-          <TextField
-            id="lightningAddress"
-            label="Lightning Address"
-            value={draft.lightningAddress}
-            onChange={(value) => update("lightningAddress", value)}
-            error={errors.lightningAddress}
-            placeholder={PAYMENT_METHODS.lightning.placeholder}
-            hint="Enter the Lightning Address shown by your wallet, such as you@example.com. Format is checked; reachability is not."
-          />
-        </div>
+        <PaymentMethodsEditor
+          draft={draft}
+          update={update}
+          errors={errors}
+          idPrefix="create"
+          intro="Choose any payment methods your wallet supports. At least one is required to publish."
+        />
       ) : null}
 
       {step === 2 ? (
-        <div className="grid gap-6">
-          <p className="text-sm text-muted-foreground">
-            Lightning Address is enough to publish. Add other methods only if your wallet provides them.
-          </p>
-          <Bolt12Editor
-            enabled={draft.bolt12Enabled}
-            onEnabled={(enabled) => update("bolt12Enabled", enabled)}
-            bip353Address={draft.bolt12Bip353Address}
-            onBip353Address={(value) => update("bolt12Bip353Address", value)}
-            offer={draft.bolt12Offer}
-            onOffer={(value) => update("bolt12Offer", value)}
-            bip353Error={errors.bolt12Bip353Address}
-            offerError={errors.bolt12Offer}
-            enableLabel="Add BOLT 12"
-            toggleId="bolt12-toggle"
-          />
-          <OptionalMethod
-            enabled={draft.silentEnabled}
-            onEnabled={(enabled) => update("silentEnabled", enabled)}
-            methodId="silent"
-            value={draft.silentPaymentAddress}
-            onValue={(value) => update("silentPaymentAddress", value)}
-            error={errors.silentPaymentAddress}
-            enableLabel="Add Silent Payments"
-          />
-          <OptionalMethod
-            enabled={draft.bip47Enabled}
-            onEnabled={(enabled) => update("bip47Enabled", enabled)}
-            methodId="bip47"
-            value={draft.bip47PaymentCode}
-            onValue={(value) => update("bip47PaymentCode", value)}
-            error={errors.bip47PaymentCode}
-            enableLabel="Add BIP47"
-          />
-        </div>
-      ) : null}
-
-      {step === 3 ? (
         <DonationPageView page={content} hallmarkIdentity={hallmarkIdentity} />
       ) : null}
 
-      {step === 4 && editKey ? (
+      {step === 3 && editKey ? (
         <div className="grid gap-5">
           <Alert>
             <AlertTitle>Save your Edit Key</AlertTitle>
@@ -378,7 +329,7 @@ export function CreateWizard() {
         </div>
       ) : null}
 
-      {step === 5 && publicUrl ? (
+      {step === 4 && publicUrl ? (
         <div className="grid gap-5">
           <Alert>
             <AlertTitle>Your donation page is live</AlertTitle>
@@ -406,22 +357,22 @@ export function CreateWizard() {
       ) : null}
 
       <div className="flex flex-wrap gap-3">
-        {step > 0 && step < 5 ? (
+        {step > 0 && step < 4 ? (
           <Button type="button" variant="outline" className="h-11" onClick={() => setStep((current) => (current - 1) as Step)}>
             Back
           </Button>
         ) : null}
-        {step < 3 ? (
+        {step < 2 ? (
           <Button type="button" className="h-11" onClick={goNext} disabled={!canContinue}>
             Continue
           </Button>
         ) : null}
-        {step === 3 ? (
+        {step === 2 ? (
           <Button type="button" className="h-11" onClick={goNext}>
             Publish
           </Button>
         ) : null}
-        {step === 4 ? (
+        {step === 3 ? (
           <Button
             type="button"
             className="h-11"
@@ -432,55 +383,6 @@ export function CreateWizard() {
           </Button>
         ) : null}
       </div>
-    </div>
-  );
-}
-
-function OptionalMethod({
-  enabled,
-  onEnabled,
-  methodId,
-  value,
-  onValue,
-  error,
-  enableLabel,
-}: {
-  enabled: boolean;
-  onEnabled: (enabled: boolean) => void;
-  methodId: "silent" | "bip47";
-  value: string;
-  onValue: (value: string) => void;
-  error?: string;
-  enableLabel: string;
-}) {
-  const method = PAYMENT_METHODS[methodId];
-  return (
-    <div className="grid gap-4 rounded-xl ring-1 ring-foreground/10 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={`${methodId}-toggle`} className="text-sm font-medium">
-          {enableLabel}
-        </label>
-        <Switch
-          id={`${methodId}-toggle`}
-          checked={enabled}
-          onCheckedChange={onEnabled}
-        />
-      </div>
-      {enabled ? (
-        <div className="grid gap-4">
-          <MethodMeta method={method} />
-          <Field id={methodId} label={method.inputLabel} hint={method.expectedFormat} error={error}>
-            <textarea
-              id={methodId}
-              value={value}
-              onChange={(event) => onValue(event.target.value)}
-              placeholder={method.placeholder}
-              aria-invalid={Boolean(error)}
-              className="min-h-24 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            />
-          </Field>
-        </div>
-      ) : null}
     </div>
   );
 }

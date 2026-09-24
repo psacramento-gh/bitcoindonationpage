@@ -29,7 +29,9 @@ export default async function AdminPageDetailPage({ params }: Props) {
   if (!page) notFound();
 
   const payments = [
-    { method: PAYMENT_METHODS.lightning, value: page.lightningAddress },
+    page.lightningAddress.trim()
+      ? { method: PAYMENT_METHODS.lightning, value: page.lightningAddress }
+      : null,
     page.bolt12Offer
       ? {
           method: PAYMENT_METHODS.bolt12,
