@@ -158,6 +158,9 @@ export function Bolt12Editor({
     lastResolvedAddress.current = null;
     setResolveSuccess(false);
     setResolveError(null);
+    // Drop the previous offer immediately so continue/save cannot pair a new
+    // address with a stale resolved offer while DNS is in flight.
+    onOffer("");
     onBip353Address(value);
     scheduleResolve(value);
   }

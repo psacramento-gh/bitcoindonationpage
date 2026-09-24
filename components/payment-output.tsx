@@ -167,7 +167,7 @@ export function PaymentOutput({
     };
   }, [value]);
 
-  const showToggle = truncated && !hasTechnicalDetails;
+  const showToggle = truncated;
 
   return (
     <div className="grid min-w-0 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-center md:gap-6">
@@ -213,7 +213,7 @@ export function PaymentOutput({
         {hasTechnicalDetails && technicalValue ? (
           <Collapsible.Root open={technicalOpen} onOpenChange={setTechnicalOpen}>
             <Collapsible.Trigger className="inline-flex h-11 items-center gap-1 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-              {technicalOpen ? "Hide technical details" : "Show full / Technical details"}
+              {technicalOpen ? "Hide technical details" : "Technical details"}
               <ChevronDownIcon
                 aria-hidden="true"
                 className="size-4 shrink-0 transition-transform duration-[380ms] ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:transition-none in-data-[panel-open]:rotate-180"
