@@ -12,7 +12,6 @@ export function PaymentIdentifierCard({
   actions,
   qrValue,
   technicalValue,
-  technicalLabel,
 }: {
   method: PaymentMethodCopy;
   value: string;
@@ -20,7 +19,6 @@ export function PaymentIdentifierCard({
   actions?: ReactNode;
   qrValue?: string;
   technicalValue?: string;
-  technicalLabel?: string;
 }) {
   return (
     <Card>
@@ -35,7 +33,6 @@ export function PaymentIdentifierCard({
           actions={actions}
           qrValue={qrValue}
           technicalValue={technicalValue}
-          technicalLabel={technicalLabel}
         />
         <PaymentMethodDetailsAccordion method={method} />
       </CardContent>
