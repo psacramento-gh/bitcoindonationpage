@@ -383,6 +383,14 @@ export function CreateWizard() {
               Share this URL. Payments go directly to your wallet.
             </AlertDescription>
           </Alert>
+          <Alert>
+            <AlertTitle>Test your page before sharing it</AlertTitle>
+            <AlertDescription>
+              Open your page and send yourself a small test payment using each
+              payment method you added. Confirm in your wallet that each payment
+              arrives.
+            </AlertDescription>
+          </Alert>
           <p className="break-all font-mono text-sm">{publicUrl}</p>
           <div className="flex flex-wrap gap-3">
             <CopyButton value={publicUrl} label="Copy URL" />
