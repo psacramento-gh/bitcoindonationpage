@@ -4,15 +4,13 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import { PaymentQr } from "@/components/payment-qr";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fitMiddleTruncate, truncateMiddle } from "@/lib/truncate-middle";
 
 const COLLAPSED_CHAR_BUDGET = 28;
 const HEIGHT_TRANSITION = "height 380ms cubic-bezier(0.45, 0, 0.2, 1)";
 const COLLAPSED_TEXT_CLASS = "overflow-hidden whitespace-nowrap select-text";
 const EXPANDED_TEXT_CLASS = "break-all select-text";
-
-type Bolt12Tab = "address" | "offer";
 
 function collapsedFallback(value: string) {
   return value.length > COLLAPSED_CHAR_BUDGET
@@ -220,34 +218,24 @@ export function PaymentOutput({
    */
   rawOffer?: string;
 }) {
-  const [tab, setTab] = useState<Bolt12Tab>("address");
   const hasBothRepresentations = Boolean(rawOffer && rawOffer !== value);
-  const activeValue =
-    hasBothRepresentations && tab === "offer" && rawOffer ? rawOffer : value;
 
   if (!hasBothRepresentations) {
     return <PaymentValuePanel value={value} label={label} actions={actions} />;
   }
 
   return (
-    <div className="grid min-w-0 gap-4">
-      <Tabs
-        value={tab}
-        onValueChange={(next) => {
-          if (next === "address" || next === "offer") setTab(next);
-        }}
-      >
-        <TabsList className="w-full max-w-md">
-          <TabsTrigger value="address">BOLT 12 address</TabsTrigger>
-          <TabsTrigger value="offer">Raw offer</TabsTrigger>
-        </TabsList>
-      </Tabs>
-      <PaymentValuePanel
-        key={activeValue}
-        value={activeValue}
-        label={label}
-        actions={actions}
-      />
-    </div>
+    <Tabs defaultValue="address" className="grid min-w-0 gap-4">
+      <TabsList className="w-full max-w-md">
+        <TabsTrigger value="address">BOLT 12 address</TabsTrigger>
+        <TabsTrigger value="offer">Raw offer</TabsTrigger>
+      </TabsList>
+      <TabsContent value="address" className="min-w-0 outline-none">
+        <PaymentValuePanel value={value} label={label} actions={actions} />
+      </TabsContent>
+      <TabsContent value="offer" className="min-w-0 outline-none">
+        <PaymentValuePanel value={rawOffer!} label={label} actions={actions} />
+      </TabsContent>
+    </Tabs>
   );
 }
