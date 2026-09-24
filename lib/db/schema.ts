@@ -1,11 +1,13 @@
 import {
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { ExternalLink } from "@/lib/types";
 
 export const pages = pgTable(
   "pages",
@@ -14,8 +16,7 @@ export const pages = pgTable(
     slug: text("slug").notNull(),
     title: text("title").notNull(),
     intro: text("intro").notNull(),
-    externalUrl: text("external_url"),
-    externalLinkLabel: text("external_link_label"),
+    links: jsonb("links").$type<ExternalLink[]>().notNull().default([]),
     lightningAddress: text("lightning_address").notNull(),
     bolt12Offer: text("bolt12_offer"),
     silentPaymentAddress: text("silent_payment_address"),

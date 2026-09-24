@@ -1,11 +1,19 @@
 export type PageStatus = "active" | "deactivated";
 
+export type ExternalLink = {
+  label: string;
+  url: string;
+};
+
+export type DraftLink = ExternalLink & {
+  id: string;
+};
+
 export type PageContent = {
   slug: string;
   title: string;
   intro: string;
-  externalUrl: string | null;
-  externalLinkLabel: string | null;
+  links: ExternalLink[];
   lightningAddress: string;
   bolt12Offer: string | null;
   silentPaymentAddress: string | null;
@@ -49,8 +57,7 @@ export type AdminStatusFilter = "all" | PageStatus;
 export type PageDraft = {
   title: string;
   intro: string;
-  externalUrl: string;
-  externalLinkLabel: string;
+  links: DraftLink[];
   slug: string;
   lightningAddress: string;
   bolt12Enabled: boolean;
@@ -61,11 +68,20 @@ export type PageDraft = {
   bip47PaymentCode: string;
 };
 
+export function createDraftLink(
+  overrides: Partial<ExternalLink> = {}
+): DraftLink {
+  return {
+    id: crypto.randomUUID(),
+    label: overrides.label ?? "",
+    url: overrides.url ?? "",
+  };
+}
+
 export const emptyDraft = (): PageDraft => ({
   title: "",
   intro: "",
-  externalUrl: "",
-  externalLinkLabel: "",
+  links: [],
   slug: "",
   lightningAddress: "",
   bolt12Enabled: false,
@@ -81,8 +97,12 @@ export function draftToContent(draft: PageDraft): PageContent {
     slug: draft.slug.trim(),
     title: draft.title.trim(),
     intro: draft.intro.trim(),
-    externalUrl: draft.externalUrl.trim() || null,
-    externalLinkLabel: draft.externalLinkLabel.trim() || null,
+    links: draft.links
+      .filter((link) => link.label.trim() || link.url.trim())
+      .map((link) => ({
+        label: link.label.trim(),
+        url: link.url.trim(),
+      })),
     lightningAddress: draft.lightningAddress.trim(),
     bolt12Offer: draft.bolt12Enabled ? draft.bolt12Offer.trim() || null : null,
     silentPaymentAddress: draft.silentEnabled
@@ -98,8 +118,7 @@ export function pageToDraft(page: PageContent): PageDraft {
   return {
     title: page.title,
     intro: page.intro,
-    externalUrl: page.externalUrl ?? "",
-    externalLinkLabel: page.externalLinkLabel ?? "",
+    links: page.links.map((link) => createDraftLink(link)),
     slug: page.slug,
     lightningAddress: page.lightningAddress,
     bolt12Enabled: Boolean(page.bolt12Offer),

@@ -5,13 +5,14 @@ import { useLinkStatus } from "next/link";
 import { useMemo, useState } from "react";
 import { DonationPageView } from "@/components/donation-page-view";
 import { AreaField, Field, TextField } from "@/components/form-fields";
+import { LinksEditor } from "@/components/links-editor";
 import { MethodMeta } from "@/components/method-meta";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { INTRO_MAX, LINK_LABEL_MAX, TITLE_MAX } from "@/lib/constants";
+import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey, hallmarkIdentityFromEditKey } from "@/lib/crypto";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { slugFormatError } from "@/lib/slugs";
@@ -27,11 +28,12 @@ import {
   validateBolt12Offer,
   validateIntro,
   validateLightningAddress,
-  validateLinkLabel,
+  validateLinkRow,
   validatePageContent,
   validateSilentPaymentAddress,
   validateTitle,
   type FieldErrors,
+  type LinkFieldErrors,
 } from "@/lib/validation";
 import { CopyButton } from "@/components/copy-button";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
@@ -111,15 +113,14 @@ export function CreateWizard() {
       if (!title.ok) nextErrors.title = title.error;
       const intro = validateIntro(draft.intro);
       if (!intro.ok) nextErrors.intro = intro.error;
-      const label = validateLinkLabel(draft.externalLinkLabel, draft.externalUrl);
-      if (!label.ok) nextErrors.externalLinkLabel = label.error;
+      const linkErrors: LinkFieldErrors[] = draft.links.map(
+        (link) => validateLinkRow(link) ?? {}
+      );
+      if (linkErrors.some((row) => row.label || row.url)) {
+        nextErrors.linkErrors = linkErrors;
+      }
       const slugError = await checkSlug(draft.slug.trim().toLowerCase());
       if (slugError) nextErrors.slug = slugError;
-      if (draft.externalUrl) {
-        const { validateExternalUrl } = await import("@/lib/validation");
-        const url = validateExternalUrl(draft.externalUrl);
-        if (!url.ok) nextErrors.externalUrl = url.error;
-      }
       setErrors(nextErrors);
       if (Object.keys(nextErrors).length) {
         setFormError(firstError(nextErrors));
@@ -257,22 +258,11 @@ export function CreateWizard() {
             maxLength={INTRO_MAX}
             hint={`Plain text, up to ${INTRO_MAX} characters. Line breaks are preserved.`}
           />
-          <TextField
-            id="externalUrl"
-            label="External link URL (optional)"
-            value={draft.externalUrl}
-            onChange={(value) => update("externalUrl", value)}
-            error={errors.externalUrl}
-            placeholder="https://"
-          />
-          <TextField
-            id="externalLinkLabel"
-            label="Link label (optional)"
-            value={draft.externalLinkLabel}
-            onChange={(value) => update("externalLinkLabel", value)}
-            error={errors.externalLinkLabel}
-            maxLength={LINK_LABEL_MAX}
-            placeholder="My website"
+          <LinksEditor
+            links={draft.links}
+            onChange={(links) => update("links", links)}
+            linkErrors={errors.linkErrors}
+            sectionError={errors.links}
           />
           <TextField
             id="slug"
