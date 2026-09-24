@@ -17,7 +17,6 @@ type AlternativeMethod = {
   value: string;
   qrValue?: string;
   technicalValue?: string;
-  technicalLabel?: string;
 };
 
 export function DonationPageView({
@@ -40,7 +39,6 @@ export function DonationPageView({
         value: formatBip353Display(page.bolt12Bip353Address),
         qrValue: page.bolt12Offer,
         technicalValue: page.bolt12Offer,
-        technicalLabel: "BOLT12 offer",
       });
     } else {
       alternatives.push({
@@ -128,7 +126,6 @@ export function DonationPageView({
                 value={item.value}
                 qrValue={item.qrValue}
                 technicalValue={item.technicalValue}
-                technicalLabel={item.technicalLabel}
               />
             ))}
           </div>
