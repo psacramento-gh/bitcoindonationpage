@@ -4,6 +4,7 @@ export const EXAMPLE_PAGE_SLUG = "psacramento";
 export const TITLE_MAX = 80;
 export const INTRO_MAX = 500;
 export const LINK_LABEL_MAX = 40;
+export const LINKS_MAX = 10;
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 48;
 

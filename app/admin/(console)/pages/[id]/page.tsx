@@ -81,18 +81,24 @@ export default async function AdminPageDetailPage({ params }: Props) {
             <p className="text-xs font-medium text-muted-foreground uppercase">Introduction</p>
             <p className="whitespace-pre-wrap text-sm">{page.intro}</p>
           </div>
-          {page.externalUrl && page.externalLinkLabel ? (
-            <div className="grid gap-1">
-              <p className="text-xs font-medium text-muted-foreground uppercase">Creator link</p>
-              <a
-                href={page.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                {page.externalLinkLabel}
-              </a>
-              <p className="break-all font-mono text-xs text-muted-foreground">{page.externalUrl}</p>
+          {page.links.length > 0 ? (
+            <div className="grid gap-2">
+              <p className="text-xs font-medium text-muted-foreground uppercase">Creator links</p>
+              <ul className="grid gap-3">
+                {page.links.map((link) => (
+                  <li key={`${link.label}-${link.url}`} className="grid gap-1">
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {link.label}
+                    </a>
+                    <p className="break-all font-mono text-xs text-muted-foreground">{link.url}</p>
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
           <Separator />

@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         No account or personal information is required.
       </p>
       <p>
-        Public page content is stored, including the title, introduction, optional external link, chosen URL slug, and the public payment identifiers you provide. Those identifiers are shown on the public page so donors can pay you directly.
+        Public page content is stored, including the title, introduction, optional external links, chosen URL slug, and the public payment identifiers you provide. Those identifiers are shown on the public page so donors can pay you directly.
       </p>
       <p>
         The raw Edit Key is not stored. The service stores only a one-way verifier used to recognize that key later. If the Edit Key is lost, it cannot be recovered.

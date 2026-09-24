@@ -18,11 +18,28 @@ import type {
   AdminPageDetail,
   AdminPageSummary,
   AdminStatusFilter,
+  ExternalLink,
   ModerationAction,
   ModerationEvent,
   PageContent,
   PublicPage,
 } from "@/lib/types";
+
+function normalizeLinks(value: unknown): ExternalLink[] {
+  if (!Array.isArray(value)) return [];
+  const links: ExternalLink[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const label = "label" in item ? item.label : null;
+    const url = "url" in item ? item.url : null;
+    if (typeof label !== "string" || typeof url !== "string") continue;
+    const trimmedLabel = label.trim();
+    const trimmedUrl = url.trim();
+    if (!trimmedLabel || !trimmedUrl) continue;
+    links.push({ label: trimmedLabel, url: trimmedUrl });
+  }
+  return links;
+}
 
 function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
   return {
@@ -30,8 +47,7 @@ function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
     slug: row.slug,
     title: row.title,
     intro: row.intro,
-    externalUrl: row.externalUrl,
-    externalLinkLabel: row.externalLinkLabel,
+    links: normalizeLinks(row.links),
     lightningAddress: row.lightningAddress,
     bolt12Offer: row.bolt12Offer,
     silentPaymentAddress: row.silentPaymentAddress,
@@ -136,8 +152,7 @@ export async function createPage(input: {
     slug: input.content.slug,
     title: input.content.title,
     intro: input.content.intro,
-    externalUrl: input.content.externalUrl,
-    externalLinkLabel: input.content.externalLinkLabel,
+    links: input.content.links,
     lightningAddress: input.content.lightningAddress,
     bolt12Offer: input.content.bolt12Offer,
     silentPaymentAddress: input.content.silentPaymentAddress,
@@ -206,8 +221,7 @@ export async function updatePage(
       slug: content.slug,
       title: content.title,
       intro: content.intro,
-      externalUrl: content.externalUrl,
-      externalLinkLabel: content.externalLinkLabel,
+      links: content.links,
       lightningAddress: content.lightningAddress,
       bolt12Offer: content.bolt12Offer,
       silentPaymentAddress: content.silentPaymentAddress,

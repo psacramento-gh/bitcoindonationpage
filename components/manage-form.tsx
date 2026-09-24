@@ -6,14 +6,15 @@ import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { AreaField, TextField } from "@/components/form-fields";
 import { DonationPageView } from "@/components/donation-page-view";
+import { LinksEditor } from "@/components/links-editor";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { INTRO_MAX, LINK_LABEL_MAX, SESSION_TTL_DAYS, TITLE_MAX } from "@/lib/constants";
+import { INTRO_MAX, SESSION_TTL_DAYS, TITLE_MAX } from "@/lib/constants";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
-import { pageToDraft, type PageDraft } from "@/lib/types";
+import { draftToContent, pageToDraft, type PageDraft } from "@/lib/types";
 import type { PublicPage } from "@/lib/types";
 import { type FieldErrors } from "@/lib/validation";
 import { MethodMeta } from "@/components/method-meta";
@@ -21,7 +22,17 @@ import { Field } from "@/components/form-fields";
 import { Switch } from "@/components/ui/switch";
 
 function draftsEqual(a: PageDraft, b: PageDraft): boolean {
-  return (Object.keys(a) as (keyof PageDraft)[]).every((key) => a[key] === b[key]);
+  if (a.links.length !== b.links.length) return false;
+  for (let index = 0; index < a.links.length; index += 1) {
+    const left = a.links[index];
+    const right = b.links[index];
+    if (left.label !== right.label || left.url !== right.url) return false;
+  }
+  const keys = Object.keys(a) as (keyof PageDraft)[];
+  return keys.every((key) => {
+    if (key === "links") return true;
+    return a[key] === b[key];
+  });
 }
 
 export function ManageForm({ page }: { page: PublicPage }) {
@@ -152,13 +163,17 @@ export function ManageForm({ page }: { page: PublicPage }) {
       ) : null}
 
       {preview ? (
-        <DonationPageView page={{ ...page, ...draftToPreview(draft) }} hallmarkIdentity={page.hallmarkIdentity} />
+        <DonationPageView page={{ ...page, ...draftToContent(draft) }} hallmarkIdentity={page.hallmarkIdentity} />
       ) : (
         <div className="grid gap-5">
           <TextField id="title" label="Page title" value={draft.title} onChange={(value) => update("title", value)} error={errors.title} maxLength={TITLE_MAX} />
           <AreaField id="intro" label="Introduction" value={draft.intro} onChange={(value) => update("intro", value)} error={errors.intro} maxLength={INTRO_MAX} />
-          <TextField id="externalUrl" label="External link URL" value={draft.externalUrl} onChange={(value) => update("externalUrl", value)} error={errors.externalUrl} />
-          <TextField id="externalLinkLabel" label="Link label" value={draft.externalLinkLabel} onChange={(value) => update("externalLinkLabel", value)} error={errors.externalLinkLabel} maxLength={LINK_LABEL_MAX} />
+          <LinksEditor
+            links={draft.links}
+            onChange={(links) => update("links", links)}
+            linkErrors={errors.linkErrors}
+            sectionError={errors.links}
+          />
           <TextField id="slug" label="Custom URL" value={draft.slug} onChange={(value) => update("slug", value.toLowerCase())} error={errors.slug} hint="Changing the slug does not redirect the old URL. The previous slug is reserved for 30 days." />
           <TextField id="lightningAddress" label="Lightning Address" value={draft.lightningAddress} onChange={(value) => update("lightningAddress", value)} error={errors.lightningAddress} />
           <OptionalEditor enabled={draft.bolt12Enabled} onEnabled={(enabled) => update("bolt12Enabled", enabled)} methodId="bolt12" value={draft.bolt12Offer} onValue={(value) => update("bolt12Offer", value)} error={errors.bolt12Offer} enableLabel="BOLT 12 Offer" />
@@ -197,20 +212,6 @@ export function ManageForm({ page }: { page: PublicPage }) {
       </section>
     </div>
   );
-}
-
-function draftToPreview(draft: PageDraft) {
-  return {
-    slug: draft.slug.trim(),
-    title: draft.title.trim(),
-    intro: draft.intro.trim(),
-    externalUrl: draft.externalUrl.trim() || null,
-    externalLinkLabel: draft.externalLinkLabel.trim() || null,
-    lightningAddress: draft.lightningAddress.trim(),
-    bolt12Offer: draft.bolt12Enabled ? draft.bolt12Offer.trim() || null : null,
-    silentPaymentAddress: draft.silentEnabled ? draft.silentPaymentAddress.trim() || null : null,
-    bip47PaymentCode: draft.bip47Enabled ? draft.bip47PaymentCode.trim() || null : null,
-  };
 }
 
 function OptionalEditor({

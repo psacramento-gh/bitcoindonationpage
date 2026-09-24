@@ -7,10 +7,11 @@ import {
   validateBolt12Offer,
   validateExternalUrl,
   validateLightningAddress,
+  validateLinkRow,
   validateSilentPaymentAddress,
 } from "@/lib/validation";
 import { slugFormatError } from "@/lib/slugs";
-import { emptyDraft } from "@/lib/types";
+import { createDraftLink, emptyDraft } from "@/lib/types";
 import { EXAMPLE_PAGE_SLUG } from "@/lib/constants";
 import {
   editKeyVerifier,
@@ -18,6 +19,7 @@ import {
   hallmarkIdentityFromEditKey,
   verifyAdminPassword,
 } from "@/lib/crypto";
+import { linkSiteFromUrl } from "@/lib/external-links";
 
 const BIP47_EXAMPLE =
   "PM8TJTLJbPRGxSbc8EJi42Wrr6QbNSaSSVJ5Y3E4pbCYiTHUskHg13935Ubb7q8tx9GVbh2UuRnBc3WSyJHhUrw8KhprKnn9eDznYGieTzFcwQRya4GA";
@@ -87,6 +89,19 @@ describe("external URLs", () => {
     expect(validateExternalUrl("javascript:alert(1)").ok).toBe(false);
     expect(validateExternalUrl("data:text/html,hi").ok).toBe(false);
   });
+
+  it("requires a URL when a link row is used", () => {
+    expect(validateExternalUrl("").ok).toBe(false);
+  });
+});
+
+describe("link rows", () => {
+  it("allows blank rows and requires both fields when used", () => {
+    expect(validateLinkRow({ label: "", url: "" })).toBeNull();
+    expect(validateLinkRow({ label: "Site", url: "" })?.url).toBeTruthy();
+    expect(validateLinkRow({ label: "", url: "https://example.com" })?.label).toBeTruthy();
+    expect(validateLinkRow({ label: "Site", url: "https://example.com" })).toBeNull();
+  });
 });
 
 describe("slugs", () => {
@@ -119,6 +134,12 @@ describe("canAdvanceCreateStep", () => {
 
     draft.slug = "my-page";
     expect(canAdvanceCreateStep(0, draft)).toBe(true);
+
+    draft.links = [createDraftLink({ label: "Site", url: "" })];
+    expect(canAdvanceCreateStep(0, draft)).toBe(false);
+
+    draft.links = [createDraftLink({ label: "Site", url: "https://example.com" })];
+    expect(canAdvanceCreateStep(0, draft)).toBe(true);
   });
 
   it("requires a valid lightning address before continuing", () => {
@@ -138,6 +159,17 @@ describe("canAdvanceCreateStep", () => {
 
     draft.bolt12Offer = BOLT12_EXAMPLE;
     expect(canAdvanceCreateStep(2, draft)).toBe(true);
+  });
+});
+
+describe("recognized link sites", () => {
+  it("maps common domains and falls back to other", () => {
+    expect(linkSiteFromUrl("https://github.com/alice")).toBe("github");
+    expect(linkSiteFromUrl("https://www.instagram.com/alice")).toBe("instagram");
+    expect(linkSiteFromUrl("https://x.com/alice")).toBe("x");
+    expect(linkSiteFromUrl("https://twitter.com/alice")).toBe("x");
+    expect(linkSiteFromUrl("https://twitch.tv/alice")).toBe("twitch");
+    expect(linkSiteFromUrl("https://example.com")).toBe("other");
   });
 });
 

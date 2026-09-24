@@ -6,17 +6,23 @@ import { inspectBolt12Offer } from "@/lib/bolt12";
 import {
   INTRO_MAX,
   LINK_LABEL_MAX,
+  LINKS_MAX,
   TITLE_MAX,
 } from "@/lib/constants";
+import { isBlankLink } from "@/lib/external-links";
 import { normalizeSlugInput, slugFormatError } from "@/lib/slugs";
-import type { PageContent, PageDraft } from "@/lib/types";
+import type { ExternalLink, PageContent, PageDraft } from "@/lib/types";
+
+export type LinkFieldErrors = {
+  label?: string;
+  url?: string;
+};
 
 export type FieldErrors = Partial<
   Record<
     | "title"
     | "intro"
-    | "externalUrl"
-    | "externalLinkLabel"
+    | "links"
     | "slug"
     | "lightningAddress"
     | "bolt12Offer"
@@ -24,7 +30,9 @@ export type FieldErrors = Partial<
     | "bip47PaymentCode",
     string
   >
->;
+> & {
+  linkErrors?: LinkFieldErrors[];
+};
 
 const b58check = base58check(sha256);
 
@@ -163,7 +171,7 @@ export function validateExternalUrl(
   value: string
 ): { ok: true } | { ok: false; error: string } {
   const url = value.trim();
-  if (!url) return ok();
+  if (!url) return fail("Enter a URL for this link.");
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -197,19 +205,41 @@ export function validateIntro(value: string): { ok: true } | { ok: false; error:
   return ok();
 }
 
-export function validateLinkLabel(
-  value: string,
-  url: string
-): { ok: true } | { ok: false; error: string } {
+export function validateLinkLabel(value: string): { ok: true } | { ok: false; error: string } {
   const label = value.trim();
-  if (!url.trim() && !label) return ok();
-  if (url.trim() && !label) {
-    return fail("Add a short label for your external link.");
+  if (!label) {
+    return fail("Add a short label for this link.");
   }
   if (label.length > LINK_LABEL_MAX) {
     return fail(`Keep the link label to ${LINK_LABEL_MAX} characters or fewer.`);
   }
   return ok();
+}
+
+export function validateLinkRow(
+  link: Pick<ExternalLink, "label" | "url">
+): LinkFieldErrors | null {
+  if (isBlankLink(link)) return null;
+  const errors: LinkFieldErrors = {};
+  const label = validateLinkLabel(link.label);
+  if (!label.ok) errors.label = label.error;
+  const url = validateExternalUrl(link.url);
+  if (!url.ok) errors.url = url.error;
+  return Object.keys(errors).length ? errors : null;
+}
+
+export function validateLinks(
+  links: ExternalLink[]
+): { links?: string; linkErrors?: LinkFieldErrors[] } {
+  if (links.length > LINKS_MAX) {
+    return {
+      links: `You can add up to ${LINKS_MAX} links.`,
+    };
+  }
+  const linkErrors = links.map((link) => validateLinkRow(link) ?? {});
+  const hasRowErrors = linkErrors.some((row) => row.label || row.url);
+  if (!hasRowErrors) return {};
+  return { linkErrors };
 }
 
 export function validatePageContent(
@@ -221,10 +251,9 @@ export function validatePageContent(
   if (!title.ok) errors.title = title.error;
   const intro = validateIntro(input.intro);
   if (!intro.ok) errors.intro = intro.error;
-  const url = validateExternalUrl(input.externalUrl ?? "");
-  if (!url.ok) errors.externalUrl = url.error;
-  const label = validateLinkLabel(input.externalLinkLabel ?? "", input.externalUrl ?? "");
-  if (!label.ok) errors.externalLinkLabel = label.error;
+  const linkResult = validateLinks(input.links);
+  if (linkResult.links) errors.links = linkResult.links;
+  if (linkResult.linkErrors) errors.linkErrors = linkResult.linkErrors;
   const slugError = slugFormatError(input.slug, { currentSlug: options?.currentSlug });
   if (slugError) errors.slug = slugError;
   const lightning = validateLightningAddress(input.lightningAddress);
@@ -245,8 +274,21 @@ export function validatePageContent(
 }
 
 export function firstError(errors: FieldErrors): string | null {
-  const values = Object.values(errors).filter(Boolean);
-  return values[0] ?? null;
+  if (errors.title) return errors.title;
+  if (errors.intro) return errors.intro;
+  if (errors.links) return errors.links;
+  if (errors.linkErrors) {
+    for (const row of errors.linkErrors) {
+      if (row.label) return row.label;
+      if (row.url) return row.url;
+    }
+  }
+  if (errors.slug) return errors.slug;
+  if (errors.lightningAddress) return errors.lightningAddress;
+  if (errors.bolt12Offer) return errors.bolt12Offer;
+  if (errors.silentPaymentAddress) return errors.silentPaymentAddress;
+  if (errors.bip47PaymentCode) return errors.bip47PaymentCode;
+  return null;
 }
 
 export function canAdvanceCreateStep(step: 0 | 1 | 2, draft: PageDraft): boolean {
@@ -254,9 +296,9 @@ export function canAdvanceCreateStep(step: 0 | 1 | 2, draft: PageDraft): boolean
     if (!validateTitle(draft.title).ok) return false;
     if (!validateIntro(draft.intro).ok) return false;
     if (slugFormatError(normalizeSlugInput(draft.slug))) return false;
-    if (draft.externalUrl.trim()) {
-      if (!validateExternalUrl(draft.externalUrl).ok) return false;
-      if (!validateLinkLabel(draft.externalLinkLabel, draft.externalUrl).ok) return false;
+    if (draft.links.length > LINKS_MAX) return false;
+    for (const link of draft.links) {
+      if (validateLinkRow(link)) return false;
     }
     return true;
   }

@@ -1,7 +1,13 @@
+import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { HallmarkMark } from "@/components/hallmark-mark";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { PaymentIdentifierCard } from "@/components/payment-identifier-card";
 import { PRIVACY_DISCLAIMER } from "@/lib/constants";
+import {
+  completedLinks,
+  linkDomainLabel,
+  linkSiteFromUrl,
+} from "@/lib/external-links";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import type { PageContent } from "@/lib/types";
 
@@ -16,6 +22,7 @@ export function DonationPageView({
 }) {
   const TitleTag = headingLevel === 1 ? "h1" : "h2";
   const SectionTag = headingLevel === 1 ? "h2" : "h3";
+  const links = completedLinks(page.links);
   const alternatives = [
     page.bolt12Offer
       ? { method: PAYMENT_METHODS.bolt12, value: page.bolt12Offer }
@@ -37,18 +44,41 @@ export function DonationPageView({
         <div className="grid gap-3">
           <TitleTag className="text-3xl font-medium tracking-tight">{page.title}</TitleTag>
           <p className="whitespace-pre-wrap text-muted-foreground">{page.intro}</p>
-          {page.externalUrl && page.externalLinkLabel ? (
-            <a
-              href={page.externalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {page.externalLinkLabel}
-            </a>
-          ) : null}
         </div>
       </header>
+      {links.length > 0 ? (
+        <section className="grid gap-3" aria-labelledby="elsewhere-heading">
+          <SectionTag id="elsewhere-heading" className="text-xl font-medium">
+            Find me elsewhere
+          </SectionTag>
+          <ul className="grid gap-2">
+            {links.map((link) => {
+              const site = linkSiteFromUrl(link.url);
+              const domain = linkDomainLabel(link.url);
+              return (
+                <li key={`${link.label}-${link.url}`}>
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/60"
+                  >
+                    <span className="mt-0.5 text-muted-foreground">
+                      <ExternalLinkSiteIcon site={site} />
+                    </span>
+                    <span className="grid min-w-0 gap-0.5">
+                      <span className="truncate text-sm font-medium">{link.label}</span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {domain}
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
       <section className="grid gap-4" aria-labelledby="lightning-heading">
         <SectionTag id="lightning-heading" className="text-xl font-medium">
           Donate with Lightning
