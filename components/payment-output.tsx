@@ -4,12 +4,15 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import { PaymentQr } from "@/components/payment-qr";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fitMiddleTruncate, truncateMiddle } from "@/lib/truncate-middle";
 
 const COLLAPSED_CHAR_BUDGET = 28;
 const HEIGHT_TRANSITION = "height 380ms cubic-bezier(0.45, 0, 0.2, 1)";
 const COLLAPSED_TEXT_CLASS = "overflow-hidden whitespace-nowrap select-text";
 const EXPANDED_TEXT_CLASS = "break-all select-text";
+
+type Bolt12Tab = "address" | "offer";
 
 function collapsedFallback(value: string) {
   return value.length > COLLAPSED_CHAR_BUDGET
@@ -26,23 +29,14 @@ function textMeasurer(sample: Element) {
   return (text: string) => context.measureText(text).width;
 }
 
-export function PaymentOutput({
+function PaymentValuePanel({
   value,
   label,
   actions,
-  qrValue,
-  technicalValue,
 }: {
   value: string;
   label: string;
   actions?: ReactNode;
-  /** When set, QR encodes this instead of `value` (e.g. offer behind BIP 353). */
-  qrValue?: string;
-  /**
-   * When set, Show full reveals this payload (e.g. raw BOLT12 offer) using the
-   * same control and expand behavior as truncated identifiers.
-   */
-  technicalValue?: string;
 }) {
   const valueId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -52,10 +46,6 @@ export function PaymentOutput({
   const [revealed, setRevealed] = useState(false);
   const [collapsedText, setCollapsedText] = useState(() => collapsedFallback(value));
   const truncated = collapsedText !== value;
-  const encodedValue = qrValue ?? value;
-  const hasTechnicalDetails = Boolean(technicalValue);
-  const showToggle = truncated || hasTechnicalDetails;
-  const expandedText = hasTechnicalDetails && technicalValue ? technicalValue : value;
 
   useLayoutEffect(() => {
     const clip = clipRef.current;
@@ -167,9 +157,11 @@ export function PaymentOutput({
     };
   }, [value]);
 
+  const showToggle = truncated;
+
   return (
     <div className="grid min-w-0 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-center md:gap-6">
-      <PaymentQr value={encodedValue} label={label} />
+      <PaymentQr value={value} label={label} />
       <div className="grid min-w-0 gap-4">
         <div
           ref={rowRef}
@@ -177,9 +169,7 @@ export function PaymentOutput({
         >
           <div ref={clipRef} className="overflow-hidden">
             <p id={valueId} className={revealed ? EXPANDED_TEXT_CLASS : COLLAPSED_TEXT_CLASS}>
-              {revealed ? (
-                expandedText
-              ) : truncated ? (
+              {truncated && !revealed ? (
                 <>
                   <span aria-hidden="true">{collapsedText}</span>
                   <span className="sr-only select-none">{value}</span>
@@ -211,6 +201,53 @@ export function PaymentOutput({
           ) : null}
         </div>
       </div>
+    </div>
+  );
+}
+
+export function PaymentOutput({
+  value,
+  label,
+  actions,
+  rawOffer,
+}: {
+  value: string;
+  label: string;
+  actions?: ReactNode;
+  /**
+   * When both a BIP 353 address (`value`) and raw BOLT12 offer are available,
+   * render tabs that switch display, QR, and Copy together.
+   */
+  rawOffer?: string;
+}) {
+  const [tab, setTab] = useState<Bolt12Tab>("address");
+  const hasBothRepresentations = Boolean(rawOffer && rawOffer !== value);
+  const activeValue =
+    hasBothRepresentations && tab === "offer" && rawOffer ? rawOffer : value;
+
+  if (!hasBothRepresentations) {
+    return <PaymentValuePanel value={value} label={label} actions={actions} />;
+  }
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <Tabs
+        value={tab}
+        onValueChange={(next) => {
+          if (next === "address" || next === "offer") setTab(next);
+        }}
+      >
+        <TabsList className="w-full max-w-md">
+          <TabsTrigger value="address">BOLT 12 address</TabsTrigger>
+          <TabsTrigger value="offer">Raw offer</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <PaymentValuePanel
+        key={activeValue}
+        value={activeValue}
+        label={label}
+        actions={actions}
+      />
     </div>
   );
 }
