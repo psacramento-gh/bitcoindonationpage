@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { formatBip353Display } from "@/lib/bip353";
 import { requireAdminSession } from "@/lib/admin-session";
 import { getAdminPage } from "@/lib/db/queries";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
@@ -29,7 +30,14 @@ export default async function AdminPageDetailPage({ params }: Props) {
 
   const payments = [
     { method: PAYMENT_METHODS.lightning, value: page.lightningAddress },
-    page.bolt12Offer ? { method: PAYMENT_METHODS.bolt12, value: page.bolt12Offer } : null,
+    page.bolt12Offer
+      ? {
+          method: PAYMENT_METHODS.bolt12,
+          value: page.bolt12Bip353Address
+            ? formatBip353Display(page.bolt12Bip353Address)
+            : page.bolt12Offer,
+        }
+      : null,
     page.silentPaymentAddress
       ? { method: PAYMENT_METHODS.silent, value: page.silentPaymentAddress }
       : null,

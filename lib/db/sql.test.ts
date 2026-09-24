@@ -94,4 +94,15 @@ describe("schema bootstrap", () => {
     expect(result.rows[0]?.external_url).toBeNull();
     expect(result.rows[0]?.external_link_label).toBeNull();
   });
+
+  it("adds bolt12_bip353_address to an existing pages table", async () => {
+    const client = new PGlite();
+    await client.exec(LEGACY_PAGES_SQL);
+    await client.exec(SCHEMA_SQL);
+    const result = await client.query<{ column_name: string }>(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_name = 'pages' AND column_name = 'bolt12_bip353_address'`
+    );
+    expect(result.rows[0]?.column_name).toBe("bolt12_bip353_address");
+  });
 });

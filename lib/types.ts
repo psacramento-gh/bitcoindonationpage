@@ -1,3 +1,5 @@
+import { parseBip353Address, stripBip353Prefix } from "@/lib/bip353";
+
 export type PageStatus = "active" | "deactivated";
 
 export type ExternalLink = {
@@ -16,6 +18,7 @@ export type PageContent = {
   links: ExternalLink[];
   lightningAddress: string;
   bolt12Offer: string | null;
+  bolt12Bip353Address: string | null;
   silentPaymentAddress: string | null;
   bip47PaymentCode: string | null;
 };
@@ -61,6 +64,7 @@ export type PageDraft = {
   slug: string;
   lightningAddress: string;
   bolt12Enabled: boolean;
+  bolt12Bip353Address: string;
   bolt12Offer: string;
   silentEnabled: boolean;
   silentPaymentAddress: string;
@@ -85,6 +89,7 @@ export const emptyDraft = (): PageDraft => ({
   slug: "",
   lightningAddress: "",
   bolt12Enabled: false,
+  bolt12Bip353Address: "",
   bolt12Offer: "",
   silentEnabled: false,
   silentPaymentAddress: "",
@@ -93,6 +98,16 @@ export const emptyDraft = (): PageDraft => ({
 });
 
 export function draftToContent(draft: PageDraft): PageContent {
+  const bolt12Enabled = draft.bolt12Enabled;
+  const bip353Parsed = parseBip353Address(draft.bolt12Bip353Address);
+  const bip353Normalized =
+    bolt12Enabled && bip353Parsed.ok ? bip353Parsed.parts.normalized : null;
+  // Keep a raw trimmed address if format is incomplete so validation can surface it.
+  const bip353Fallback =
+    bolt12Enabled && stripBip353Prefix(draft.bolt12Bip353Address)
+      ? stripBip353Prefix(draft.bolt12Bip353Address)
+      : null;
+  const offer = draft.bolt12Offer.trim();
   return {
     slug: draft.slug.trim(),
     title: draft.title.trim(),
@@ -104,7 +119,8 @@ export function draftToContent(draft: PageDraft): PageContent {
         url: link.url.trim(),
       })),
     lightningAddress: draft.lightningAddress.trim(),
-    bolt12Offer: draft.bolt12Enabled ? draft.bolt12Offer.trim() || null : null,
+    bolt12Offer: bolt12Enabled ? offer || null : null,
+    bolt12Bip353Address: bip353Normalized ?? bip353Fallback,
     silentPaymentAddress: draft.silentEnabled
       ? draft.silentPaymentAddress.trim() || null
       : null,
@@ -121,7 +137,8 @@ export function pageToDraft(page: PageContent): PageDraft {
     links: page.links.map((link) => createDraftLink(link)),
     slug: page.slug,
     lightningAddress: page.lightningAddress,
-    bolt12Enabled: Boolean(page.bolt12Offer),
+    bolt12Enabled: Boolean(page.bolt12Offer || page.bolt12Bip353Address),
+    bolt12Bip353Address: page.bolt12Bip353Address ?? "",
     bolt12Offer: page.bolt12Offer ?? "",
     silentEnabled: Boolean(page.silentPaymentAddress),
     silentPaymentAddress: page.silentPaymentAddress ?? "",

@@ -10,11 +10,17 @@ export function PaymentIdentifierCard({
   value,
   heading,
   actions,
+  qrValue,
+  technicalValue,
+  technicalLabel,
 }: {
   method: PaymentMethodCopy;
   value: string;
   heading?: string;
   actions?: ReactNode;
+  qrValue?: string;
+  technicalValue?: string;
+  technicalLabel?: string;
 }) {
   return (
     <Card>
@@ -23,7 +29,14 @@ export function PaymentIdentifierCard({
         <PaymentMethodBadges method={method} />
       </CardHeader>
       <CardContent className="grid gap-4">
-        <PaymentOutput value={value} label={method.name} actions={actions} />
+        <PaymentOutput
+          value={value}
+          label={method.name}
+          actions={actions}
+          qrValue={qrValue}
+          technicalValue={technicalValue}
+          technicalLabel={technicalLabel}
+        />
         <PaymentMethodDetailsAccordion method={method} />
       </CardContent>
     </Card>

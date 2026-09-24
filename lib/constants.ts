@@ -62,6 +62,10 @@ export const RATE_LIMITS = {
     max: () => envInt("RATE_LIMIT_SLUG_MAX", 60),
     windowSeconds: () => envInt("RATE_LIMIT_SLUG_WINDOW_SECONDS", 60),
   },
+  bip353: {
+    max: () => envInt("RATE_LIMIT_BIP353_MAX", 30),
+    windowSeconds: () => envInt("RATE_LIMIT_BIP353_WINDOW_SECONDS", 900),
+  },
   admin: {
     max: () => envInt("RATE_LIMIT_ADMIN_MAX", 10),
     windowSeconds: () => envInt("RATE_LIMIT_ADMIN_WINDOW_SECONDS", 900),

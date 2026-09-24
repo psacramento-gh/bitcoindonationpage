@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import { PaymentQr } from "@/components/payment-qr";
@@ -30,19 +31,31 @@ export function PaymentOutput({
   value,
   label,
   actions,
+  qrValue,
+  technicalValue,
+  technicalLabel = "BOLT12 offer",
 }: {
   value: string;
   label: string;
   actions?: ReactNode;
+  /** When set, QR encodes this instead of `value` (e.g. offer behind BIP 353). */
+  qrValue?: string;
+  /** Optional raw payload shown under Show full / Technical details. */
+  technicalValue?: string;
+  technicalLabel?: string;
 }) {
   const valueId = useId();
+  const technicalId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
   const pendingHeight = useRef<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [technicalOpen, setTechnicalOpen] = useState(false);
   const [collapsedText, setCollapsedText] = useState(() => collapsedFallback(value));
   const truncated = collapsedText !== value;
+  const encodedValue = qrValue ?? value;
+  const hasTechnicalDetails = Boolean(technicalValue);
 
   useLayoutEffect(() => {
     const clip = clipRef.current;
@@ -154,11 +167,11 @@ export function PaymentOutput({
     };
   }, [value]);
 
-  const showToggle = truncated;
+  const showToggle = truncated && !hasTechnicalDetails;
 
   return (
     <div className="grid min-w-0 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-center md:gap-6">
-      <PaymentQr value={value} label={label} />
+      <PaymentQr value={encodedValue} label={label} />
       <div className="grid min-w-0 gap-4">
         <div
           ref={rowRef}
@@ -197,6 +210,29 @@ export function PaymentOutput({
             </button>
           ) : null}
         </div>
+        {hasTechnicalDetails && technicalValue ? (
+          <Collapsible.Root open={technicalOpen} onOpenChange={setTechnicalOpen}>
+            <Collapsible.Trigger className="inline-flex h-11 items-center gap-1 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+              {technicalOpen ? "Hide technical details" : "Show full / Technical details"}
+              <ChevronDownIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 transition-transform duration-[380ms] ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:transition-none in-data-[panel-open]:rotate-180"
+              />
+            </Collapsible.Trigger>
+            <Collapsible.Panel className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-[380ms] ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:transition-none data-ending-style:h-0 data-starting-style:h-0 [&[hidden]:not([hidden='until-found'])]:hidden">
+              <div className="grid gap-3 pt-3">
+                <p className="text-xs font-medium text-muted-foreground">{technicalLabel}</p>
+                <div
+                  id={technicalId}
+                  className="min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-2.5 font-mono text-[13px] leading-5 break-all text-foreground"
+                >
+                  {technicalValue}
+                </div>
+                <CopyButton value={technicalValue} label="Copy offer" variant="outline" showCheck resetMs={2000} />
+              </div>
+            </Collapsible.Panel>
+          </Collapsible.Root>
+        ) : null}
       </div>
     </div>
   );
