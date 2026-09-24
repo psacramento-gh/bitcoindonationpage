@@ -3,20 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Bolt12Editor } from "@/components/bolt12-editor";
 import { CopyButton } from "@/components/copy-button";
-import { AreaField, Field, TextField } from "@/components/form-fields";
 import { DonationPageView } from "@/components/donation-page-view";
+import { AreaField, TextField } from "@/components/form-fields";
 import { LinksEditor } from "@/components/links-editor";
-import { MethodMeta } from "@/components/method-meta";
+import { PaymentMethodsEditor } from "@/components/payment-methods-editor";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { INTRO_MAX, SESSION_TTL_DAYS, TITLE_MAX } from "@/lib/constants";
-import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { draftToContent, pageToDraft, type PageDraft } from "@/lib/types";
 import type { PublicPage } from "@/lib/types";
 import { type FieldErrors } from "@/lib/validation";
@@ -175,21 +172,12 @@ export function ManageForm({ page }: { page: PublicPage }) {
             sectionError={errors.links}
           />
           <TextField id="slug" label="Custom URL" value={draft.slug} onChange={(value) => update("slug", value.toLowerCase())} error={errors.slug} hint="Changing the slug does not redirect the old URL. The previous slug is reserved for 30 days." />
-          <TextField id="lightningAddress" label="Lightning Address" value={draft.lightningAddress} onChange={(value) => update("lightningAddress", value)} error={errors.lightningAddress} />
-          <Bolt12Editor
-            enabled={draft.bolt12Enabled}
-            onEnabled={(enabled) => update("bolt12Enabled", enabled)}
-            bip353Address={draft.bolt12Bip353Address}
-            onBip353Address={(value) => update("bolt12Bip353Address", value)}
-            offer={draft.bolt12Offer}
-            onOffer={(value) => update("bolt12Offer", value)}
-            bip353Error={errors.bolt12Bip353Address}
-            offerError={errors.bolt12Offer}
-            enableLabel="BOLT 12"
-            toggleId="manage-bolt12"
+          <PaymentMethodsEditor
+            draft={draft}
+            update={update}
+            errors={errors}
+            idPrefix="manage"
           />
-          <OptionalEditor enabled={draft.silentEnabled} onEnabled={(enabled) => update("silentEnabled", enabled)} methodId="silent" value={draft.silentPaymentAddress} onValue={(value) => update("silentPaymentAddress", value)} error={errors.silentPaymentAddress} enableLabel="Silent Payments" />
-          <OptionalEditor enabled={draft.bip47Enabled} onEnabled={(enabled) => update("bip47Enabled", enabled)} methodId="bip47" value={draft.bip47PaymentCode} onValue={(value) => update("bip47PaymentCode", value)} error={errors.bip47PaymentCode} enableLabel="BIP47 Payment Code" />
         </div>
       )}
 
@@ -221,49 +209,6 @@ export function ManageForm({ page }: { page: PublicPage }) {
           {deleting || isNavigating ? "Deleting…" : "Delete page"}
         </Button>
       </section>
-    </div>
-  );
-}
-
-function OptionalEditor({
-  enabled,
-  onEnabled,
-  methodId,
-  value,
-  onValue,
-  error,
-  enableLabel,
-}: {
-  enabled: boolean;
-  onEnabled: (enabled: boolean) => void;
-  methodId: "silent" | "bip47";
-  value: string;
-  onValue: (value: string) => void;
-  error?: string;
-  enableLabel: string;
-}) {
-  const method = PAYMENT_METHODS[methodId];
-  return (
-    <div className="grid gap-4 rounded-xl p-4 ring-1 ring-foreground/10">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={`manage-${methodId}`} className="text-sm font-medium">
-          {enableLabel}
-        </label>
-        <Switch id={`manage-${methodId}`} checked={enabled} onCheckedChange={onEnabled} />
-      </div>
-      {enabled ? (
-        <div className="grid gap-4">
-          <MethodMeta method={method} />
-          <Field id={`${methodId}-value`} label={method.inputLabel} error={error}>
-            <textarea
-              id={`${methodId}-value`}
-              value={value}
-              onChange={(event) => onValue(event.target.value)}
-              className="min-h-24 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            />
-          </Field>
-        </div>
-      ) : null}
     </div>
   );
 }

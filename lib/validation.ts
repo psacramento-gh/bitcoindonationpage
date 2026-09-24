@@ -25,6 +25,7 @@ export type FieldErrors = Partial<
     | "intro"
     | "links"
     | "slug"
+    | "paymentMethods"
     | "lightningAddress"
     | "bolt12Bip353Address"
     | "bolt12Offer"
@@ -311,8 +312,10 @@ export function validatePageContent(
   if (linkResult.linkErrors) errors.linkErrors = linkResult.linkErrors;
   const slugError = slugFormatError(input.slug, { currentSlug: options?.currentSlug });
   if (slugError) errors.slug = slugError;
-  const lightning = validateLightningAddress(input.lightningAddress);
-  if (!lightning.ok) errors.lightningAddress = lightning.error;
+  if (input.lightningAddress.trim()) {
+    const lightning = validateLightningAddress(input.lightningAddress);
+    if (!lightning.ok) errors.lightningAddress = lightning.error;
+  }
   if (input.bolt12Offer || input.bolt12Bip353Address) {
     Object.assign(
       errors,
@@ -326,6 +329,15 @@ export function validatePageContent(
   if (input.bip47PaymentCode) {
     const bip47 = validateBip47PaymentCode(input.bip47PaymentCode);
     if (!bip47.ok) errors.bip47PaymentCode = bip47.error;
+  }
+  const hasPaymentMethod =
+    Boolean(input.lightningAddress.trim()) ||
+    Boolean(input.bolt12Offer || input.bolt12Bip353Address) ||
+    Boolean(input.silentPaymentAddress) ||
+    Boolean(input.bip47PaymentCode);
+  if (!hasPaymentMethod) {
+    errors.paymentMethods =
+      "Add at least one payment method before publishing.";
   }
   return errors;
 }
@@ -341,6 +353,7 @@ export function firstError(errors: FieldErrors): string | null {
     }
   }
   if (errors.slug) return errors.slug;
+  if (errors.paymentMethods) return errors.paymentMethods;
   if (errors.lightningAddress) return errors.lightningAddress;
   if (errors.bolt12Bip353Address) return errors.bolt12Bip353Address;
   if (errors.bolt12Offer) return errors.bolt12Offer;
@@ -349,7 +362,7 @@ export function firstError(errors: FieldErrors): string | null {
   return null;
 }
 
-export function canAdvanceCreateStep(step: 0 | 1 | 2, draft: PageDraft): boolean {
+export function canAdvanceCreateStep(step: 0 | 1, draft: PageDraft): boolean {
   if (step === 0) {
     if (!validateTitle(draft.title).ok) return false;
     if (!validateIntro(draft.intro).ok) return false;
@@ -360,11 +373,21 @@ export function canAdvanceCreateStep(step: 0 | 1 | 2, draft: PageDraft): boolean
     }
     return true;
   }
-  if (step === 1) {
-    return validateLightningAddress(draft.lightningAddress).ok;
+  const anyEnabled =
+    draft.lightningEnabled ||
+    draft.bolt12Enabled ||
+    draft.silentEnabled ||
+    draft.bip47Enabled;
+  if (!anyEnabled) return false;
+  if (draft.lightningEnabled && !validateLightningAddress(draft.lightningAddress).ok) {
+    return false;
   }
   if (draft.bolt12Enabled && !isBolt12SetupComplete(draft)) return false;
-  if (draft.silentEnabled && !validateSilentPaymentAddress(draft.silentPaymentAddress).ok) return false;
-  if (draft.bip47Enabled && !validateBip47PaymentCode(draft.bip47PaymentCode).ok) return false;
+  if (draft.silentEnabled && !validateSilentPaymentAddress(draft.silentPaymentAddress).ok) {
+    return false;
+  }
+  if (draft.bip47Enabled && !validateBip47PaymentCode(draft.bip47PaymentCode).ok) {
+    return false;
+  }
   return true;
 }
