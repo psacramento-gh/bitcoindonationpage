@@ -1,11 +1,22 @@
+import { Link2Icon, ZapIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { RatingDots } from "@/components/rating-dots";
-import type { PaymentMethodCopy } from "@/lib/payment-methods";
+import type { NetworkKind, PaymentMethodCopy } from "@/lib/payment-methods";
+
+const NETWORK_ICONS = {
+  Lightning: ZapIcon,
+  "On-chain": Link2Icon,
+} as const satisfies Record<NetworkKind, typeof ZapIcon>;
 
 export function PaymentMethodBadges({ method }: { method: PaymentMethodCopy }) {
+  const NetworkIcon = NETWORK_ICONS[method.network];
+
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge variant="secondary">{method.network}</Badge>
+      <Badge variant="secondary">
+        <NetworkIcon aria-hidden="true" data-icon="inline-start" />
+        {method.network}
+      </Badge>
       {method.recommended ? <Badge>Recommended</Badge> : null}
     </div>
   );
