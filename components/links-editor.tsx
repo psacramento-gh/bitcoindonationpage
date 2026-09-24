@@ -61,7 +61,7 @@ export function LinksEditor({
                     onChange={(value) => updateLink(link.id, "label", value)}
                     error={errors.label}
                     maxLength={LINK_LABEL_MAX}
-                    placeholder="GitHub"
+                    placeholder="e.g. Website, GitHub, X, etc."
                   />
                   <TextField
                     id={`link-url-${link.id}`}
@@ -69,7 +69,7 @@ export function LinksEditor({
                     value={link.url}
                     onChange={(value) => updateLink(link.id, "url", value)}
                     error={errors.url}
-                    placeholder="https://"
+                    placeholder="https://example.com"
                   />
                 </div>
                 <div>
