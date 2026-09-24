@@ -53,11 +53,45 @@ describe("schema bootstrap", () => {
       );
     `);
     await client.exec(SCHEMA_SQL);
-    const result = await client.query<{ links: unknown }>(
-      "SELECT links FROM pages WHERE id = 'page-2'"
+    const result = await client.query<{
+      links: unknown;
+      external_url: string | null;
+      external_link_label: string | null;
+    }>(
+      "SELECT links, external_url, external_link_label FROM pages WHERE id = 'page-2'"
     );
     expect(result.rows[0]?.links).toEqual([
       { label: "GitHub", url: "https://github.com/alice" },
     ]);
+    expect(result.rows[0]?.external_url).toBeNull();
+    expect(result.rows[0]?.external_link_label).toBeNull();
+  });
+
+  it("does not restore a deleted link when schema bootstrap runs again", async () => {
+    const client = new PGlite();
+    await client.exec(LEGACY_PAGES_SQL);
+    await client.exec(`
+      INSERT INTO pages (
+        id, slug, title, intro, external_url, external_link_label,
+        lightning_address, edit_key_verifier, hallmark_identity, created_at, updated_at
+      ) VALUES (
+        'page-3', 'cleared-link', 'Cleared', 'Intro',
+        'https://github.com/alice', 'GitHub',
+        'a@b.example', 'verifier-3', 'hallmark-3', now(), now()
+      );
+    `);
+    await client.exec(SCHEMA_SQL);
+    await client.exec(`UPDATE pages SET links = '[]'::jsonb WHERE id = 'page-3'`);
+    await client.exec(SCHEMA_SQL);
+    const result = await client.query<{
+      links: unknown;
+      external_url: string | null;
+      external_link_label: string | null;
+    }>(
+      "SELECT links, external_url, external_link_label FROM pages WHERE id = 'page-3'"
+    );
+    expect(result.rows[0]?.links).toEqual([]);
+    expect(result.rows[0]?.external_url).toBeNull();
+    expect(result.rows[0]?.external_link_label).toBeNull();
   });
 });

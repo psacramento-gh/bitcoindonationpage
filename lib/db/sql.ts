@@ -28,14 +28,24 @@ ALTER TABLE pages ADD COLUMN IF NOT EXISTS moderation_reason text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS links jsonb NOT NULL DEFAULT '[]'::jsonb;
 
 UPDATE pages
-SET links = jsonb_build_array(
-  jsonb_build_object('label', external_link_label, 'url', external_url)
-)
+SET
+  links = jsonb_build_array(
+    jsonb_build_object('label', external_link_label, 'url', external_url)
+  ),
+  external_url = NULL,
+  external_link_label = NULL
 WHERE external_url IS NOT NULL
   AND btrim(external_url) <> ''
   AND external_link_label IS NOT NULL
   AND btrim(external_link_label) <> ''
   AND links = '[]'::jsonb;
+
+UPDATE pages
+SET
+  external_url = NULL,
+  external_link_label = NULL
+WHERE external_url IS NOT NULL
+  OR external_link_label IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS pages_status_idx ON pages (status);
 CREATE INDEX IF NOT EXISTS pages_created_at_idx ON pages (created_at);
