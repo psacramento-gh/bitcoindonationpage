@@ -9,6 +9,7 @@ import {
 import { Suspense } from "react";
 import { CtaLink } from "@/components/cta-link";
 import { ExampleDonationPage } from "@/components/example-donation-page";
+import { HomeFaq } from "@/components/home-faq";
 import { DonationPageSkeleton } from "@/components/route-loading";
 import { APP_NAME } from "@/lib/constants";
 
@@ -55,6 +56,7 @@ export default function HomePage() {
       <Suspense fallback={<DonationPageSkeleton />}>
         <ExampleDonationPage />
       </Suspense>
+      <HomeFaq />
       <section className="grid gap-3 text-sm text-muted-foreground">
         <h2 className="text-foreground font-medium">Payment methods</h2>
         <p>
