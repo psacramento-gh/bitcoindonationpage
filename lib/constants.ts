@@ -1,5 +1,6 @@
 export const APP_NAME = "Bitcoin Donation Page";
 export const EXAMPLE_PAGE_SLUG = "psacramento";
+export const GITHUB_REPO_URL = "https://github.com/psacramento-gh/bitcoindonationpage";
 
 export const TITLE_MAX = 80;
 export const INTRO_MAX = 500;

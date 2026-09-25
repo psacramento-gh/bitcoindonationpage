@@ -20,12 +20,16 @@ type NavLinkProps = {
   href: string;
   children: ReactNode;
   className?: string;
+  target?: string;
+  rel?: string;
 };
 
-export function NavLink({ href, children, className }: NavLinkProps) {
+export function NavLink({ href, children, className, target, rel }: NavLinkProps) {
   return (
     <Link
       href={href}
+      target={target}
+      rel={rel}
       className={cn(
         "inline-flex h-11 items-center text-sm text-muted-foreground hover:text-foreground",
         className
@@ -37,9 +41,14 @@ export function NavLink({ href, children, className }: NavLinkProps) {
   );
 }
 
-export function InlineNavLink({ href, children, className }: NavLinkProps) {
+export function InlineNavLink({ href, children, className, target, rel }: NavLinkProps) {
   return (
-    <Link href={href} className={cn("inline-flex items-center hover:text-foreground", className)}>
+    <Link
+      href={href}
+      target={target}
+      rel={rel}
+      className={cn("inline-flex items-center hover:text-foreground", className)}
+    >
       {children}
       <LinkPendingDot />
     </Link>
