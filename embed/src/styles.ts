@@ -1,13 +1,19 @@
-/** Protected embed styles. Host inheritance is limited to typography and color-scheme. */
+/**
+ * Protected embed styles.
+ * Host adaptation is limited to: font-family, color, color-scheme, container width
+ * (up to a reading/payment max-width). Functional UI sizes and chrome stay local.
+ */
 export const EMBED_STYLES = `
 :host {
   display: block;
   width: 100%;
-  max-width: 100%;
+  max-width: 42rem;
   box-sizing: border-box;
   color: inherit;
   font-family: inherit;
-  font-size: inherit;
+  /* Do not inherit host font-size — Ghost/CMS themes often use ~1.6rem body text,
+     which makes rem-adjacent controls and spacing feel broken. */
+  font-size: 16px;
   line-height: 1.5;
   color-scheme: inherit;
   -webkit-text-size-adjust: 100%;
@@ -22,6 +28,7 @@ export const EMBED_STYLES = `
   gap: 1.25rem;
   padding: 0.25rem 0;
   color: inherit;
+  font-family: inherit;
 }
 
 .bdp-header {
@@ -99,12 +106,12 @@ export const EMBED_STYLES = `
 }
 
 .bdp-card {
-  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
   border-radius: 0.75rem;
   padding: 1rem;
   display: grid;
   gap: 0.85rem;
-  background: color-mix(in srgb, currentColor 3%, transparent);
+  background: color-mix(in srgb, currentColor 5%, transparent);
 }
 
 .bdp-card-title {
@@ -123,20 +130,22 @@ export const EMBED_STYLES = `
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
   font-size: 0.75rem;
   line-height: 1;
   padding: 0.35rem 0.55rem;
   border-radius: 0.4rem;
-  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-  background: color-mix(in srgb, currentColor 6%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .bdp-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   padding: 0.2rem;
   border-radius: 0.55rem;
-  background: color-mix(in srgb, currentColor 8%, transparent);
+  background: color-mix(in srgb, currentColor 10%, transparent);
   width: fit-content;
   max-width: 100%;
 }
@@ -146,9 +155,10 @@ export const EMBED_STYLES = `
   border: 0;
   background: transparent;
   color: inherit;
-  font: inherit;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
   font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.2;
   padding: 0.4rem 0.65rem;
   border-radius: 0.4rem;
   cursor: pointer;
@@ -157,13 +167,24 @@ export const EMBED_STYLES = `
 
 .bdp-tab[aria-selected="true"] {
   opacity: 1;
-  background: color-mix(in srgb, currentColor 12%, transparent);
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
 .bdp-output {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.85rem 1.25rem;
   justify-items: start;
+  align-items: start;
+}
+
+@media (min-width: 28rem) {
+  .bdp-output {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .bdp-qr {
+    grid-row: 1 / span 3;
+  }
 }
 
 .bdp-qr {
@@ -173,8 +194,9 @@ export const EMBED_STYLES = `
   border-radius: 0.5rem;
   overflow: hidden;
   background: #fff;
+  color-scheme: only light;
   padding: 0.5rem;
-  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
 }
 
 .bdp-qr svg {
@@ -206,12 +228,13 @@ export const EMBED_STYLES = `
 
 .bdp-btn {
   appearance: none;
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-  background: color-mix(in srgb, currentColor 5%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
   color: inherit;
-  font: inherit;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
   font-size: 0.875rem;
   font-weight: 500;
+  line-height: 1.2;
   min-height: 2.5rem;
   min-width: 5.5rem;
   padding: 0.45rem 0.85rem;
@@ -220,7 +243,7 @@ export const EMBED_STYLES = `
 }
 
 .bdp-btn:hover {
-  background: color-mix(in srgb, currentColor 10%, transparent);
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
 .bdp-btn:focus-visible {
@@ -238,6 +261,10 @@ export const EMBED_STYLES = `
   width: 100%;
   font-size: 0.85rem;
   opacity: 0.75;
+}
+
+.bdp-details {
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
 }
 
 .bdp-details summary {
