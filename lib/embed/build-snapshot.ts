@@ -1,0 +1,98 @@
+import { formatBip353Display } from "@/lib/bip353";
+import { completedLinks } from "@/lib/external-links";
+import type { PageContent } from "@/lib/types";
+import {
+  DEFAULT_EMBED_OPTIONS,
+  type EmbedOptions,
+  type EmbedPaymentMethod,
+  type EmbedSnapshot,
+} from "@/lib/embed/types";
+
+export function paymentMethodsFromContent(
+  page: PageContent
+): EmbedPaymentMethod[] {
+  const methods: EmbedPaymentMethod[] = [];
+
+  if (page.lightningAddress.trim()) {
+    methods.push({
+      id: "lightning",
+      value: page.lightningAddress.trim(),
+    });
+  }
+
+  if (page.bolt12Offer) {
+    if (page.bolt12Bip353Address) {
+      methods.push({
+        id: "bolt12",
+        value: formatBip353Display(page.bolt12Bip353Address),
+        rawOffer: page.bolt12Offer,
+      });
+    } else {
+      methods.push({
+        id: "bolt12",
+        value: page.bolt12Offer,
+      });
+    }
+  }
+
+  if (page.silentPaymentAddress) {
+    methods.push({
+      id: "silent",
+      value: page.silentPaymentAddress,
+    });
+  }
+
+  if (page.bip47PaymentCode) {
+    methods.push({
+      id: "bip47",
+      value: page.bip47PaymentCode,
+    });
+  }
+
+  return methods;
+}
+
+export function buildEmbedSnapshot(input: {
+  page: PageContent;
+  hallmarkIdentity: string;
+  viewFullPageUrl: string;
+  options?: Partial<EmbedOptions>;
+}): EmbedSnapshot {
+  const options: EmbedOptions = {
+    ...DEFAULT_EMBED_OPTIONS,
+    ...input.options,
+  };
+
+  const snapshot: EmbedSnapshot = {
+    v: 1,
+    methods: paymentMethodsFromContent(input.page),
+  };
+
+  if (options.includeAvatar && input.hallmarkIdentity) {
+    snapshot.hallmarkIdentity = input.hallmarkIdentity;
+  }
+
+  if (options.includeTitle && input.page.title.trim()) {
+    snapshot.title = input.page.title.trim();
+  }
+
+  if (options.includeDescription && input.page.intro.trim()) {
+    snapshot.description = input.page.intro.trim();
+  }
+
+  if (options.includeLinks) {
+    const links = completedLinks(input.page.links).map((link) => ({
+      label: link.label.trim(),
+      url: link.url.trim(),
+    }));
+    if (links.length > 0) {
+      snapshot.links = links;
+    }
+  }
+
+  if (options.includeViewFullPage && input.viewFullPageUrl) {
+    snapshot.viewFullPageUrl = input.viewFullPageUrl;
+  }
+
+  return snapshot;
+}

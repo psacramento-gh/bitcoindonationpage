@@ -67,6 +67,19 @@ ADMIN_PASSWORD=a-long-random-secret
 
 Treat this as a high-entropy secret. The admin area lists donation pages, can search by slug, title, or payment information, and can deactivate or reactivate hosting. Deactivation does not delete page data, does not expose Edit Keys, and has no effect on the recipient's wallet or Bitcoin funds.
 
+## Export / Embed
+
+Creators signed in with an Edit Key can open **Export** on `/manage` and copy a static embed snippet.
+
+- **Web Component** (recommended): payment configuration is embedded in the snippet; an immutable, version-pinned renderer is loaded from `/embed/vX.Y.Z.js`.
+- **iframe**: fully self-contained HTML/CSS/JS. After pasting, it does not contact Bitcoin Donation Page.
+
+Embeds are snapshots. Editing the hosted page does not update existing embeds — regenerate and replace the code to publish changes. Renderer versions are never overwritten; bump `EMBED_RENDERER_VERSION` in `lib/embed/version.ts` and run `npm run embed:build` to publish a new file.
+
+```bash
+npm run embed:build
+```
+
 ## Tests
 
 ```bash

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { DonationPageView } from "@/components/donation-page-view";
+import { ExportDrawer } from "@/components/export-drawer";
 import { AreaField, TextField } from "@/components/form-fields";
 import { LinksEditor } from "@/components/links-editor";
 import { PaymentMethodsEditor } from "@/components/payment-methods-editor";
@@ -32,7 +33,13 @@ function draftsEqual(a: PageDraft, b: PageDraft): boolean {
   });
 }
 
-export function ManageForm({ page }: { page: PublicPage }) {
+export function ManageForm({
+  page,
+  baseUrl = "",
+}: {
+  page: PublicPage;
+  baseUrl?: string;
+}) {
   const router = useRouter();
   const [isNavigating, startTransition] = useTransition();
   const [savedDraft, setSavedDraft] = useState<PageDraft>(() => pageToDraft(page));
@@ -44,6 +51,10 @@ export function ManageForm({ page }: { page: PublicPage }) {
   const [deleteSlug, setDeleteSlug] = useState("");
   const [deleting, setDeleting] = useState(false);
   const isDirty = !draftsEqual(draft, savedDraft);
+  const exportContent = draftToContent(draft);
+  const viewFullPageUrl = baseUrl
+    ? `${baseUrl.replace(/\/$/, "")}/${exportContent.slug || page.slug}`
+    : `/${exportContent.slug || page.slug}`;
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -136,9 +147,17 @@ export function ManageForm({ page }: { page: PublicPage }) {
             This browser will remain authorized to edit this page for {SESSION_TTL_DAYS} days.
           </p>
         </div>
-        <Button type="button" variant="outline" className="h-11" onClick={logout} disabled={isNavigating}>
-          {isNavigating ? "Logging out…" : "Log out"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <ExportDrawer
+            page={{ ...page, ...exportContent }}
+            hallmarkIdentity={page.hallmarkIdentity}
+            viewFullPageUrl={viewFullPageUrl}
+            baseUrl={baseUrl}
+          />
+          <Button type="button" variant="outline" className="h-11" onClick={logout} disabled={isNavigating}>
+            {isNavigating ? "Logging out…" : "Log out"}
+          </Button>
+        </div>
       </div>
 
       {page.status === "deactivated" ? (

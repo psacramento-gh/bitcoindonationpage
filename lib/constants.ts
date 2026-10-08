@@ -23,6 +23,7 @@ export const RESERVED_SLUGS = [
   "create",
   "manage",
   "api",
+  "embed",
   "privacy",
   "terms",
   "about",
