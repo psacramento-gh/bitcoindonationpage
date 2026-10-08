@@ -49,12 +49,14 @@ export function buildWebComponentElementSnippet(input: {
  * tags (important for CMSs like Ghost that strip <script> from HTML cards).
  * An optional resize helper follows; if the CMS strips it, the iframe keeps
  * the fallback height.
+ *
+ * The resize script binds to the preceding iframe via document.currentScript
+ * so pasting the snippet multiple times never collides on a global id.
  */
 export function buildIframeSnippet(input: {
   snapshot: EmbedSnapshot;
   rendererSource: string;
   defaultHeightPx?: number;
-  frameId?: string;
 }): string {
   const height = input.defaultHeightPx ?? IFRAME_DEFAULT_HEIGHT_PX;
   const data = escapeHtmlAttribute(encodeEmbedSnapshot(input.snapshot));
@@ -63,21 +65,21 @@ export function buildIframeSnippet(input: {
     rendererSource: input.rendererSource,
   });
   const dataUri = `data:text/html;charset=utf-8;base64,${utf8ToBase64(srcdoc)}`;
-  const iframeId = input.frameId ?? `bdp-embed-${Math.random().toString(36).slice(2, 10)}`;
 
   return [
     `<iframe`,
-    `  id="${escapeHtmlAttribute(iframeId)}"`,
     `  title="Bitcoin donation"`,
     `  loading="lazy"`,
     `  referrerpolicy="no-referrer"`,
+    `  allow="clipboard-write"`,
     `  style="width:100%;max-width:100%;border:0;overflow:hidden;height:${height}px;min-height:${height}px;background:transparent;"`,
     `  src="${escapeHtmlAttribute(dataUri)}"`,
     `></iframe>`,
     `<script>`,
     `(function(){`,
-    `  var frame=document.getElementById(${JSON.stringify(iframeId)});`,
-    `  if(!frame)return;`,
+    `  var script=document.currentScript;`,
+    `  var frame=script&&script.previousElementSibling;`,
+    `  if(!frame||frame.tagName!=="IFRAME")return;`,
     `  function onMessage(event){`,
     `    if(event.source!==frame.contentWindow)return;`,
     `    var data=event.data;`,

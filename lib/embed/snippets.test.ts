@@ -40,15 +40,16 @@ describe("embed snippets", () => {
     const snippet = buildIframeSnippet({
       snapshot,
       rendererSource,
-      frameId: "bdp-embed-test",
     });
 
     expect(snippet).toContain("<iframe");
     expect(snippet).toContain('src="data:text/html;charset=utf-8;base64,');
+    expect(snippet).toContain('allow="clipboard-write"');
+    expect(snippet).toContain("document.currentScript");
+    expect(snippet).toContain("previousElementSibling");
     expect(snippet).toContain("bdp-embed-resize");
     expect(snippet).not.toMatch(/src=["']https:\/\/bitcoindonationpage\.example\/embed\//);
-    // data: URI carries the full document; outer companion script is optional.
-    expect(snippet).toContain('id="bdp-embed-test"');
+    expect(snippet).not.toMatch(/\sid="/);
   });
 
   it("matches the published renderer filename to the version constant", () => {

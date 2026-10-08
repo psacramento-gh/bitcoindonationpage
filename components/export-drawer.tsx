@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -103,7 +103,6 @@ export function ExportDrawer({
   const [rendererSource, setRendererSource] = useState<string | null>(null);
   const [rendererError, setRendererError] = useState<string | null>(null);
   const [elementReady, setElementReady] = useState(false);
-  const iframeDomId = `bdp-embed-${useId().replace(/:/g, "")}`;
 
   const rendererBaseUrl = deploymentOrigin(baseUrl);
   const siteOrigin = canonicalOrigin(baseUrl);
@@ -142,9 +141,8 @@ export function ExportDrawer({
     return buildIframeSnippet({
       snapshot,
       rendererSource,
-      frameId: iframeDomId,
     });
-  }, [format, snapshot, rendererBaseUrl, rendererSource, iframeDomId]);
+  }, [format, snapshot, rendererBaseUrl, rendererSource]);
 
   useEffect(() => {
     if (!open) return;
@@ -334,6 +332,7 @@ function IframePreview({
     <iframe
       id="bdp-export-preview-frame"
       title="Embed preview"
+      allow="clipboard-write"
       className="w-full border-0 bg-transparent"
       style={{
         minHeight: IFRAME_DEFAULT_HEIGHT_PX,

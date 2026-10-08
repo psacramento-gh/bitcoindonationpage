@@ -1,5 +1,5 @@
 /** Pinned embed renderer version. Never overwrite a published file; bump this instead. */
-export const EMBED_RENDERER_VERSION = "1.0.1";
+export const EMBED_RENDERER_VERSION = "1.0.2";
 
 export const EMBED_CUSTOM_ELEMENT = "bitcoin-donation-page";
 

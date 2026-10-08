@@ -44,12 +44,39 @@ function ratingDots(value: number): string {
   return `${filled}${empty}`;
 }
 
+/** Clipboard API first; execCommand fallback for opaque iframe origins. */
+async function copyText(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    /* fall through to legacy path */
+  }
+  try {
+    const field = document.createElement("textarea");
+    field.value = value;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.left = "-9999px";
+    document.body.append(field);
+    field.select();
+    const ok = document.execCommand("copy");
+    field.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export class BitcoinDonationPageElement extends HTMLElement {
   #shadow: ShadowRoot;
   #snapshot: EmbedSnapshot | null = null;
   #selected = new Map<string, "primary" | "raw">();
   #expanded = new Set<string>();
   #walletStatus = new Map<string, string>();
+  #walletBusy = new Set<string>();
 
   constructor() {
     super();
@@ -256,15 +283,12 @@ export class BitcoinDonationPageElement extends HTMLElement {
     copyBtn.className = "bdp-btn";
     copyBtn.textContent = "Copy";
     copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(value);
-        copyBtn.textContent = "Copied";
-        window.setTimeout(() => {
-          copyBtn.textContent = "Copy";
-        }, 1500);
-      } catch {
-        /* clipboard may be denied */
-      }
+      const ok = await copyText(value);
+      if (!ok) return;
+      copyBtn.textContent = "Copied";
+      window.setTimeout(() => {
+        copyBtn.textContent = "Copy";
+      }, 1500);
     });
     actions.append(copyBtn);
 
@@ -287,8 +311,11 @@ export class BitcoinDonationPageElement extends HTMLElement {
       pay.className = "bdp-btn";
       pay.textContent = "Pay with wallet";
       pay.setAttribute("aria-label", "Pay with Lightning wallet");
+      const busy = this.#walletBusy.has(key);
+      pay.disabled = busy;
       pay.addEventListener("click", async () => {
-        pay.disabled = true;
+        if (this.#walletBusy.has(key)) return;
+        this.#walletBusy.add(key);
         this.#walletStatus.set(key, "Opening wallet…");
         this.#render();
         try {
@@ -311,6 +338,7 @@ export class BitcoinDonationPageElement extends HTMLElement {
             "⚠ Could not open a compatible Lightning wallet on this device."
           );
         } finally {
+          this.#walletBusy.delete(key);
           this.#render();
         }
       });
