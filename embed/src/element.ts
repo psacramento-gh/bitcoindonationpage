@@ -1,0 +1,388 @@
+import { hallmarkSVG, hallmarkWords } from "hallmarks";
+import { decodeEmbedSnapshot } from "../../lib/embed/encode";
+import type {
+  EmbedPaymentMethod,
+  EmbedSnapshot,
+} from "../../lib/embed/types";
+import { EMBED_CUSTOM_ELEMENT } from "../../lib/embed/version";
+import { PRIVACY_DISCLAIMER } from "../../lib/constants";
+import {
+  PAYMENT_METHODS,
+  type PaymentMethodCopy,
+} from "../../lib/payment-methods";
+import { handoffLightningPayment } from "../../lib/wallet-handoff";
+import { getWebLnProvider } from "../../lib/webln";
+import { qrSvg } from "./qr";
+import { EMBED_STYLES } from "./styles";
+import { truncateMiddle } from "./truncate";
+
+const COLLAPSED_CHARS = 28;
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function linkDomain(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+function methodCopy(id: EmbedPaymentMethod["id"]): PaymentMethodCopy {
+  return PAYMENT_METHODS[id];
+}
+
+function ratingDots(value: number): string {
+  const filled = "●".repeat(value);
+  const empty = "○".repeat(Math.max(0, 4 - value));
+  return `${filled}${empty}`;
+}
+
+/** Clipboard API first; execCommand fallback for opaque iframe origins. */
+async function copyText(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    /* fall through to legacy path */
+  }
+  try {
+    const field = document.createElement("textarea");
+    field.value = value;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.left = "-9999px";
+    document.body.append(field);
+    field.select();
+    const ok = document.execCommand("copy");
+    field.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export class BitcoinDonationPageElement extends HTMLElement {
+  #shadow: ShadowRoot;
+  #snapshot: EmbedSnapshot | null = null;
+  #selected = new Map<string, "primary" | "raw">();
+  #expanded = new Set<string>();
+  #walletStatus = new Map<string, string>();
+  #walletBusy = new Set<string>();
+
+  constructor() {
+    super();
+    this.#shadow = this.attachShadow({ mode: "open" });
+  }
+
+  static get observedAttributes() {
+    return ["data"];
+  }
+
+  connectedCallback() {
+    this.#readData();
+    this.#render();
+  }
+
+  attributeChangedCallback(name: string) {
+    if (name === "data") {
+      this.#readData();
+      this.#render();
+    }
+  }
+
+  #readData() {
+    const raw = this.getAttribute("data");
+    if (!raw) {
+      this.#snapshot = null;
+      return;
+    }
+    try {
+      this.#snapshot = decodeEmbedSnapshot(raw);
+    } catch {
+      this.#snapshot = null;
+    }
+  }
+
+  #render() {
+    const snapshot = this.#snapshot;
+    this.#shadow.innerHTML = "";
+    const style = document.createElement("style");
+    style.textContent = EMBED_STYLES;
+    this.#shadow.append(style);
+
+    const root = document.createElement("div");
+    root.className = "bdp-root";
+    root.setAttribute("part", "root");
+
+    if (!snapshot) {
+      root.innerHTML = `<p class="bdp-empty">Unable to load donation embed.</p>`;
+      this.#shadow.append(root);
+      return;
+    }
+
+    if (snapshot.hallmarkIdentity || snapshot.title || snapshot.description) {
+      const header = document.createElement("header");
+      header.className = "bdp-header";
+      if (snapshot.hallmarkIdentity) {
+        const mark = document.createElement("span");
+        mark.className = "bdp-hallmark";
+        mark.setAttribute("role", "img");
+        const words = hallmarkWords(snapshot.hallmarkIdentity).join(" ");
+        mark.setAttribute("aria-label", `Page hallmark: ${words}`);
+        mark.title = words;
+        mark.innerHTML = hallmarkSVG(snapshot.hallmarkIdentity, {
+          style: "standard",
+        });
+        header.append(mark);
+      }
+      if (snapshot.title) {
+        const title = document.createElement("h2");
+        title.className = "bdp-title";
+        title.textContent = snapshot.title;
+        header.append(title);
+      }
+      if (snapshot.description) {
+        const description = document.createElement("p");
+        description.className = "bdp-description";
+        description.textContent = snapshot.description;
+        header.append(description);
+      }
+      root.append(header);
+    }
+
+    if (snapshot.links && snapshot.links.length > 0) {
+      const section = document.createElement("section");
+      section.innerHTML = `<h3 class="bdp-section-title">Find me elsewhere</h3>`;
+      const list = document.createElement("ul");
+      list.className = "bdp-links";
+      for (const link of snapshot.links) {
+        const item = document.createElement("li");
+        item.innerHTML = `<a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer"><span class="bdp-link-label">${escapeHtml(link.label)}</span><span class="bdp-link-domain">${escapeHtml(linkDomain(link.url))}</span></a>`;
+        list.append(item);
+      }
+      section.append(list);
+      root.append(section);
+    }
+
+    if (snapshot.methods.length === 0) {
+      root.innerHTML += `<p class="bdp-empty">No payment methods in this embed.</p>`;
+    } else {
+      const section = document.createElement("section");
+      section.innerHTML = `<h3 class="bdp-section-title">Payment methods</h3>`;
+      const methods = document.createElement("div");
+      methods.className = "bdp-methods";
+      snapshot.methods.forEach((method, index) => {
+        methods.append(this.#renderMethod(method, index));
+      });
+      section.append(methods);
+      root.append(section);
+    }
+
+    const disclaimer = document.createElement("p");
+    disclaimer.className = "bdp-disclaimer";
+    disclaimer.textContent = PRIVACY_DISCLAIMER;
+    root.append(disclaimer);
+
+    if (snapshot.viewFullPageUrl) {
+      const full = document.createElement("p");
+      full.className = "bdp-full-page";
+      full.innerHTML = `<a href="${escapeHtml(snapshot.viewFullPageUrl)}" target="_blank" rel="noopener noreferrer">View full donation page</a>`;
+      root.append(full);
+    }
+
+    this.#shadow.append(root);
+  }
+
+  #renderMethod(method: EmbedPaymentMethod, index: number): HTMLElement {
+    const copy = methodCopy(method.id);
+    const key = `${method.id}-${index}`;
+    const showRaw = Boolean(method.rawOffer);
+    const selected = this.#selected.get(key) ?? "primary";
+    const value =
+      showRaw && selected === "raw" && method.rawOffer
+        ? method.rawOffer
+        : method.value;
+    const expanded = this.#expanded.has(key);
+    const displayValue = expanded
+      ? value
+      : truncateMiddle(value, COLLAPSED_CHARS);
+    const truncated = displayValue !== value;
+
+    const card = document.createElement("article");
+    card.className = "bdp-card";
+
+    const title = document.createElement("h4");
+    title.className = "bdp-card-title";
+    title.textContent = copy.name;
+    card.append(title);
+
+    const badges = document.createElement("div");
+    badges.className = "bdp-badges";
+    badges.innerHTML = `<span class="bdp-badge">${escapeHtml(copy.network)}</span>${copy.recommended ? `<span class="bdp-badge">Recommended</span>` : ""}`;
+    card.append(badges);
+
+    if (showRaw) {
+      const tabs = document.createElement("div");
+      tabs.className = "bdp-tabs";
+      tabs.setAttribute("role", "tablist");
+      const primary = document.createElement("button");
+      primary.type = "button";
+      primary.className = "bdp-tab";
+      primary.setAttribute("role", "tab");
+      primary.setAttribute("aria-selected", String(selected === "primary"));
+      primary.textContent = "BOLT 12 address";
+      primary.addEventListener("click", () => {
+        this.#selected.set(key, "primary");
+        this.#expanded.delete(key);
+        this.#render();
+      });
+      const raw = document.createElement("button");
+      raw.type = "button";
+      raw.className = "bdp-tab";
+      raw.setAttribute("role", "tab");
+      raw.setAttribute("aria-selected", String(selected === "raw"));
+      raw.textContent = "Raw offer";
+      raw.addEventListener("click", () => {
+        this.#selected.set(key, "raw");
+        this.#expanded.delete(key);
+        this.#render();
+      });
+      tabs.append(primary, raw);
+      card.append(tabs);
+    }
+
+    const output = document.createElement("div");
+    output.className = "bdp-output";
+
+    const qr = document.createElement("div");
+    qr.className = "bdp-qr";
+    qr.setAttribute("aria-hidden", "true");
+    qr.innerHTML = qrSvg(value);
+    output.append(qr);
+
+    const valueEl = document.createElement("p");
+    valueEl.className = `bdp-value${expanded ? "" : " is-collapsed"}`;
+    valueEl.textContent = displayValue;
+    valueEl.title = value;
+    output.append(valueEl);
+
+    const actions = document.createElement("div");
+    actions.className = "bdp-actions";
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "bdp-btn";
+    copyBtn.textContent = "Copy";
+    copyBtn.addEventListener("click", async () => {
+      const ok = await copyText(value);
+      if (!ok) return;
+      copyBtn.textContent = "Copied";
+      window.setTimeout(() => {
+        copyBtn.textContent = "Copy";
+      }, 1500);
+    });
+    actions.append(copyBtn);
+
+    if (truncated || expanded) {
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "bdp-btn";
+      toggle.textContent = expanded ? "Show less" : "Show full";
+      toggle.addEventListener("click", () => {
+        if (expanded) this.#expanded.delete(key);
+        else this.#expanded.add(key);
+        this.#render();
+      });
+      actions.append(toggle);
+    }
+
+    if (method.id === "lightning") {
+      const pay = document.createElement("button");
+      pay.type = "button";
+      pay.className = "bdp-btn";
+      pay.textContent = "Pay with wallet";
+      pay.setAttribute("aria-label", "Pay with Lightning wallet");
+      const busy = this.#walletBusy.has(key);
+      pay.disabled = busy;
+      pay.addEventListener("click", async () => {
+        if (this.#walletBusy.has(key)) return;
+        this.#walletBusy.add(key);
+        this.#walletStatus.set(key, "Opening wallet…");
+        this.#render();
+        try {
+          const result = await handoffLightningPayment(
+            method.value,
+            getWebLnProvider()
+          );
+          const messages: Record<typeof result.status, string> = {
+            opened: "Payment opened in your wallet.",
+            cancelled: "Payment cancelled.",
+            "wallet-error":
+              "⚠ Could not open a compatible Lightning wallet on this device.",
+            unavailable:
+              "⚠ Could not open a compatible Lightning wallet on this device.",
+          };
+          this.#walletStatus.set(key, messages[result.status]);
+        } catch {
+          this.#walletStatus.set(
+            key,
+            "⚠ Could not open a compatible Lightning wallet on this device."
+          );
+        } finally {
+          this.#walletBusy.delete(key);
+          this.#render();
+        }
+      });
+      actions.append(pay);
+    }
+
+    const status = this.#walletStatus.get(key);
+    if (status) {
+      const statusEl = document.createElement("p");
+      statusEl.className = "bdp-status";
+      statusEl.setAttribute("role", "status");
+      statusEl.textContent = status;
+      actions.append(statusEl);
+    }
+
+    output.append(actions);
+    card.append(output);
+
+    const details = document.createElement("details");
+    details.className = "bdp-details";
+    details.innerHTML = `
+      <summary>About this payment method</summary>
+      <div class="bdp-facts">
+        <div class="bdp-facts-grid">
+          <div><span class="bdp-muted">Privacy</span> ${ratingDots(copy.privacy)}</div>
+          <div><span class="bdp-muted">Compatibility</span> ${ratingDots(copy.compatibility)}</div>
+          <div><span class="bdp-muted">Fees</span> ${escapeHtml(copy.fees)}</div>
+          <div><span class="bdp-muted">Speed</span> ${escapeHtml(copy.speed)}</div>
+        </div>
+        <p><strong>Strengths:</strong> <span class="bdp-muted">${escapeHtml(copy.strengths)}</span></p>
+        <p><strong>Limitations:</strong> <span class="bdp-muted">${escapeHtml(copy.limitations)}</span></p>
+        <p><span class="bdp-muted">Recommended wallets:</span> ${escapeHtml(copy.wallets.mobile)} · ${escapeHtml(copy.wallets.desktop)}</p>
+      </div>
+    `;
+    card.append(details);
+
+    return card;
+  }
+}
+
+export function defineBitcoinDonationPage(
+  tagName = EMBED_CUSTOM_ELEMENT
+): void {
+  if (typeof customElements === "undefined") return;
+  if (customElements.get(tagName)) return;
+  customElements.define(tagName, BitcoinDonationPageElement);
+}
