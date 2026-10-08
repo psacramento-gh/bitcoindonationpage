@@ -32,22 +32,23 @@ describe("embed snippets", () => {
       `src="https://bitcoindonationpage.example${embedRendererPath()}"`
     );
     expect(snippet).toContain(`/embed/v${EMBED_RENDERER_VERSION}.js`);
-    expect(snippet).toContain('type="module"');
+    expect(snippet).toContain("<script src=");
+    expect(snippet).not.toContain('type="module"');
   });
 
   it("inlines the renderer for iframe and avoids BDP script requests", () => {
     const snippet = buildIframeSnippet({
       snapshot,
       rendererSource,
+      frameId: "bdp-embed-test",
     });
 
     expect(snippet).toContain("<iframe");
-    expect(snippet).toContain("srcdoc=");
+    expect(snippet).toContain('src="data:text/html;charset=utf-8;base64,');
     expect(snippet).toContain("bdp-embed-resize");
     expect(snippet).not.toMatch(/src=["']https:\/\/bitcoindonationpage\.example\/embed\//);
-    // Renderer is HTML-attribute-escaped inside srcdoc.
-    expect(snippet).toContain("customElements.define");
-    expect(snippet).toContain("bitcoin-donation-page");
+    // data: URI carries the full document; outer companion script is optional.
+    expect(snippet).toContain('id="bdp-embed-test"');
   });
 
   it("matches the published renderer filename to the version constant", () => {

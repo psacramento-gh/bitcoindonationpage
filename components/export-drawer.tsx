@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -75,7 +75,17 @@ const CONTENT_OPTIONS: {
   },
 ];
 
-function clientBaseUrl(fallback: string): string {
+function deploymentOrigin(fallback: string): string {
+  // Renderer must be loaded from a host that actually serves this version.
+  // Prefer the current deployment (preview or production) over NEXT_PUBLIC_APP_URL,
+  // which often points at production even on preview deploys.
+  if (typeof window !== "undefined" && window.location.origin) {
+    return window.location.origin.replace(/\/$/, "");
+  }
+  return fallback.replace(/\/$/, "");
+}
+
+function canonicalOrigin(fallback: string): string {
   if (fallback) return fallback.replace(/\/$/, "");
   if (typeof window !== "undefined") return window.location.origin;
   return "";
@@ -93,16 +103,18 @@ export function ExportDrawer({
   const [rendererSource, setRendererSource] = useState<string | null>(null);
   const [rendererError, setRendererError] = useState<string | null>(null);
   const [elementReady, setElementReady] = useState(false);
+  const iframeDomId = `bdp-embed-${useId().replace(/:/g, "")}`;
 
-  const resolvedBaseUrl = clientBaseUrl(baseUrl);
+  const rendererBaseUrl = deploymentOrigin(baseUrl);
+  const siteOrigin = canonicalOrigin(baseUrl);
   const absoluteViewFullPageUrl = useMemo(() => {
     if (/^https?:\/\//i.test(viewFullPageUrl)) return viewFullPageUrl;
-    if (!resolvedBaseUrl) return viewFullPageUrl;
+    if (!siteOrigin) return viewFullPageUrl;
     const path = viewFullPageUrl.startsWith("/")
       ? viewFullPageUrl
       : `/${viewFullPageUrl}`;
-    return `${resolvedBaseUrl}${path}`;
-  }, [viewFullPageUrl, resolvedBaseUrl]);
+    return `${siteOrigin}${path}`;
+  }, [viewFullPageUrl, siteOrigin]);
 
   const snapshot = useMemo(
     () =>
@@ -121,7 +133,7 @@ export function ExportDrawer({
     if (format === "web-component") {
       return buildWebComponentSnippet({
         snapshot,
-        baseUrl: resolvedBaseUrl || "https://bitcoindonationpage.example",
+        baseUrl: rendererBaseUrl || "https://bitcoindonationpage.example",
       });
     }
     if (!rendererSource) {
@@ -130,8 +142,9 @@ export function ExportDrawer({
     return buildIframeSnippet({
       snapshot,
       rendererSource,
+      frameId: iframeDomId,
     });
-  }, [format, snapshot, resolvedBaseUrl, rendererSource]);
+  }, [format, snapshot, rendererBaseUrl, rendererSource, iframeDomId]);
 
   useEffect(() => {
     if (!open) return;
@@ -199,8 +212,8 @@ export function ExportDrawer({
             </Tabs>
             <p className="text-xs text-muted-foreground">
               {format === "web-component"
-                ? `Loads a version-pinned renderer from ${embedRendererPath()} and keeps payment data in the snippet.`
-                : "Fully self-contained. After pasting, it does not contact Bitcoin Donation Page."}
+                ? `Loads a version-pinned renderer from ${rendererBaseUrl || ""}${embedRendererPath()}. Requires the host page to allow this <script>. Platforms that strip scripts from HTML blocks (including Ghost) will show nothing — use iframe there, or load the script via site-wide code injection.`
+                : "Self-contained data URI iframe. Works in CMSs that strip <script> tags (such as Ghost HTML cards). After pasting, it does not contact Bitcoin Donation Page."}
             </p>
           </section>
 

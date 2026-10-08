@@ -26,7 +26,9 @@ await esbuild.build({
   entryPoints: [path.join(root, "embed/src/index.ts")],
   outfile,
   bundle: true,
-  format: "esm",
+  // IIFE so hosts can load with a classic <script src> (no type=module / CORS
+  // module graph) and so iframe data: documents can inline without modules.
+  format: "iife",
   platform: "browser",
   target: ["es2020"],
   minify: true,

@@ -71,8 +71,8 @@ Treat this as a high-entropy secret. The admin area lists donation pages, can se
 
 Creators signed in with an Edit Key can open **Export** on `/manage` and copy a static embed snippet.
 
-- **Web Component** (recommended): payment configuration is embedded in the snippet; an immutable, version-pinned renderer is loaded from `/embed/vX.Y.Z.js`.
-- **iframe**: fully self-contained HTML/CSS/JS. After pasting, it does not contact Bitcoin Donation Page.
+- **Web Component** (recommended): payment configuration is embedded in the snippet; an immutable, version-pinned renderer is loaded from `/embed/vX.Y.Z.js`. The host page must allow this `<script>` (Ghost HTML cards strip scripts — use iframe there, or load the renderer via Ghost Code Injection).
+- **iframe**: self-contained `data:` URI. After pasting, it does not contact Bitcoin Donation Page and still works when the host strips companion `<script>` tags.
 
 Embeds are snapshots. Editing the hosted page does not update existing embeds — regenerate and replace the code to publish changes. Renderer versions are never overwritten; bump `EMBED_RENDERER_VERSION` in `lib/embed/version.ts` and run `npm run embed:build` to publish a new file.
 

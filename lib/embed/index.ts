@@ -7,6 +7,7 @@ export {
   encodeEmbedSnapshot,
   escapeHtmlAttribute,
   escapeHtmlText,
+  utf8ToBase64,
 } from "@/lib/embed/encode";
 export {
   ensureEmbedCustomElement,
@@ -15,6 +16,7 @@ export {
 export {
   buildIframeSnippet,
   buildIframeSrcdoc,
+  buildWebComponentElementSnippet,
   buildWebComponentSnippet,
   IFRAME_DEFAULT_HEIGHT_PX,
   IFRAME_RESIZE_MESSAGE_TYPE,

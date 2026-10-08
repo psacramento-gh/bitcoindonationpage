@@ -50,8 +50,8 @@ export function ensureEmbedCustomElement(
         return;
       }
       const script = document.createElement("script");
-      script.type = "module";
       script.src = src;
+      script.async = true;
       script.dataset.bdpEmbed = version;
       script.onload = () => {
         customElements
