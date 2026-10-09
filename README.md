@@ -89,3 +89,5 @@ npm test
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+[![Bitcoin donations](https://bitcoindonationpage-git-cursor-platform-firs-c9e1fd-sacramentop.vercel.app/badges/donate.svg)](https://bitcoindonationpage-git-cursor-platform-firs-c9e1fd-sacramentop.vercel.app/psacramento)
