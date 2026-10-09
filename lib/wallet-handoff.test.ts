@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   handoffLightningPayment,
+  launchLightningUri,
   openLightningWalletUri,
   planLightningWalletHandoff,
+  walletStatusMessage,
   type LightningUriOpener,
 } from "@/lib/wallet-handoff";
 import type { WebLnProvider } from "@/lib/webln";
@@ -113,11 +115,14 @@ describe("handoffLightningPayment", () => {
     expect(openUri).not.toHaveBeenCalled();
   });
 
-  it("reports an unhandled lightning URI as unavailable", async () => {
+  it("reports a still-visible lightning prompt as unconfirmed", async () => {
     const openUri = vi.fn(async () => "unhandled" as const);
     await expect(handoffLightningPayment("you@example.com", undefined, openUri)).resolves.toEqual({
-      status: "unavailable",
+      status: "unconfirmed",
     });
+    expect(walletStatusMessage("unconfirmed")).toBe("Didn't open? Copy the address instead.");
+    expect(walletStatusMessage("wallet-error")).toBe("Didn't open? Copy the address instead.");
+    expect(walletStatusMessage("unavailable")).not.toMatch(/Could not open/);
   });
 
   it("does not call WebLN or open a URI for an invalid address", async () => {
@@ -129,6 +134,20 @@ describe("handoffLightningPayment", () => {
     expect(webln.enable).not.toHaveBeenCalled();
     expect(webln.lnurl).not.toHaveBeenCalled();
     expect(openUri).not.toHaveBeenCalled();
+  });
+});
+
+describe("launchLightningUri", () => {
+  it("assigns on the top-level page and clicks an anchor inside an iframe", () => {
+    const top = { assign: vi.fn(), clickAnchor: vi.fn() };
+    launchLightningUri("lightning:LNURL1EXAMPLE", { inFrame: false, ...top });
+    expect(top.assign).toHaveBeenCalledWith("lightning:LNURL1EXAMPLE");
+    expect(top.clickAnchor).not.toHaveBeenCalled();
+
+    const framed = { assign: vi.fn(), clickAnchor: vi.fn() };
+    launchLightningUri("lightning:LNURL1EXAMPLE", { inFrame: true, ...framed });
+    expect(framed.assign).not.toHaveBeenCalled();
+    expect(framed.clickAnchor).toHaveBeenCalledWith("lightning:LNURL1EXAMPLE");
   });
 });
 

@@ -4,6 +4,7 @@ import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { PaymentIdentifierCard } from "@/components/payment-identifier-card";
 import { formatBip353Display } from "@/lib/bip353";
 import { PRIVACY_DISCLAIMER } from "@/lib/constants";
+import type { EmbedVisibility } from "@/lib/embed/visibility";
 import {
   completedLinks,
   linkDomainLabel,
@@ -23,14 +24,40 @@ export function DonationPageView({
   page,
   hallmarkIdentity,
   headingLevel = 1,
+  variant = "page",
+  visibility,
+  viewFullPageUrl,
 }: {
   page: PageContent;
   hallmarkIdentity: string;
   headingLevel?: 1 | 2;
+  variant?: "page" | "embed";
+  visibility?: EmbedVisibility;
+  viewFullPageUrl?: string;
 }) {
+  const embed = variant === "embed";
+  const show = embed
+    ? (visibility ?? {
+        avatar: true,
+        title: true,
+        description: true,
+        links: true,
+        viewFullPage: false,
+      })
+    : {
+        avatar: true,
+        title: true,
+        description: true,
+        links: true,
+        viewFullPage: false,
+      };
   const TitleTag = headingLevel === 1 ? "h1" : "h2";
   const SectionTag = headingLevel === 1 ? "h2" : "h3";
-  const links = completedLinks(page.links);
+  const links = show.links ? completedLinks(page.links) : [];
+  const showHeader =
+    (show.avatar && Boolean(hallmarkIdentity)) ||
+    (show.title && page.title.trim()) ||
+    (show.description && page.intro.trim());
   const methods: PaymentMethodEntry[] = [];
 
   if (page.lightningAddress.trim()) {
@@ -68,14 +95,26 @@ export function DonationPageView({
   }
 
   return (
-    <article className="grid gap-8">
-      <header className="grid gap-4">
-        <HallmarkMark identity={hallmarkIdentity} size={32} />
-        <div className="grid gap-3">
-          <TitleTag className="text-3xl font-medium tracking-tight">{page.title}</TitleTag>
-          <p className="whitespace-pre-wrap text-muted-foreground">{page.intro}</p>
-        </div>
-      </header>
+    <article className={embed ? "@container grid gap-4" : "grid gap-8"}>
+      {showHeader ? (
+        <header className={embed ? "grid gap-3" : "grid gap-4"}>
+          {show.avatar && hallmarkIdentity ? (
+            <HallmarkMark identity={hallmarkIdentity} size={32} />
+          ) : null}
+          {show.title || show.description ? (
+            <div className="grid gap-3">
+              {show.title && page.title.trim() ? (
+                <TitleTag className={embed ? "text-xl font-medium tracking-tight" : "text-3xl font-medium tracking-tight"}>
+                  {page.title}
+                </TitleTag>
+              ) : null}
+              {show.description && page.intro.trim() ? (
+                <p className="whitespace-pre-wrap text-muted-foreground">{page.intro}</p>
+              ) : null}
+            </div>
+          ) : null}
+        </header>
+      ) : null}
       {links.length > 0 ? (
         <section className="grid gap-3" aria-labelledby="elsewhere-heading">
           <SectionTag id="elsewhere-heading" className="text-xl font-medium">
@@ -110,10 +149,16 @@ export function DonationPageView({
         </section>
       ) : null}
       {methods.length > 0 ? (
-        <section className="grid gap-4" aria-labelledby="donate-heading">
-          <SectionTag id="donate-heading" className="text-xl font-medium">
-            Payment methods
-          </SectionTag>
+        <section
+          className="grid gap-4"
+          aria-label={embed ? "Payment methods" : undefined}
+          aria-labelledby={embed ? undefined : "donate-heading"}
+        >
+          {embed ? null : (
+            <SectionTag id="donate-heading" className="text-xl font-medium">
+              Payment methods
+            </SectionTag>
+          )}
           <div className="grid gap-4">
             {methods.map((item) => (
               <PaymentIdentifierCard
@@ -123,10 +168,23 @@ export function DonationPageView({
                 rawOffer={item.rawOffer}
                 heading={item.method.name}
                 actions={item.actions}
+                compact={embed}
               />
             ))}
           </div>
         </section>
+      ) : null}
+      {embed && show.viewFullPage && viewFullPageUrl ? (
+        <p>
+          <a
+            href={viewFullPageUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-medium underline-offset-4 hover:underline"
+          >
+            View full donation page
+          </a>
+        </p>
       ) : null}
       <p className="text-xs text-muted-foreground">{PRIVACY_DISCLAIMER}</p>
     </article>

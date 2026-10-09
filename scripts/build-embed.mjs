@@ -17,6 +17,13 @@ if (!versionMatch) {
   throw new Error("Could not read EMBED_RENDERER_VERSION from lib/embed/version.ts");
 }
 const version = versionMatch[1];
+const frozen = new Set(["1.0.0", "1.0.1", "1.0.2", "1.0.3"]);
+if (frozen.has(version)) {
+  throw new Error(
+    `Refusing to overwrite published embed v${version}.js. Bump EMBED_RENDERER_VERSION.`
+  );
+}
+const elementName = `bitcoin-donation-page-v${version.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
 const outfile = path.join(root, "public", "embed", `v${version}.js`);
 
 await mkdir(path.dirname(outfile), { recursive: true });
@@ -41,8 +48,8 @@ await esbuild.build({
 });
 
 const built = await readFile(outfile, "utf8");
-if (!built.includes("bitcoin-donation-page") && !built.includes("customElements")) {
-  throw new Error("Embed build looks empty or invalid");
+if (!built.includes(elementName) || !built.includes("customElements")) {
+  throw new Error(`Embed build did not register ${elementName}`);
 }
 
 console.log(`Wrote ${path.relative(root, outfile)} (${built.length} bytes)`);

@@ -8,7 +8,9 @@ import {
   type WebLnProvider,
 } from "@/lib/webln";
 
-export const WALLET_OPEN_TIMEOUT_MS = 1500;
+export const WALLET_OPEN_TIMEOUT_MS = 2500;
+
+export const WALLET_COPY_FALLBACK = "Didn't open? Copy the address instead.";
 
 export type WalletHandoffPlan =
   | { kind: "webln" }
@@ -19,7 +21,40 @@ export type WalletHandoffResult =
   | { status: "opened" }
   | { status: "cancelled" }
   | { status: "wallet-error" }
-  | { status: "unavailable" };
+  | { status: "unavailable" }
+  | { status: "unconfirmed" };
+
+export function walletStatusMessage(status: WalletHandoffResult["status"]): string {
+  switch (status) {
+    case "opened":
+      return "Payment opened in your wallet.";
+    case "cancelled":
+      return "Payment cancelled.";
+    case "wallet-error":
+    case "unavailable":
+    case "unconfirmed":
+      return WALLET_COPY_FALLBACK;
+  }
+}
+
+export type LightningLaunchTarget = {
+  inFrame: boolean;
+  assign: (uri: string) => void;
+  clickAnchor: (uri: string) => void;
+};
+
+/**
+ * Top-level pages navigate to the lightning: URI.
+ * Inside an iframe, a user-gesture anchor keeps the embed document in place.
+ * Sandboxed frames may block that navigation; the copy fallback covers it.
+ */
+export function launchLightningUri(uri: string, target: LightningLaunchTarget) {
+  if (target.inFrame) {
+    target.clickAnchor(uri);
+    return;
+  }
+  target.assign(uri);
+}
 
 type WalletOpenListener = () => void;
 
@@ -61,7 +96,22 @@ function listenForHandoff(
 
 function browserLightningUriOpener(): LightningUriOpener {
   return {
-    assign: (uri) => window.location.assign(uri),
+    assign: (uri) => {
+      launchLightningUri(uri, {
+        inFrame: window.self !== window.top,
+        assign: (value) => window.location.assign(value),
+        clickAnchor: (value) => {
+          const anchor = document.createElement("a");
+          anchor.href = value;
+          anchor.target = "_blank";
+          anchor.rel = "noopener noreferrer";
+          anchor.style.display = "none";
+          document.body.append(anchor);
+          anchor.click();
+          anchor.remove();
+        },
+      });
+    },
     setTimeout: (handler, timeoutMs) => window.setTimeout(handler, timeoutMs),
     clearTimeout: (id) => window.clearTimeout(id),
     addEventListener: (type, listener) => listenForHandoff(type, listener, true),
@@ -123,5 +173,5 @@ export async function handoffLightningPayment(
     }
   }
   const opened = await openUri(plan.uri);
-  return opened === "opened" ? { status: "opened" } : { status: "unavailable" };
+  return opened === "opened" ? { status: "opened" } : { status: "unconfirmed" };
 }

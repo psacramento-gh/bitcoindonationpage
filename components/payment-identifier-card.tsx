@@ -11,6 +11,7 @@ export function PaymentIdentifierCard({
   heading,
   actions,
   rawOffer,
+  compact = false,
 }: {
   method: PaymentMethodCopy;
   value: string;
@@ -18,9 +19,10 @@ export function PaymentIdentifierCard({
   actions?: ReactNode;
   /** When set with a BIP 353 address `value`, enables address / raw-offer tabs. */
   rawOffer?: string;
+  compact?: boolean;
 }) {
   return (
-    <Card>
+    <Card size={compact ? "sm" : "default"}>
       <CardHeader className="gap-3">
         <CardTitle className="text-lg">{heading ?? method.name}</CardTitle>
         <PaymentMethodBadges method={method} />
@@ -31,6 +33,7 @@ export function PaymentIdentifierCard({
           label={method.name}
           actions={actions}
           rawOffer={rawOffer}
+          compact={compact}
         />
         <PaymentMethodDetailsAccordion method={method} />
       </CardContent>

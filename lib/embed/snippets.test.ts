@@ -1,14 +1,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  buildIframeSnippet,
-  buildWebComponentSnippet,
-} from "@/lib/embed/snippets";
+import { buildIframeSnippet, buildWebComponentSnippet } from "@/lib/embed/snippets";
 import type { EmbedSnapshot } from "@/lib/embed/types";
 import {
   EMBED_CUSTOM_ELEMENT,
+  EMBED_ELEMENT_NAME,
   EMBED_RENDERER_VERSION,
+  embedElementName,
   embedRendererPath,
 } from "@/lib/embed/version";
 
@@ -18,8 +17,6 @@ const snapshot: EmbedSnapshot = {
   viewFullPageUrl: "https://bitcoindonationpage.example/creator",
 };
 
-const rendererSource = "export {};\ncustomElements.define('bitcoin-donation-page', class extends HTMLElement {});";
-
 describe("embed snippets", () => {
   it("pins the web component renderer version", () => {
     const snippet = buildWebComponentSnippet({
@@ -27,7 +24,12 @@ describe("embed snippets", () => {
       baseUrl: "https://bitcoindonationpage.example",
     });
 
-    expect(snippet).toContain(`<${EMBED_CUSTOM_ELEMENT}`);
+    const tag = embedElementName();
+    expect(tag).toBe(EMBED_ELEMENT_NAME);
+    expect(tag).toBe(`bitcoin-donation-page-v${EMBED_RENDERER_VERSION.replaceAll(".", "-")}`);
+    expect(tag).not.toBe(EMBED_CUSTOM_ELEMENT);
+    expect(snippet).toContain(`<${tag}`);
+    expect(snippet).toContain(`</${tag}>`);
     expect(snippet).toContain(
       `src="https://bitcoindonationpage.example${embedRendererPath()}"`
     );
@@ -36,20 +38,19 @@ describe("embed snippets", () => {
     expect(snippet).not.toContain('type="module"');
   });
 
-  it("inlines the renderer for iframe and avoids BDP script requests", () => {
+  it("points the iframe at the live embed page", () => {
     const snippet = buildIframeSnippet({
-      snapshot,
-      rendererSource,
+      src: "https://bitcoindonationpage.example/creator/embed",
+      heightPx: 408,
     });
 
     expect(snippet).toContain("<iframe");
-    expect(snippet).toContain('src="data:text/html;charset=utf-8;base64,');
+    expect(snippet).toContain('src="https://bitcoindonationpage.example/creator/embed"');
+    expect(snippet).toContain("height:408px");
     expect(snippet).toContain('allow="clipboard-write"');
-    expect(snippet).toContain("document.currentScript");
-    expect(snippet).toContain("previousElementSibling");
-    expect(snippet).toContain("bdp-embed-resize");
-    expect(snippet).not.toMatch(/src=["']https:\/\/bitcoindonationpage\.example\/embed\//);
-    expect(snippet).not.toMatch(/\sid="/);
+    expect(snippet).not.toContain("min-height");
+    expect(snippet).not.toContain("<script");
+    expect(snippet).not.toContain("data:text/html");
   });
 
   it("matches the published renderer filename to the version constant", () => {
@@ -61,6 +62,33 @@ describe("embed snippets", () => {
     );
     const source = readFileSync(published, "utf8");
     expect(source.length).toBeGreaterThan(1000);
+    expect(source).toContain(embedElementName());
     expect(source).toMatch(/customElements/);
+
+    const legacy = readFileSync(
+      path.join(process.cwd(), "public", "embed", "v1.0.3.js"),
+      "utf8"
+    );
+    expect(legacy).toContain(EMBED_CUSTOM_ELEMENT);
+    expect(legacy).not.toContain(`${EMBED_CUSTOM_ELEMENT}-v`);
+  });
+
+  it("keeps each renderer version on its own custom element", () => {
+    const current = buildWebComponentSnippet({
+      snapshot,
+      baseUrl: "https://bitcoindonationpage.example",
+      version: "1.0.4",
+    });
+    const older = buildWebComponentSnippet({
+      snapshot,
+      baseUrl: "https://bitcoindonationpage.example",
+      version: "1.0.3",
+    });
+    expect(current).toContain("<bitcoin-donation-page-v1-0-4");
+    expect(current).toContain("/embed/v1.0.4.js");
+    expect(older).toContain("<bitcoin-donation-page\n");
+    expect(older).not.toContain("bitcoin-donation-page-v");
+    expect(embedElementName("1.0.5")).toBe("bitcoin-donation-page-v1-0-5");
+    expect(embedElementName("1.0.5")).not.toBe(embedElementName("1.0.4"));
   });
 });

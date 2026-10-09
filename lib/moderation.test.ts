@@ -4,6 +4,7 @@ import {
   formatModerationHistoryLine,
   isModerationReason,
   isPageActive,
+  donationPageDocumentTitle,
   isPageDeactivated,
   normalizePageStatus,
   parseModerationReason,
@@ -15,6 +16,16 @@ describe("page status", () => {
     expect(isPageDeactivated("deactivated")).toBe(true);
     expect(normalizePageStatus("deactivated")).toBe("deactivated");
     expect(normalizePageStatus("anything-else")).toBe("active");
+  });
+
+  it("hides a deactivated page title from the document", () => {
+    expect(donationPageDocumentTitle(null)).toBe("Page not found");
+    expect(donationPageDocumentTitle({ title: "Creator name", status: "deactivated" })).toBe(
+      "Page unavailable"
+    );
+    expect(donationPageDocumentTitle({ title: "Creator name", status: "active" })).toBe(
+      "Creator name"
+    );
   });
 });
 

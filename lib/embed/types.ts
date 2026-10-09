@@ -1,4 +1,4 @@
-export type EmbedFormat = "web-component" | "iframe";
+export type EmbedFormat = "web-component" | "iframe" | "link";
 
 export type EmbedOptions = {
   /** Hallmark visual identity (product "avatar"). */
