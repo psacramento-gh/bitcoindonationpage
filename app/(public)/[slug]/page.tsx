@@ -4,7 +4,7 @@ import { DeactivatedPageNotice } from "@/components/deactivated-page-notice";
 import { DonationPageView } from "@/components/donation-page-view";
 import { getPageBySlug } from "@/lib/db/queries";
 import { APP_NAME } from "@/lib/constants";
-import { isPageDeactivated } from "@/lib/moderation";
+import { donationPageDocumentTitle, isPageDeactivated } from "@/lib/moderation";
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +15,8 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const page = await getPageBySlug(slug);
-  if (!page) {
-    return { title: "Page not found", robots: { index: false, follow: false } };
-  }
-  if (isPageDeactivated(page.status)) {
-    return { title: "Page unavailable", robots: { index: false, follow: false } };
+  if (!page || isPageDeactivated(page.status)) {
+    return { title: donationPageDocumentTitle(page), robots: { index: false, follow: false } };
   }
   return {
     title: page.title,

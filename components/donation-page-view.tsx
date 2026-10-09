@@ -176,7 +176,12 @@ export function DonationPageView({
       ) : null}
       {embed && show.viewFullPage && viewFullPageUrl ? (
         <p>
-          <a href={viewFullPageUrl} className="text-sm font-medium underline-offset-4 hover:underline">
+          <a
+            href={viewFullPageUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-medium underline-offset-4 hover:underline"
+          >
             View full donation page
           </a>
         </p>

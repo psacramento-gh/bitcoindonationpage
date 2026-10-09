@@ -36,7 +36,14 @@ export function buildExportText(input: {
   format: EmbedFormat;
   outputKind: ExportOutputKind;
   linkPresentation: LinkPresentation;
+  /** Canonical site origin for public pages, badges, and live embed URLs. */
   origin: string;
+  /**
+   * Origin that serves the versioned renderer script. Defaults to `origin`.
+   * Preview deploys pass the current host so the script matches this build,
+   * while public links stay on the configured site.
+   */
+  rendererOrigin?: string;
   slug: string;
   snapshot: EmbedSnapshot;
   options: EmbedOptions;
@@ -47,6 +54,7 @@ export function buildExportText(input: {
     input.slug,
     embedVisibilityQuery(input.options)
   );
+  const rendererOrigin = input.rendererOrigin || input.origin;
 
   if (input.outputKind === "embed-url") return embedUrl;
 
@@ -67,6 +75,6 @@ export function buildExportText(input: {
 
   return buildWebComponentSnippet({
     snapshot: input.snapshot,
-    baseUrl: input.origin,
+    baseUrl: rendererOrigin,
   });
 }

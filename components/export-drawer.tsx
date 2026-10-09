@@ -123,8 +123,8 @@ export function ExportDrawer({
   const [rendererError, setRendererError] = useState<string | null>(null);
   const [copiedFingerprint, setCopiedFingerprint] = useState<string | null>(null);
 
-  const origin = deploymentOrigin(baseUrl);
-  const siteOrigin = canonicalOrigin(baseUrl);
+  const rendererOrigin = deploymentOrigin(baseUrl);
+  const siteOrigin = canonicalOrigin(baseUrl) || rendererOrigin;
   const slug = publicSlug || page.slug;
   const platform = EXPORT_PLATFORMS.find((item) => item.id === platformId) ?? null;
   const resolved = platformId ? resolvePlatform(platformId, variantId) : null;
@@ -159,17 +159,18 @@ export function ExportDrawer({
         : "code";
   const presentation = effectiveFormat === "link" ? linkPresentation : "url";
   const snippet = useMemo(() => {
-    if (!resolved || !origin || !slug) return "";
+    if (!resolved || !siteOrigin || !slug) return "";
     return buildExportText({
       format: effectiveFormat,
       outputKind,
       linkPresentation: presentation,
-      origin,
+      origin: siteOrigin,
+      rendererOrigin,
       slug,
       snapshot,
       options,
     });
-  }, [resolved, origin, slug, effectiveFormat, outputKind, presentation, snapshot, options]);
+  }, [resolved, siteOrigin, rendererOrigin, slug, effectiveFormat, outputKind, presentation, snapshot, options]);
   const copyLabel = exportCopyLabel({
     format: effectiveFormat,
     outputKind,
@@ -178,8 +179,10 @@ export function ExportDrawer({
   const behavior = FORMAT_PRESENTATION[effectiveFormat];
   const instruction =
     resolved && usingRecommendation ? resolved.instruction : behavior.overrideInstruction;
-  const embedUrl =
-    origin && slug ? donationEmbedUrl(origin, slug, embedVisibilityQuery(options)) : "";
+  const visibilityQuery = embedVisibilityQuery(options);
+  const embedUrl = siteOrigin && slug ? donationEmbedUrl(siteOrigin, slug, visibilityQuery) : "";
+  const previewEmbedUrl =
+    rendererOrigin && slug ? donationEmbedUrl(rendererOrigin, slug, visibilityQuery) : embedUrl;
   const stale =
     effectiveFormat === "web-component" &&
     copiedFingerprint !== null &&
@@ -313,6 +316,7 @@ export function ExportDrawer({
               planNote={usingRecommendation ? resolved.planNote : undefined}
               showEmbedUrl={Boolean(usingRecommendation && resolved.showEmbedUrl)}
               embedUrl={embedUrl}
+              previewEmbedUrl={previewEmbedUrl}
               emailDelivery={effectiveFormat === "link" && usingRecommendation && resolved.emailDelivery}
               effectiveFormat={effectiveFormat}
               options={options}
@@ -360,6 +364,7 @@ function ResultScreen({
   planNote,
   showEmbedUrl,
   embedUrl,
+  previewEmbedUrl,
   emailDelivery,
   effectiveFormat,
   options,
@@ -386,6 +391,7 @@ function ResultScreen({
   planNote?: string;
   showEmbedUrl: boolean;
   embedUrl: string;
+  previewEmbedUrl: string;
   emailDelivery: boolean;
   effectiveFormat: EmbedFormat;
   options: EmbedOptions;
@@ -518,7 +524,7 @@ function ResultScreen({
           ) : effectiveFormat === "iframe" ? (
             <iframe
               title="Embed preview"
-              src={embedUrl}
+              src={previewEmbedUrl}
               allow="clipboard-write"
               className="w-full border-0 bg-transparent"
               style={{ height: previewHeight }}

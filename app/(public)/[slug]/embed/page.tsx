@@ -4,7 +4,7 @@ import { DeactivatedPageNotice } from "@/components/deactivated-page-notice";
 import { DonationPageView } from "@/components/donation-page-view";
 import { getPageBySlug } from "@/lib/db/queries";
 import { embedVisibilityFromSearchParams } from "@/lib/embed/visibility";
-import { isPageDeactivated } from "@/lib/moderation";
+import { donationPageDocumentTitle, isPageDeactivated } from "@/lib/moderation";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +16,11 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const page = await getPageBySlug(slug);
+  if (!page || isPageDeactivated(page.status)) {
+    return { title: donationPageDocumentTitle(page), robots: { index: false, follow: false } };
+  }
   return {
-    title: page?.title ?? "Donation embed",
+    title: page.title,
     robots: { index: false, follow: false },
   };
 }

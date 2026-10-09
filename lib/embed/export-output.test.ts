@@ -107,4 +107,30 @@ describe("export output", () => {
       "[![Bitcoin donations](https://bitcoindonationpage.example/badges/donate.svg)](https://bitcoindonationpage.example/creator)"
     );
   });
+
+  it("keeps public URLs on the canonical origin and the renderer on the deployment", () => {
+    const canonical = "https://bitcoindonationpage.example";
+    const preview = "https://preview.example";
+    const shared = {
+      linkPresentation: "url" as const,
+      origin: canonical,
+      rendererOrigin: preview,
+      slug: "creator",
+      snapshot,
+      options: DEFAULT_EMBED_OPTIONS,
+    };
+
+    const iframe = buildExportText({ ...shared, format: "iframe", outputKind: "code" });
+    expect(iframe).toContain(`src="${canonical}/creator/embed`);
+    expect(iframe).not.toContain(preview);
+
+    const link = buildExportText({ ...shared, format: "link", outputKind: "link", linkPresentation: "markdown" });
+    expect(link).toContain(`${canonical}/creator`);
+    expect(link).toContain(`${canonical}/badges/donate.svg`);
+    expect(link).not.toContain(preview);
+
+    const snapshotCode = buildExportText({ ...shared, format: "web-component", outputKind: "code" });
+    expect(snapshotCode).toContain(`src="${preview}/embed/v`);
+    expect(snapshotCode).not.toContain(`${preview}/creator`);
+  });
 });
