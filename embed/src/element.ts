@@ -1,11 +1,12 @@
 import { hallmarkSVG, hallmarkWords } from "hallmarks";
+import { copyText } from "../../lib/clipboard";
+import { PRIVACY_DISCLAIMER } from "../../lib/constants";
 import { decodeEmbedSnapshot } from "../../lib/embed/encode";
 import type {
   EmbedPaymentMethod,
   EmbedSnapshot,
 } from "../../lib/embed/types";
-import { EMBED_CUSTOM_ELEMENT } from "../../lib/embed/version";
-import { PRIVACY_DISCLAIMER } from "../../lib/constants";
+import { EMBED_ELEMENT_NAME } from "../../lib/embed/version";
 import {
   PAYMENT_METHODS,
   type PaymentMethodCopy,
@@ -42,32 +43,6 @@ function ratingDots(value: number): string {
   const filled = "●".repeat(value);
   const empty = "○".repeat(Math.max(0, 4 - value));
   return `${filled}${empty}`;
-}
-
-/** Clipboard API first; execCommand fallback for opaque iframe origins. */
-async function copyText(value: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(value);
-      return true;
-    }
-  } catch {
-    /* fall through to legacy path */
-  }
-  try {
-    const field = document.createElement("textarea");
-    field.value = value;
-    field.setAttribute("readonly", "");
-    field.style.position = "fixed";
-    field.style.left = "-9999px";
-    document.body.append(field);
-    field.select();
-    const ok = document.execCommand("copy");
-    field.remove();
-    return ok;
-  } catch {
-    return false;
-  }
 }
 
 export class BitcoinDonationPageElement extends HTMLElement {
@@ -368,10 +343,10 @@ export class BitcoinDonationPageElement extends HTMLElement {
   }
 }
 
-export function defineBitcoinDonationPage(
-  tagName = EMBED_CUSTOM_ELEMENT
-): void {
+export function defineBitcoinDonationPage(tagName = EMBED_ELEMENT_NAME): void {
   if (typeof customElements === "undefined") return;
+  // Same version already registered. A different version uses another tag,
+  // so this return does not hide that version's implementation.
   if (customElements.get(tagName)) return;
   customElements.define(tagName, BitcoinDonationPageElement);
 }

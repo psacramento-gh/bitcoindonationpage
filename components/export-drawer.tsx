@@ -21,7 +21,7 @@ import {
   buildExportText,
   DEFAULT_EMBED_OPTIONS,
   donationEmbedUrl,
-  EMBED_CUSTOM_ELEMENT,
+  embedElementName,
   embedVisibilityQuery,
   escapeHtmlAttribute,
   exportCopyLabel,
@@ -509,7 +509,7 @@ function ResultScreen({
             ) : elementReady ? (
               <div
                 dangerouslySetInnerHTML={{
-                  __html: `<${EMBED_CUSTOM_ELEMENT} data="${escapeHtmlAttribute(encodedData)}"></${EMBED_CUSTOM_ELEMENT}>`,
+                  __html: `<${embedElementName()} data="${escapeHtmlAttribute(encodedData)}"></${embedElementName()}>`,
                 }}
               />
             ) : (

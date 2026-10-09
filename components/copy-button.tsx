@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { VariantProps } from "class-variance-authority";
 import { CheckIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { copyText } from "@/lib/clipboard";
 
 export function CopyButton({
   value,
@@ -30,11 +31,8 @@ export function CopyButton({
   }, []);
 
   async function onCopy() {
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      return;
-    }
+    const ok = await copyText(value);
+    if (!ok) return;
     setCopied(true);
     onCopied?.();
     if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current);

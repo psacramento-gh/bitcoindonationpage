@@ -5,7 +5,9 @@ import { buildIframeSnippet, buildWebComponentSnippet } from "@/lib/embed/snippe
 import type { EmbedSnapshot } from "@/lib/embed/types";
 import {
   EMBED_CUSTOM_ELEMENT,
+  EMBED_ELEMENT_NAME,
   EMBED_RENDERER_VERSION,
+  embedElementName,
   embedRendererPath,
 } from "@/lib/embed/version";
 
@@ -22,7 +24,12 @@ describe("embed snippets", () => {
       baseUrl: "https://bitcoindonationpage.example",
     });
 
-    expect(snippet).toContain(`<${EMBED_CUSTOM_ELEMENT}`);
+    const tag = embedElementName();
+    expect(tag).toBe(EMBED_ELEMENT_NAME);
+    expect(tag).toBe(`bitcoin-donation-page-v${EMBED_RENDERER_VERSION.replaceAll(".", "-")}`);
+    expect(tag).not.toBe(EMBED_CUSTOM_ELEMENT);
+    expect(snippet).toContain(`<${tag}`);
+    expect(snippet).toContain(`</${tag}>`);
     expect(snippet).toContain(
       `src="https://bitcoindonationpage.example${embedRendererPath()}"`
     );
@@ -55,6 +62,33 @@ describe("embed snippets", () => {
     );
     const source = readFileSync(published, "utf8");
     expect(source.length).toBeGreaterThan(1000);
+    expect(source).toContain(embedElementName());
     expect(source).toMatch(/customElements/);
+
+    const legacy = readFileSync(
+      path.join(process.cwd(), "public", "embed", "v1.0.3.js"),
+      "utf8"
+    );
+    expect(legacy).toContain(EMBED_CUSTOM_ELEMENT);
+    expect(legacy).not.toContain(`${EMBED_CUSTOM_ELEMENT}-v`);
+  });
+
+  it("keeps each renderer version on its own custom element", () => {
+    const current = buildWebComponentSnippet({
+      snapshot,
+      baseUrl: "https://bitcoindonationpage.example",
+      version: "1.0.4",
+    });
+    const older = buildWebComponentSnippet({
+      snapshot,
+      baseUrl: "https://bitcoindonationpage.example",
+      version: "1.0.3",
+    });
+    expect(current).toContain("<bitcoin-donation-page-v1-0-4");
+    expect(current).toContain("/embed/v1.0.4.js");
+    expect(older).toContain("<bitcoin-donation-page\n");
+    expect(older).not.toContain("bitcoin-donation-page-v");
+    expect(embedElementName("1.0.5")).toBe("bitcoin-donation-page-v1-0-5");
+    expect(embedElementName("1.0.5")).not.toBe(embedElementName("1.0.4"));
   });
 });

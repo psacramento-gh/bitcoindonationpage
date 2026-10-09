@@ -1,5 +1,6 @@
+import { EMBED_ELEMENT_NAME } from "../../lib/embed/version";
 import { defineBitcoinDonationPage } from "./element";
 
-defineBitcoinDonationPage();
+defineBitcoinDonationPage(EMBED_ELEMENT_NAME);
 
 export { BitcoinDonationPageElement, defineBitcoinDonationPage } from "./element";

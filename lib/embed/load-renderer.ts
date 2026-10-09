@@ -1,70 +1,79 @@
 import {
-  EMBED_CUSTOM_ELEMENT,
   EMBED_RENDERER_VERSION,
+  embedElementName,
   embedRendererPath,
 } from "@/lib/embed/version";
 
-let cachedRendererSource: Promise<string> | null = null;
-let customElementReady: Promise<void> | null = null;
+const cachedRendererSource = new Map<string, Promise<string>>();
+const customElementReady = new Map<string, Promise<void>>();
 
-/** Fetch the published embed renderer once (creator Export UI / iframe inlining). */
+/** Fetch one published embed renderer (creator Export UI / iframe inlining). */
 export function loadEmbedRendererSource(
   version = EMBED_RENDERER_VERSION
 ): Promise<string> {
-  if (!cachedRendererSource) {
-    cachedRendererSource = fetch(embedRendererPath(version), {
-      credentials: "same-origin",
-      cache: "force-cache",
-    }).then(async (response) => {
-      if (!response.ok) {
-        cachedRendererSource = null;
-        throw new Error(`Unable to load embed renderer v${version}`);
+  const existing = cachedRendererSource.get(version);
+  if (existing) return existing;
+
+  const pending = fetch(embedRendererPath(version), {
+    credentials: "same-origin",
+    cache: "force-cache",
+  }).then(async (response) => {
+    if (!response.ok) {
+      if (cachedRendererSource.get(version) === pending) {
+        cachedRendererSource.delete(version);
       }
-      return response.text();
-    });
-  }
-  return cachedRendererSource;
+      throw new Error(`Unable to load embed renderer v${version}`);
+    }
+    return response.text();
+  });
+  void pending.catch(() => {
+    if (cachedRendererSource.get(version) === pending) {
+      cachedRendererSource.delete(version);
+    }
+  });
+  cachedRendererSource.set(version, pending);
+  return pending;
 }
 
-/** Ensure the web component custom element is defined in this document. */
+/** Ensure this renderer version's custom element is defined in this document. */
 export function ensureEmbedCustomElement(
   version = EMBED_RENDERER_VERSION
 ): Promise<void> {
   if (typeof window === "undefined") {
     return Promise.resolve();
   }
-  if (customElements.get(EMBED_CUSTOM_ELEMENT)) {
+  const tagName = embedElementName(version);
+  if (customElements.get(tagName)) {
     return Promise.resolve();
   }
-  if (!customElementReady) {
-    customElementReady = new Promise<void>((resolve, reject) => {
-      const src = embedRendererPath(version);
-      const existing = document.querySelector<HTMLScriptElement>(
-        `script[data-bdp-embed="${version}"]`
-      );
-      if (existing) {
-        customElements
-          .whenDefined(EMBED_CUSTOM_ELEMENT)
-          .then(() => resolve())
-          .catch(reject);
-        return;
+  const existingReady = customElementReady.get(version);
+  if (existingReady) return existingReady;
+
+  const ready = new Promise<void>((resolve, reject) => {
+    const src = embedRendererPath(version);
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[data-bdp-embed="${version}"]`
+    );
+    const whenReady = () => {
+      customElements.whenDefined(tagName).then(() => resolve()).catch(reject);
+    };
+    if (existing) {
+      whenReady();
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.dataset.bdpEmbed = version;
+    script.onload = whenReady;
+    script.onerror = () => {
+      if (customElementReady.get(version) === ready) {
+        customElementReady.delete(version);
       }
-      const script = document.createElement("script");
-      script.src = src;
-      script.async = true;
-      script.dataset.bdpEmbed = version;
-      script.onload = () => {
-        customElements
-          .whenDefined(EMBED_CUSTOM_ELEMENT)
-          .then(() => resolve())
-          .catch(reject);
-      };
-      script.onerror = () => {
-        customElementReady = null;
-        reject(new Error(`Unable to load embed renderer v${version}`));
-      };
-      document.head.append(script);
-    });
-  }
-  return customElementReady;
+      reject(new Error(`Unable to load embed renderer v${version}`));
+    };
+    document.head.append(script);
+  });
+  customElementReady.set(version, ready);
+  return ready;
 }

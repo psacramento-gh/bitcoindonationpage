@@ -59,7 +59,9 @@ export {
 } from "@/lib/embed/types";
 export {
   EMBED_CUSTOM_ELEMENT,
+  EMBED_ELEMENT_NAME,
   EMBED_RENDERER_VERSION,
+  embedElementName,
   embedRendererPath,
   embedRendererUrl,
 } from "@/lib/embed/version";

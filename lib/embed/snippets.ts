@@ -1,8 +1,8 @@
 import { encodeEmbedSnapshot, escapeHtmlAttribute } from "@/lib/embed/encode";
 import type { EmbedSnapshot } from "@/lib/embed/types";
 import {
-  EMBED_CUSTOM_ELEMENT,
   EMBED_RENDERER_VERSION,
+  embedElementName,
   embedRendererUrl,
 } from "@/lib/embed/version";
 
@@ -14,10 +14,11 @@ export function buildWebComponentSnippet(input: {
   const version = input.version ?? EMBED_RENDERER_VERSION;
   const data = escapeHtmlAttribute(encodeEmbedSnapshot(input.snapshot));
   const src = escapeHtmlAttribute(embedRendererUrl(input.baseUrl, version));
+  const tag = embedElementName(version);
   return [
-    `<${EMBED_CUSTOM_ELEMENT}`,
+    `<${tag}`,
     `  data="${data}"`,
-    `></${EMBED_CUSTOM_ELEMENT}>`,
+    `></${tag}>`,
     `<script src="${src}" async></script>`,
   ].join("\n");
 }
@@ -28,13 +29,11 @@ export function buildWebComponentSnippet(input: {
  */
 export function buildWebComponentElementSnippet(input: {
   snapshot: EmbedSnapshot;
+  version?: string;
 }): string {
+  const tag = embedElementName(input.version);
   const data = escapeHtmlAttribute(encodeEmbedSnapshot(input.snapshot));
-  return [
-    `<${EMBED_CUSTOM_ELEMENT}`,
-    `  data="${data}"`,
-    `></${EMBED_CUSTOM_ELEMENT}>`,
-  ].join("\n");
+  return [`<${tag}`, `  data="${data}"`, `></${tag}>`].join("\n");
 }
 
 /**
