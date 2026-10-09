@@ -31,10 +31,12 @@ function PaymentValuePanel({
   value,
   label,
   actions,
+  compact = false,
 }: {
   value: string;
   label: string;
   actions?: ReactNode;
+  compact?: boolean;
 }) {
   const valueId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -158,8 +160,14 @@ function PaymentValuePanel({
   const showToggle = truncated;
 
   return (
-    <div className="grid min-w-0 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-center md:gap-6">
-      <PaymentQr value={value} label={label} />
+    <div
+      className={
+        compact
+          ? "grid min-w-0 gap-3 @min-[16rem]:grid-cols-[168px_minmax(0,1fr)] @min-[16rem]:items-center"
+          : "grid min-w-0 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-center md:gap-6"
+      }
+    >
+      <PaymentQr value={value} label={label} compact={compact} />
       <div className="grid min-w-0 gap-4">
         <div
           ref={rowRef}
@@ -208,6 +216,7 @@ export function PaymentOutput({
   label,
   actions,
   rawOffer,
+  compact = false,
 }: {
   value: string;
   label: string;
@@ -217,11 +226,12 @@ export function PaymentOutput({
    * render tabs that switch display, QR, and Copy together.
    */
   rawOffer?: string;
+  compact?: boolean;
 }) {
   const hasBothRepresentations = Boolean(rawOffer && rawOffer !== value);
 
   if (!hasBothRepresentations) {
-    return <PaymentValuePanel value={value} label={label} actions={actions} />;
+    return <PaymentValuePanel value={value} label={label} actions={actions} compact={compact} />;
   }
 
   return (
@@ -231,10 +241,10 @@ export function PaymentOutput({
         <TabsTrigger value="offer">Raw offer</TabsTrigger>
       </TabsList>
       <TabsContent value="address" className="min-w-0 outline-none">
-        <PaymentValuePanel value={value} label={label} actions={actions} />
+        <PaymentValuePanel value={value} label={label} actions={actions} compact={compact} />
       </TabsContent>
       <TabsContent value="offer" className="min-w-0 outline-none">
-        <PaymentValuePanel value={rawOffer!} label={label} actions={actions} />
+        <PaymentValuePanel value={rawOffer!} label={label} actions={actions} compact={compact} />
       </TabsContent>
     </Tabs>
   );

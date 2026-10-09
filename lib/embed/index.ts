@@ -1,4 +1,10 @@
 export {
+  isMissingEmbedAsset,
+  isPublishedEmbedAsset,
+  PUBLISHED_EMBED_FILES,
+  publishedEmbedAssetPath,
+} from "@/lib/embed/assets";
+export {
   buildEmbedSnapshot,
   paymentMethodsFromContent,
 } from "@/lib/embed/build-snapshot";
@@ -9,17 +15,38 @@ export {
   escapeHtmlText,
   utf8ToBase64,
 } from "@/lib/embed/encode";
+export { buildExportText, exportCopyLabel, frameHeightForSnapshot } from "@/lib/embed/export-output";
+export {
+  readCopiedSnapshotFingerprint,
+  snapshotFingerprint,
+  writeCopiedSnapshotFingerprint,
+} from "@/lib/embed/fingerprint";
+export { ADVANCED_FORMATS, FORMAT_PRESENTATION } from "@/lib/embed/formats";
+export { embedFrameHeightPx } from "@/lib/embed/frame-height";
+export {
+  buildDirectLink,
+  buildHtmlBadge,
+  buildLinkSnippet,
+  buildMarkdownBadge,
+  donationBadgeUrl,
+  donationEmbedUrl,
+  embedVisibilityQuery,
+  publicDonationUrl,
+} from "@/lib/embed/links";
 export {
   ensureEmbedCustomElement,
   loadEmbedRendererSource,
 } from "@/lib/embed/load-renderer";
 export {
+  EXPORT_PLATFORMS,
+  resolvePlatform,
+  type LinkPresentation,
+  type ResolvedPlatform,
+} from "@/lib/embed/platforms";
+export {
   buildIframeSnippet,
-  buildIframeSrcdoc,
   buildWebComponentElementSnippet,
   buildWebComponentSnippet,
-  IFRAME_DEFAULT_HEIGHT_PX,
-  IFRAME_RESIZE_MESSAGE_TYPE,
 } from "@/lib/embed/snippets";
 export {
   DEFAULT_EMBED_OPTIONS,
@@ -36,3 +63,7 @@ export {
   embedRendererPath,
   embedRendererUrl,
 } from "@/lib/embed/version";
+export {
+  embedVisibilityFromSearchParams,
+  FULL_EMBED_VISIBILITY,
+} from "@/lib/embed/visibility";

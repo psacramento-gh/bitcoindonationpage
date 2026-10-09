@@ -11,12 +11,14 @@ export function CopyButton({
   variant = "outline",
   resetMs = 1500,
   showCheck = false,
+  onCopied,
 }: {
   value: string;
   label?: string;
   variant?: VariantProps<typeof buttonVariants>["variant"];
   resetMs?: number;
   showCheck?: boolean;
+  onCopied?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const timeoutRef = useRef<number | null>(null);
@@ -34,6 +36,7 @@ export function CopyButton({
       return;
     }
     setCopied(true);
+    onCopied?.();
     if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current);
     timeoutRef.current = window.setTimeout(() => setCopied(false), resetMs);
   }

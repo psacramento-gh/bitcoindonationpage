@@ -150,6 +150,9 @@ export function ManageForm({
         <div className="flex flex-wrap gap-2">
           <ExportDrawer
             page={{ ...page, ...exportContent }}
+            pageId={page.id}
+            publicSlug={page.slug}
+            hasUnsavedChanges={isDirty}
             hallmarkIdentity={page.hallmarkIdentity}
             viewFullPageUrl={viewFullPageUrl}
             baseUrl={baseUrl}

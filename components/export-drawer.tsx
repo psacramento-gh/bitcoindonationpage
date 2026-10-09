@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
+import { PlatformIcon } from "@/components/platform-icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -13,31 +14,39 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  ADVANCED_FORMATS,
   buildEmbedSnapshot,
-  buildIframeSnippet,
-  buildIframeSrcdoc,
-  buildWebComponentSnippet,
+  buildExportText,
   DEFAULT_EMBED_OPTIONS,
+  donationEmbedUrl,
   EMBED_CUSTOM_ELEMENT,
-  embedRendererPath,
+  embedVisibilityQuery,
   escapeHtmlAttribute,
-  IFRAME_DEFAULT_HEIGHT_PX,
-  IFRAME_RESIZE_MESSAGE_TYPE,
+  exportCopyLabel,
+  FORMAT_PRESENTATION,
+  frameHeightForSnapshot,
+  EXPORT_PLATFORMS,
+  readCopiedSnapshotFingerprint,
+  resolvePlatform,
+  snapshotFingerprint,
+  writeCopiedSnapshotFingerprint,
   type EmbedFormat,
   type EmbedOptions,
+  type LinkPresentation,
+  type ResolvedPlatform,
 } from "@/lib/embed";
 import { encodeEmbedSnapshot } from "@/lib/embed/encode";
-import {
-  ensureEmbedCustomElement,
-  loadEmbedRendererSource,
-} from "@/lib/embed/load-renderer";
+import { ensureEmbedCustomElement } from "@/lib/embed/load-renderer";
+import type { ExportPlatform } from "@/lib/embed/platforms";
 import type { PageContent } from "@/lib/types";
 
 type ExportDrawerProps = {
   page: PageContent;
+  pageId: string;
+  publicSlug: string;
+  hasUnsavedChanges: boolean;
   hallmarkIdentity: string;
   viewFullPageUrl: string;
   baseUrl: string;
@@ -75,10 +84,13 @@ const CONTENT_OPTIONS: {
   },
 ];
 
+const LINK_PRESENTATIONS: { id: LinkPresentation; label: string }[] = [
+  { id: "url", label: "Link" },
+  { id: "html", label: "HTML" },
+  { id: "markdown", label: "Markdown" },
+];
+
 function deploymentOrigin(fallback: string): string {
-  // Renderer must be loaded from a host that actually serves this version.
-  // Prefer the current deployment (preview or production) over NEXT_PUBLIC_APP_URL,
-  // which often points at production even on preview deploys.
   if (typeof window !== "undefined" && window.location.origin) {
     return window.location.origin.replace(/\/$/, "");
   }
@@ -93,25 +105,34 @@ function canonicalOrigin(fallback: string): string {
 
 export function ExportDrawer({
   page,
+  pageId,
+  publicSlug,
+  hasUnsavedChanges,
   hallmarkIdentity,
   viewFullPageUrl,
   baseUrl,
 }: ExportDrawerProps) {
   const [open, setOpen] = useState(false);
-  const [format, setFormat] = useState<EmbedFormat>("web-component");
+  const [step, setStep] = useState<"platforms" | "variants" | "result">("platforms");
+  const [platformId, setPlatformId] = useState<string | null>(null);
+  const [variantId, setVariantId] = useState<string | null>(null);
+  const [formatOverride, setFormatOverride] = useState<EmbedFormat | null>(null);
+  const [linkPresentation, setLinkPresentation] = useState<LinkPresentation>("url");
   const [options, setOptions] = useState<EmbedOptions>(DEFAULT_EMBED_OPTIONS);
-  const [rendererSource, setRendererSource] = useState<string | null>(null);
-  const [rendererError, setRendererError] = useState<string | null>(null);
   const [elementReady, setElementReady] = useState(false);
+  const [rendererError, setRendererError] = useState<string | null>(null);
+  const [copiedFingerprint, setCopiedFingerprint] = useState<string | null>(null);
 
-  const rendererBaseUrl = deploymentOrigin(baseUrl);
+  const origin = deploymentOrigin(baseUrl);
   const siteOrigin = canonicalOrigin(baseUrl);
+  const slug = publicSlug || page.slug;
+  const platform = EXPORT_PLATFORMS.find((item) => item.id === platformId) ?? null;
+  const resolved = platformId ? resolvePlatform(platformId, variantId) : null;
+
   const absoluteViewFullPageUrl = useMemo(() => {
     if (/^https?:\/\//i.test(viewFullPageUrl)) return viewFullPageUrl;
     if (!siteOrigin) return viewFullPageUrl;
-    const path = viewFullPageUrl.startsWith("/")
-      ? viewFullPageUrl
-      : `/${viewFullPageUrl}`;
+    const path = viewFullPageUrl.startsWith("/") ? viewFullPageUrl : `/${viewFullPageUrl}`;
     return `${siteOrigin}${path}`;
   }, [viewFullPageUrl, siteOrigin]);
 
@@ -125,220 +146,455 @@ export function ExportDrawer({
       }),
     [page, hallmarkIdentity, absoluteViewFullPageUrl, options]
   );
-
   const encodedData = useMemo(() => encodeEmbedSnapshot(snapshot), [snapshot]);
+  const fingerprint = useMemo(() => snapshotFingerprint(encodedData), [encodedData]);
 
+  const effectiveFormat = formatOverride ?? resolved?.format ?? "web-component";
+  const usingRecommendation = formatOverride === null || formatOverride === resolved?.format;
+  const outputKind =
+    resolved && usingRecommendation
+      ? resolved.outputKind
+      : effectiveFormat === "link"
+        ? "link"
+        : "code";
+  const presentation = effectiveFormat === "link" ? linkPresentation : "url";
   const snippet = useMemo(() => {
-    if (format === "web-component") {
-      return buildWebComponentSnippet({
-        snapshot,
-        baseUrl: rendererBaseUrl || "https://bitcoindonationpage.example",
-      });
-    }
-    if (!rendererSource) {
-      return "Loading self-contained iframe code…";
-    }
-    return buildIframeSnippet({
+    if (!resolved || !origin || !slug) return "";
+    return buildExportText({
+      format: effectiveFormat,
+      outputKind,
+      linkPresentation: presentation,
+      origin,
+      slug,
       snapshot,
-      rendererSource,
+      options,
     });
-  }, [format, snapshot, rendererBaseUrl, rendererSource]);
+  }, [resolved, origin, slug, effectiveFormat, outputKind, presentation, snapshot, options]);
+  const copyLabel = exportCopyLabel({
+    format: effectiveFormat,
+    outputKind,
+    linkPresentation: presentation,
+  });
+  const behavior = FORMAT_PRESENTATION[effectiveFormat];
+  const instruction =
+    resolved && usingRecommendation ? resolved.instruction : behavior.overrideInstruction;
+  const embedUrl =
+    origin && slug ? donationEmbedUrl(origin, slug, embedVisibilityQuery(options)) : "";
+  const stale =
+    effectiveFormat === "web-component" &&
+    copiedFingerprint !== null &&
+    copiedFingerprint !== fingerprint;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || step !== "result" || effectiveFormat !== "web-component") return;
     let cancelled = false;
-    Promise.all([
-      loadEmbedRendererSource().then((source) => {
+    ensureEmbedCustomElement()
+      .then(() => {
+        if (!cancelled) {
+          setRendererError(null);
+          setElementReady(true);
+        }
+      })
+      .catch((error: unknown) => {
         if (cancelled) return;
-        setRendererError(null);
-        setRendererSource(source);
-      }),
-      ensureEmbedCustomElement().then(() => {
-        if (cancelled) return;
-        setRendererError(null);
-        setElementReady(true);
-      }),
-    ]).catch((error: unknown) => {
-      if (cancelled) return;
-      setRendererError(
-        error instanceof Error ? error.message : "Unable to load embed renderer."
-      );
-    });
+        setRendererError(error instanceof Error ? error.message : "Unable to load embed preview.");
+      });
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, step, effectiveFormat]);
+
+  function resetFlow() {
+    setStep("platforms");
+    setPlatformId(null);
+    setVariantId(null);
+    setFormatOverride(null);
+  }
+
+  function selectPlatform(next: ExportPlatform) {
+    setPlatformId(next.id);
+    setVariantId(null);
+    setFormatOverride(null);
+    setLinkPresentation(next.linkPresentation ?? "url");
+    setStep(next.variants ? "variants" : "result");
+  }
+
+  function selectVariant(nextVariantId: string, nextPresentation: LinkPresentation) {
+    setVariantId(nextVariantId);
+    setFormatOverride(null);
+    setLinkPresentation(nextPresentation);
+    setStep("result");
+  }
+
+  function rememberSnapshotCopy() {
+    if (effectiveFormat !== "web-component") return;
+    writeCopiedSnapshotFingerprint(pageId, fingerprint);
+    setCopiedFingerprint(fingerprint);
+  }
 
   function toggleOption(key: keyof EmbedOptions, checked: boolean) {
     setOptions((current) => ({ ...current, [key]: checked }));
   }
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
-        render={<Button type="button" variant="outline" className="h-11" />}
-      >
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) {
+          setCopiedFingerprint(readCopiedSnapshotFingerprint(pageId));
+          return;
+        }
+        resetFlow();
+      }}
+    >
+      <SheetTrigger render={<Button type="button" variant="outline" className="h-11" />}>
         Export
       </SheetTrigger>
       <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-xl">
         <SheetHeader>
-          <SheetTitle>Export embed</SheetTitle>
+          <SheetTitle>Export</SheetTitle>
           <SheetDescription>
-            Generate a static snapshot of your donation page to paste into a
-            blog or CMS. Regenerating is required to reflect later edits.
+            Choose where this page will go. Bitcoin Donation Page picks a format that works there.
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex flex-col gap-6 px-4 py-4">
-          <section className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium">Format</h3>
-            <Tabs
-              value={format}
-              onValueChange={(value) => setFormat(value as EmbedFormat)}
-            >
-              <TabsList className="h-auto w-full">
-                <TabsTrigger value="web-component" className="flex-1 px-3 py-2">
-                  Web Component
-                  <span className="ml-1 text-xs text-muted-foreground">
-                    (recommended)
-                  </span>
-                </TabsTrigger>
-                <TabsTrigger value="iframe" className="flex-1 px-3 py-2">
-                  iframe
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <p className="text-xs text-muted-foreground">
-              {format === "web-component"
-                ? `Loads a version-pinned renderer from ${rendererBaseUrl || ""}${embedRendererPath()}. Requires the host page to allow this <script>. Platforms that strip scripts from HTML blocks (including Ghost) will show nothing — use iframe there, or load the script via site-wide code injection.`
-                : "Self-contained data URI iframe. Works in CMSs that strip <script> tags (such as Ghost HTML cards). After pasting, it does not contact Bitcoin Donation Page."}
-            </p>
-          </section>
+          {step === "platforms" ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-base font-medium">Where will you put it?</h2>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {EXPORT_PLATFORMS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => selectPlatform(item)}
+                    className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-background px-2 py-3 text-center text-sm font-medium transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <PlatformIcon id={item.id} />
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
-          <section className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium">Included content</h3>
-            <p className="text-xs text-muted-foreground">
-              Payment methods are always included.
-            </p>
-            <div className="flex flex-col gap-3">
-              {CONTENT_OPTIONS.map((option) => (
-                <label
-                  key={option.key}
-                  className="flex cursor-pointer items-start gap-3"
-                >
-                  <Checkbox
-                    checked={options[option.key]}
-                    onCheckedChange={(checked) =>
-                      toggleOption(option.key, checked === true)
-                    }
-                    className="mt-0.5"
-                  />
-                  <span className="grid gap-0.5">
-                    <span className="text-sm font-medium">{option.label}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {option.hint}
-                    </span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </section>
+          {step === "variants" && platform?.variants ? (
+            <section className="flex flex-col gap-3">
+              <Button type="button" variant="ghost" className="h-9 w-fit px-2" onClick={resetFlow}>
+                Back
+              </Button>
+              <h2 className="text-base font-medium">{platform.label}</h2>
+              <p className="text-sm text-muted-foreground">{platform.variants.question}</p>
+              <div className="flex flex-col gap-2">
+                {platform.variants.options.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => selectVariant(option.id, option.linkPresentation ?? "url")}
+                    className="rounded-xl border border-border px-3 py-3 text-left transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <span className="block text-sm font-medium">{option.label}</span>
+                    {option.hint ? (
+                      <span className="mt-1 block text-xs text-muted-foreground">{option.hint}</span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
-          <section className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium">Preview</h3>
-            <div className="overflow-hidden rounded-xl bg-background p-3 ring-1 ring-foreground/10">
-              {rendererError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {rendererError}
-                </p>
-              ) : format === "web-component" ? (
-                elementReady ? (
-                  <div
-                    dangerouslySetInnerHTML={{
-                      __html: `<${EMBED_CUSTOM_ELEMENT} data="${escapeHtmlAttribute(encodedData)}"></${EMBED_CUSTOM_ELEMENT}>`,
-                    }}
-                  />
-                ) : (
-                  <p className="text-sm text-muted-foreground">Loading preview…</p>
-                )
-              ) : rendererSource ? (
-                <IframePreview
-                  encodedData={encodedData}
-                  rendererSource={rendererSource}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">Loading preview…</p>
-              )}
-            </div>
-          </section>
-
-          <section className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label htmlFor="embed-code" className="text-sm font-medium">
-                Code
-              </Label>
-              <CopyButton
-                value={format === "iframe" && !rendererSource ? "" : snippet}
-                label="Copy code"
-              />
-            </div>
-            <Textarea
-              id="embed-code"
-              readOnly
-              value={snippet}
-              className="min-h-48 font-mono text-xs"
-              spellCheck={false}
+          {step === "result" && resolved ? (
+            <ResultScreen
+              resolved={resolved}
+              behaviorTitle={behavior.title}
+              behaviorSummary={behavior.summary}
+              instruction={instruction}
+              planNote={usingRecommendation ? resolved.planNote : undefined}
+              showEmbedUrl={Boolean(usingRecommendation && resolved.showEmbedUrl)}
+              embedUrl={embedUrl}
+              emailDelivery={effectiveFormat === "link" && usingRecommendation && resolved.emailDelivery}
+              effectiveFormat={effectiveFormat}
+              options={options}
+              onToggleOption={toggleOption}
+              linkPresentation={presentation}
+              onLinkPresentation={setLinkPresentation}
+              snippet={snippet}
+              copyLabel={copyLabel}
+              onCopied={rememberSnapshotCopy}
+              stale={stale}
+              onUseLink={() => {
+                setFormatOverride("link");
+                setLinkPresentation(resolved.linkPresentation);
+              }}
+              onFormat={(format) => {
+                if (format === resolved.format) {
+                  setFormatOverride(null);
+                  return;
+                }
+                setFormatOverride(format);
+                if (format === "link") setLinkPresentation(resolved.linkPresentation);
+              }}
+              elementReady={elementReady}
+              rendererError={rendererError}
+              encodedData={encodedData}
+              previewHeight={frameHeightForSnapshot(snapshot)}
+              hasUnsavedChanges={hasUnsavedChanges && effectiveFormat === "iframe"}
+              onBack={() => {
+                setFormatOverride(null);
+                setStep(platform?.variants ? "variants" : "platforms");
+              }}
             />
-          </section>
+          ) : null}
         </div>
       </SheetContent>
     </Sheet>
   );
 }
 
-function IframePreview({
+function ResultScreen({
+  resolved,
+  behaviorTitle,
+  behaviorSummary,
+  instruction,
+  planNote,
+  showEmbedUrl,
+  embedUrl,
+  emailDelivery,
+  effectiveFormat,
+  options,
+  onToggleOption,
+  linkPresentation,
+  onLinkPresentation,
+  snippet,
+  copyLabel,
+  onCopied,
+  stale,
+  onUseLink,
+  onFormat,
+  elementReady,
+  rendererError,
   encodedData,
-  rendererSource,
+  previewHeight,
+  hasUnsavedChanges,
+  onBack,
 }: {
+  resolved: ResolvedPlatform;
+  behaviorTitle: string;
+  behaviorSummary: string;
+  instruction: string;
+  planNote?: string;
+  showEmbedUrl: boolean;
+  embedUrl: string;
+  emailDelivery: boolean;
+  effectiveFormat: EmbedFormat;
+  options: EmbedOptions;
+  onToggleOption: (key: keyof EmbedOptions, checked: boolean) => void;
+  linkPresentation: LinkPresentation;
+  onLinkPresentation: (presentation: LinkPresentation) => void;
+  snippet: string;
+  copyLabel: string;
+  onCopied: () => void;
+  stale: boolean;
+  onUseLink: () => void;
+  onFormat: (format: EmbedFormat) => void;
+  elementReady: boolean;
+  rendererError: string | null;
   encodedData: string;
-  rendererSource: string;
+  previewHeight: number;
+  hasUnsavedChanges: boolean;
+  onBack: () => void;
 }) {
-  const srcdoc = useMemo(
-    () =>
-      buildIframeSrcdoc({
-        dataAttr: escapeHtmlAttribute(encodedData),
-        rendererSource,
-      }),
-    [encodedData, rendererSource]
-  );
-
-  useEffect(() => {
-    function onMessage(event: MessageEvent) {
-      const data = event.data as { type?: string; height?: number } | null;
-      if (!data || data.type !== IFRAME_RESIZE_MESSAGE_TYPE) return;
-      const frame = document.getElementById(
-        "bdp-export-preview-frame"
-      ) as HTMLIFrameElement | null;
-      if (!frame || event.source !== frame.contentWindow) return;
-      const next = Number(data.height);
-      if (!Number.isFinite(next) || next < 1) return;
-      frame.style.height = `${Math.ceil(next)}px`;
-    }
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
+  const heading = resolved.variantLabel
+    ? `${resolved.platformLabel} · ${resolved.variantLabel}`
+    : resolved.platformLabel;
 
   return (
-    <iframe
-      id="bdp-export-preview-frame"
-      title="Embed preview"
-      allow="clipboard-write"
-      className="w-full border-0 bg-transparent"
-      style={{
-        minHeight: IFRAME_DEFAULT_HEIGHT_PX,
-        height: IFRAME_DEFAULT_HEIGHT_PX,
-      }}
-      srcDoc={srcdoc}
-    />
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <Button type="button" variant="ghost" className="h-9 w-fit px-2" onClick={onBack}>
+          Back
+        </Button>
+        <h2 className="text-base font-medium">{heading}</h2>
+        <p className="text-sm">{instruction}</p>
+        {planNote ? <p className="text-sm text-muted-foreground">{planNote}</p> : null}
+        {emailDelivery ? (
+          <p className="text-sm text-muted-foreground">
+            Add the badge or button in the email tool and link it to your public donation page.
+            Pasting raw HTML or Markdown into a normal email editor will not create the button.
+          </p>
+        ) : null}
+        {showEmbedUrl ? (
+          <p className="text-sm text-muted-foreground break-all">Embed URL: {embedUrl}</p>
+        ) : null}
+      </div>
+
+      <section className="rounded-xl bg-muted/50 px-3 py-3">
+        <h3 className="text-sm font-medium">{behaviorTitle}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">{behaviorSummary}</p>
+      </section>
+
+      {stale ? (
+        <section className="rounded-xl border border-border px-3 py-3">
+          <p className="text-sm font-medium">Your embedded version may be out of date.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Generate updated code and replace the snippet already on your site. Existing embeds are left unchanged until you paste the new code.
+          </p>
+          <CopyButton
+            value={snippet}
+            label="Generate updated code"
+            variant="default"
+            onCopied={onCopied}
+          />
+        </section>
+      ) : null}
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-sm font-medium">Included content</h3>
+        <label className="flex items-start gap-3">
+          <Checkbox checked disabled className="mt-0.5" />
+          <span className="grid gap-0.5">
+            <span className="text-sm font-medium">Payment methods</span>
+            <span className="text-xs text-muted-foreground">
+              Always included. Your donation page decides which methods exist.
+            </span>
+          </span>
+        </label>
+        {CONTENT_OPTIONS.map((option) => (
+          <label key={option.key} className="flex cursor-pointer items-start gap-3">
+            <Checkbox
+              checked={options[option.key]}
+              onCheckedChange={(checked) => onToggleOption(option.key, checked === true)}
+              className="mt-0.5"
+            />
+            <span className="grid gap-0.5">
+              <span className="text-sm font-medium">{option.label}</span>
+              <span className="text-xs text-muted-foreground">{option.hint}</span>
+            </span>
+          </label>
+        ))}
+      </section>
+
+      {effectiveFormat === "link" ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Link format">
+          {LINK_PRESENTATIONS.map((item) => (
+            <Button
+              key={item.id}
+              type="button"
+              variant={linkPresentation === item.id ? "default" : "outline"}
+              className="h-9"
+              aria-pressed={linkPresentation === item.id}
+              onClick={() => onLinkPresentation(item.id)}
+            >
+              {item.label}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
+      {hasUnsavedChanges ? (
+        <p className="text-sm text-muted-foreground">
+          Save your page first. The live embed shows the saved donation page.
+        </p>
+      ) : null}
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-sm font-medium">Preview</h3>
+        <div className="overflow-hidden rounded-xl bg-background p-3 ring-1 ring-foreground/10">
+          {effectiveFormat === "web-component" ? (
+            rendererError ? (
+              <p className="text-sm text-destructive" role="alert">
+                {rendererError}
+              </p>
+            ) : elementReady ? (
+              <div
+                dangerouslySetInnerHTML={{
+                  __html: `<${EMBED_CUSTOM_ELEMENT} data="${escapeHtmlAttribute(encodedData)}"></${EMBED_CUSTOM_ELEMENT}>`,
+                }}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">Loading preview…</p>
+            )
+          ) : effectiveFormat === "iframe" ? (
+            <iframe
+              title="Embed preview"
+              src={embedUrl}
+              allow="clipboard-write"
+              className="w-full border-0 bg-transparent"
+              style={{ height: previewHeight }}
+            />
+          ) : linkPresentation === "url" ? (
+            <a href={snippet} className="text-sm font-medium underline-offset-4 hover:underline">
+              {snippet}
+            </a>
+          ) : (
+            <div dangerouslySetInnerHTML={{ __html: linkPresentation === "html" ? snippet : "" }} />
+          )}
+          {effectiveFormat === "link" && linkPresentation === "markdown" ? (
+            <p className="font-mono text-xs break-all">{snippet}</p>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label htmlFor="embed-code" className="text-sm font-medium">
+            {copyLabel === "Copy link" ? "Link" : "Code"}
+          </Label>
+          <CopyButton value={snippet} label={copyLabel} onCopied={onCopied} />
+        </div>
+        <Textarea
+          id="embed-code"
+          readOnly
+          value={snippet}
+          className="min-h-40 font-mono text-xs"
+          spellCheck={false}
+        />
+        {effectiveFormat !== "link" ? (
+          <button
+            type="button"
+            className="w-fit text-left text-sm font-medium underline-offset-4 hover:underline"
+            onClick={onUseLink}
+          >
+            Embed not working? Use the link version instead.
+          </button>
+        ) : null}
+      </section>
+
+      <details className="rounded-xl border border-border px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium">Advanced</summary>
+        <fieldset className="mt-3 flex flex-col gap-3">
+          <legend className="sr-only">Embed format</legend>
+          {ADVANCED_FORMATS.map((format) => {
+            const detail = FORMAT_PRESENTATION[format];
+            return (
+              <label key={format} className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="radio"
+                  name="embed-format"
+                  className="mt-1"
+                  checked={effectiveFormat === format}
+                  onChange={() => onFormat(format)}
+                />
+                <span className="grid gap-0.5">
+                  <span className="text-sm font-medium">
+                    {detail.name}
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      {detail.advancedLabel}
+                    </span>
+                  </span>
+                  <span className="text-xs text-muted-foreground">{detail.advancedDescription}</span>
+                  {format === resolved.format ? (
+                    <span className="text-xs text-muted-foreground">
+                      Recommended for {resolved.platformLabel}
+                    </span>
+                  ) : null}
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+      </details>
+    </div>
   );
 }

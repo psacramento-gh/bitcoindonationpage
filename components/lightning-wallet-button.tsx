@@ -3,16 +3,11 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getWebLnProvider } from "@/lib/webln";
-import { handoffLightningPayment, type WalletHandoffResult } from "@/lib/wallet-handoff";
-
-const WALLET_OPEN_FAILED = "⚠ Could not open a compatible Lightning wallet on this device.";
-
-const STATUS_COPY: Record<WalletHandoffResult["status"], { title: string; hint?: string }> = {
-  opened: { title: "Payment opened in your wallet." },
-  cancelled: { title: "Payment cancelled." },
-  "wallet-error": { title: WALLET_OPEN_FAILED },
-  unavailable: { title: WALLET_OPEN_FAILED },
-};
+import {
+  handoffLightningPayment,
+  walletStatusMessage,
+  type WalletHandoffResult,
+} from "@/lib/wallet-handoff";
 
 export function LightningWalletButton({ lightningAddress }: { lightningAddress: string }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -40,7 +35,7 @@ export function LightningWalletButton({ lightningAddress }: { lightningAddress: 
     if (restoreFocus) buttonRef.current?.focus();
   }
 
-  const message = status && status !== "opening" ? STATUS_COPY[status] : null;
+  const message = status && status !== "opening" ? walletStatusMessage(status) : null;
   const visible = status !== null;
 
   return (
@@ -67,8 +62,7 @@ export function LightningWalletButton({ lightningAddress }: { lightningAddress: 
         aria-live="polite"
       >
         {status === "opening" ? "Opening wallet…" : null}
-        {message ? <span className="block">{message.title}</span> : null}
-        {message?.hint ? <span className="block">{message.hint}</span> : null}
+        {message ? <span className="block">{message}</span> : null}
       </p>
     </>
   );

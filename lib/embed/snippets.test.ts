@@ -1,10 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  buildIframeSnippet,
-  buildWebComponentSnippet,
-} from "@/lib/embed/snippets";
+import { buildIframeSnippet, buildWebComponentSnippet } from "@/lib/embed/snippets";
 import type { EmbedSnapshot } from "@/lib/embed/types";
 import {
   EMBED_CUSTOM_ELEMENT,
@@ -17,8 +14,6 @@ const snapshot: EmbedSnapshot = {
   methods: [{ id: "lightning", value: "me@example.com" }],
   viewFullPageUrl: "https://bitcoindonationpage.example/creator",
 };
-
-const rendererSource = "export {};\ncustomElements.define('bitcoin-donation-page', class extends HTMLElement {});";
 
 describe("embed snippets", () => {
   it("pins the web component renderer version", () => {
@@ -36,20 +31,19 @@ describe("embed snippets", () => {
     expect(snippet).not.toContain('type="module"');
   });
 
-  it("inlines the renderer for iframe and avoids BDP script requests", () => {
+  it("points the iframe at the live embed page", () => {
     const snippet = buildIframeSnippet({
-      snapshot,
-      rendererSource,
+      src: "https://bitcoindonationpage.example/creator/embed",
+      heightPx: 408,
     });
 
     expect(snippet).toContain("<iframe");
-    expect(snippet).toContain('src="data:text/html;charset=utf-8;base64,');
+    expect(snippet).toContain('src="https://bitcoindonationpage.example/creator/embed"');
+    expect(snippet).toContain("height:408px");
     expect(snippet).toContain('allow="clipboard-write"');
-    expect(snippet).toContain("document.currentScript");
-    expect(snippet).toContain("previousElementSibling");
-    expect(snippet).toContain("bdp-embed-resize");
-    expect(snippet).not.toMatch(/src=["']https:\/\/bitcoindonationpage\.example\/embed\//);
-    expect(snippet).not.toMatch(/\sid="/);
+    expect(snippet).not.toContain("min-height");
+    expect(snippet).not.toContain("<script");
+    expect(snippet).not.toContain("data:text/html");
   });
 
   it("matches the published renderer filename to the version constant", () => {

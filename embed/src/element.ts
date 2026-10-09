@@ -10,7 +10,7 @@ import {
   PAYMENT_METHODS,
   type PaymentMethodCopy,
 } from "../../lib/payment-methods";
-import { handoffLightningPayment } from "../../lib/wallet-handoff";
+import { handoffLightningPayment, walletStatusMessage } from "../../lib/wallet-handoff";
 import { getWebLnProvider } from "../../lib/webln";
 import { qrSvg } from "./qr";
 import { EMBED_STYLES } from "./styles";
@@ -323,20 +323,9 @@ export class BitcoinDonationPageElement extends HTMLElement {
             method.value,
             getWebLnProvider()
           );
-          const messages: Record<typeof result.status, string> = {
-            opened: "Payment opened in your wallet.",
-            cancelled: "Payment cancelled.",
-            "wallet-error":
-              "⚠ Could not open a compatible Lightning wallet on this device.",
-            unavailable:
-              "⚠ Could not open a compatible Lightning wallet on this device.",
-          };
-          this.#walletStatus.set(key, messages[result.status]);
+          this.#walletStatus.set(key, walletStatusMessage(result.status));
         } catch {
-          this.#walletStatus.set(
-            key,
-            "⚠ Could not open a compatible Lightning wallet on this device."
-          );
+          this.#walletStatus.set(key, walletStatusMessage("unconfirmed"));
         } finally {
           this.#walletBusy.delete(key);
           this.#render();
