@@ -2,18 +2,23 @@ import Link from "next/link";
 import { DonationPageView } from "@/components/donation-page-view";
 import { APP_NAME, EXAMPLE_PAGE_SLUG } from "@/lib/constants";
 import { getPageBySlug } from "@/lib/db/queries";
+import { EXAMPLE_PAGE_PREVIEW } from "@/lib/example-page";
 import { isPageDeactivated } from "@/lib/moderation";
-import type { PublicPage } from "@/lib/types";
+import type { PageContent } from "@/lib/types";
 
 export async function ExampleDonationPage() {
-  let page: PublicPage | null;
+  let page: PageContent = EXAMPLE_PAGE_PREVIEW;
+  let hallmarkIdentity = EXAMPLE_PAGE_SLUG;
+
   try {
-    page = await getPageBySlug(EXAMPLE_PAGE_SLUG);
+    const live = await getPageBySlug(EXAMPLE_PAGE_SLUG);
+    if (live && !isPageDeactivated(live.status)) {
+      page = live;
+      hallmarkIdentity = live.hallmarkIdentity;
+    }
   } catch (error) {
     console.error("Failed to load the example donation page", error);
-    return null;
   }
-  if (!page || isPageDeactivated(page.status)) return null;
 
   return (
     <section id="example" className="grid gap-6 scroll-mt-8">
@@ -37,8 +42,20 @@ export async function ExampleDonationPage() {
             {APP_NAME.toLowerCase().replaceAll(" ", "")}.app/{EXAMPLE_PAGE_SLUG}
           </div>
         </div>
-        <div className="max-h-[32rem] overflow-auto p-4 sm:p-6">
-          <DonationPageView page={page} hallmarkIdentity={page.hallmarkIdentity} headingLevel="none" />
+        <div className="max-h-[28rem] overflow-auto p-4 sm:p-6">
+          <DonationPageView
+            page={page}
+            hallmarkIdentity={hallmarkIdentity}
+            headingLevel="none"
+            variant="embed"
+            visibility={{
+              avatar: true,
+              title: true,
+              description: true,
+              links: false,
+              viewFullPage: false,
+            }}
+          />
         </div>
       </div>
 

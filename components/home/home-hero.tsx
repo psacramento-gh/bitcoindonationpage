@@ -1,4 +1,5 @@
 import { CtaLink } from "@/components/cta-link";
+import { Button } from "@/components/ui/button";
 
 export function HomeHero() {
   return (
@@ -14,9 +15,9 @@ export function HomeHero() {
       </p>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <CtaLink href="/create">Create your donation page</CtaLink>
-        <CtaLink href="/#example" variant="outline">
+        <Button nativeButton={false} render={<a href="#example" />} variant="outline" className="h-11 px-4">
           See an example
-        </CtaLink>
+        </Button>
       </div>
       <p className="text-sm text-muted-foreground">
         Free and open source. Edit your page anytime with your Edit Key.

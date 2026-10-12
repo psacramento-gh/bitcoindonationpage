@@ -20,11 +20,14 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
           "flex h-14 items-center justify-between gap-3"
         )}
       >
-        <Link href="/" className="shrink-0 text-sm font-medium tracking-tight">
+        <Link
+          href="/"
+          className="min-w-0 truncate text-sm font-medium tracking-tight sm:min-w-fit sm:overflow-visible sm:whitespace-nowrap"
+        >
           {APP_NAME}
         </Link>
         {!compact ? (
-          <nav className="flex min-w-0 items-center gap-1" aria-label="Primary">
+          <nav className="flex shrink-0 items-center gap-1" aria-label="Primary">
             <div className="mr-1 hidden items-center gap-1 md:flex">
               <NavLink href="/#how-it-works" className="px-2.5">
                 How it works
@@ -49,14 +52,16 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
               render={<Link href="/visit" />}
               variant="outline"
               size="sm"
-              className="h-9 px-3"
+              className="h-9 px-2.5 sm:px-3"
             >
-              Edit page
+              <span className="sm:hidden">Edit</span>
+              <span className="hidden sm:inline">Edit page</span>
             </Button>
-            <CtaLink href="/create" className="h-9 px-3 text-sm">
-              Create page
+            <CtaLink href="/create" className="h-9 px-2.5 text-sm sm:px-3">
+              <span className="sm:hidden">Create</span>
+              <span className="hidden sm:inline">Create page</span>
             </CtaLink>
-            <ThemeToggle />
+            <ThemeToggle className="size-9" />
           </nav>
         ) : (
           <nav className="flex items-center gap-1">
