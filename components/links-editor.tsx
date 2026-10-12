@@ -8,6 +8,10 @@ import { createDraftLink, type DraftLink } from "@/lib/types";
 import type { LinkFieldErrors } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
+function sameIds(left: string[], right: string[]) {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
+}
+
 export function LinksEditor({
   links,
   onChange,
@@ -19,16 +23,32 @@ export function LinksEditor({
   linkErrors?: LinkFieldErrors[];
   sectionError?: string;
 }) {
-  const linksRef = useRef(links);
   const [seededIds] = useState(() => new Set(links.map((link) => link.id)));
-  const [leaving, setLeaving] = useState<Set<string>>(() => new Set());
-  const leavingRef = useRef(leaving);
+  const [ghosts, setGhosts] = useState<DraftLink[]>([]);
+  const [order, setOrder] = useState<string[]>(() => links.map((link) => link.id));
   const removeTimers = useRef(new Map<string, number>());
 
-  useEffect(() => {
-    linksRef.current = links;
-    leavingRef.current = leaving;
-  }, [links, leaving]);
+  const liveIds = new Set(links.map((link) => link.id));
+  const ghostIds = new Set(ghosts.map((link) => link.id));
+  const nextOrder = order.filter((id) => liveIds.has(id) || ghostIds.has(id));
+  const seen = new Set(nextOrder);
+  for (const link of links) {
+    if (!seen.has(link.id)) nextOrder.push(link.id);
+  }
+  if (!sameIds(order, nextOrder)) {
+    setOrder(nextOrder);
+  }
+
+  const byId = new Map<string, DraftLink>();
+  for (const link of links) byId.set(link.id, link);
+  for (const ghost of ghosts) {
+    if (!byId.has(ghost.id)) byId.set(ghost.id, ghost);
+  }
+  const rows = (sameIds(order, nextOrder) ? order : nextOrder)
+    .flatMap((id) => {
+      const link = byId.get(id);
+      return link ? [link] : [];
+    });
 
   useEffect(() => {
     const timers = removeTimers.current;
@@ -54,23 +74,19 @@ export function LinksEditor({
       window.clearTimeout(timer);
       removeTimers.current.delete(id);
     }
-    if (!leavingRef.current.has(id)) return;
-    onChange(linksRef.current.filter((link) => link.id !== id));
-    setLeaving((current) => {
-      if (!current.has(id)) return current;
-      const next = new Set(current);
-      next.delete(id);
-      return next;
-    });
+    setGhosts((current) =>
+      current.some((link) => link.id === id) ? current.filter((link) => link.id !== id) : current
+    );
   }
 
   function removeLink(id: string) {
-    if (leavingRef.current.has(id)) return;
-    setLeaving((current) => {
-      const next = new Set(current);
-      next.add(id);
-      return next;
-    });
+    if (ghostIds.has(id) || removeTimers.current.has(id)) return;
+    const link = links.find((item) => item.id === id);
+    if (!link) return;
+    // The draft drops the link now. The ghost only keeps the row mounted for the fade,
+    // so leaving this step cannot save a link the user already removed.
+    setGhosts((current) => [...current, link]);
+    onChange(links.filter((item) => item.id !== id));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = window.setTimeout(() => finishRemove(id), reduce ? 120 : 160);
     removeTimers.current.set(id, timer);
@@ -88,15 +104,17 @@ export function LinksEditor({
         </p>
       </div>
 
-      {links.length > 0 ? (
+      {rows.length > 0 ? (
         <ul className="grid gap-4">
-          {links.map((link, index) => {
-            const errors = linkErrors[index] ?? {};
+          {rows.map((link) => {
+            const parentIndex = links.findIndex((item) => item.id === link.id);
+            const errors = parentIndex >= 0 ? (linkErrors[parentIndex] ?? {}) : {};
             const isNew = !seededIds.has(link.id);
-            const isLeaving = leaving.has(link.id);
+            const isLeaving = ghostIds.has(link.id) && parentIndex < 0;
             return (
               <li
                 key={link.id}
+                inert={isLeaving}
                 className={cn(
                   "link-row grid gap-3 rounded-xl p-4 ring-1 ring-foreground/10",
                   isNew && "is-new",
