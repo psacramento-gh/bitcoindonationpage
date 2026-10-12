@@ -41,7 +41,7 @@ export async function ExampleDonationPage() {
             <span className="size-2.5 rounded-full bg-foreground/15" />
           </div>
           <div className="min-w-0 flex-1 truncate rounded-md bg-background px-3 py-1 text-center text-xs text-muted-foreground">
-            {APP_NAME.toLowerCase().replaceAll(" ", "")}.app/{EXAMPLE_PAGE_SLUG}
+            {APP_NAME.toLowerCase().replaceAll(" ", "")}.org/{EXAMPLE_PAGE_SLUG}
           </div>
         </div>
         <div className="max-h-[28rem] overflow-auto p-4 sm:p-6">

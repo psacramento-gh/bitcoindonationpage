@@ -10,7 +10,7 @@ export function HomeHero() {
       </h1>
       <p className="max-w-2xl text-lg text-muted-foreground text-pretty">
         Create a professional page where people can support your work using Lightning Address, BOLT12, Silent
-        Payments or BIP47. No personal-data signup, no fees and no reusable Bitcoin address. Donations go
+        Payments or BIP47. No personal-data signup, no platform fees and no reusable Bitcoin address. Donations go
         directly to your wallet.
       </p>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
