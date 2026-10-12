@@ -1,68 +1,63 @@
-import {
-  BitcoinIcon,
-  EyeOffIcon,
-  KeyRoundIcon,
-  ShieldCheckIcon,
-  UserRoundXIcon,
-  WalletIcon,
-} from "lucide-react";
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { CtaLink } from "@/components/cta-link";
 import { ExampleDonationPage } from "@/components/example-donation-page";
+import { HomeAudience } from "@/components/home/home-audience";
+import { HomeDirectWallet } from "@/components/home/home-direct-wallet";
+import { HomeFinalCta } from "@/components/home/home-final-cta";
+import { HomeFree } from "@/components/home/home-free";
+import { HomeHero } from "@/components/home/home-hero";
+import { HomeHowItWorks } from "@/components/home/home-how-it-works";
+import { HomeOpenSource } from "@/components/home/home-open-source";
+import { HomePaymentMethods } from "@/components/home/home-payment-methods";
+import { HomeProblem } from "@/components/home/home-problem";
+import { HomeTrustStrip } from "@/components/home/home-trust-strip";
 import { HomeFaq } from "@/components/home-faq";
 import { DonationPageSkeleton } from "@/components/route-loading";
+import { HOME_SHELL_INNER_CLASS } from "@/components/site-chrome";
 import { APP_NAME } from "@/lib/constants";
 
-const features = [
-  { text: "No account required", icon: UserRoundXIcon },
-  { text: "Bitcoin only", icon: BitcoinIcon },
-  { text: "We never hold your funds", icon: ShieldCheckIcon },
-  { text: "Payments go directly to your wallet", icon: WalletIcon },
-  { text: "No donation tracking", icon: EyeOffIcon },
-  { text: "Edit your page with your Edit Key", icon: KeyRoundIcon },
-];
+const homeTitle = `${APP_NAME} — Receive Bitcoin Support Privately`;
+const homeDescription =
+  "Create a free, open-source Bitcoin donation page using Lightning Address, BOLT12, Silent Payments and BIP47. No personal-data signup or platform fees. Donations go directly to your wallet.";
+
+export const metadata: Metadata = {
+  title: {
+    absolute: homeTitle,
+  },
+  description: homeDescription,
+  openGraph: {
+    title: homeTitle,
+    description: homeDescription,
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: homeTitle,
+    description: homeDescription,
+  },
+};
 
 export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   return (
-    <div className="grid gap-12">
-      <section className="grid gap-6">
-        <p className="text-sm font-medium text-primary">Bitcoin only · No account · No custody</p>
-        <h1 className="text-4xl font-medium tracking-tight text-balance">
-          Receive Bitcoin donations privately
-        </h1>
-        <p className="max-w-xl text-lg text-muted-foreground text-pretty">
-          Create a simple donation page with Lightning and privacy-conscious Bitcoin payment methods. No account. No custody. Payments go directly to your wallet.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <CtaLink href="/create">Create donation page</CtaLink>
-          <CtaLink href="/visit" variant="outline">
-            Edit an existing page
-          </CtaLink>
-        </div>
-      </section>
-      <section className="grid gap-4">
-        <h2 className="text-sm font-medium text-muted-foreground">How it works</h2>
-        <ul className="grid gap-3 text-sm sm:grid-cols-2">
-          {features.map(({ text, icon: Icon }) => (
-            <li key={text} className="flex items-center gap-3 rounded-xl bg-muted/60 px-4 py-3">
-              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              {text}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <Suspense fallback={<DonationPageSkeleton />}>
-        <ExampleDonationPage />
-      </Suspense>
-      <HomeFaq />
-      <section className="grid gap-3 text-sm text-muted-foreground">
-        <h2 className="text-foreground font-medium">Payment methods</h2>
-        <p>
-          {APP_NAME} supports Lightning Address, BOLT 12, Silent Payments, and BIP47. Add any one or more of these methods. Traditional reusable Bitcoin addresses are not supported.
-        </p>
-      </section>
+    <div className={HOME_SHELL_INNER_CLASS}>
+      <div className="grid gap-16 sm:gap-20">
+        <HomeHero />
+        <HomeTrustStrip />
+        <HomeProblem />
+        <HomeHowItWorks />
+        <Suspense fallback={<DonationPageSkeleton />}>
+          <ExampleDonationPage />
+        </Suspense>
+        <HomePaymentMethods />
+        <HomeDirectWallet />
+        <HomeOpenSource />
+        <HomeAudience />
+        <HomeFree />
+        <HomeFaq />
+        <HomeFinalCta />
+      </div>
     </div>
   );
 }

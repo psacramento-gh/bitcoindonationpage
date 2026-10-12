@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { CtaLink } from "@/components/cta-link";
 import { InlineNavLink, NavLink } from "@/components/nav-link";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { APP_NAME } from "@/lib/constants";
+import { Button } from "@/components/ui/button";
+import { APP_NAME, EXAMPLE_PAGE_SLUG, GITHUB_REPO_URL } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export const SHELL_INNER_CLASS = "mx-auto w-full max-w-2xl px-4";
+export const HOME_SHELL_INNER_CLASS = "mx-auto w-full max-w-3xl px-4";
 export const ADMIN_SHELL_INNER_CLASS = "mx-auto w-full max-w-6xl px-4";
 export const PAGE_TITLE_CLASS = "text-2xl font-medium tracking-tight";
 
@@ -13,26 +16,53 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
     <header className="border-b bg-background/80 backdrop-blur">
       <div
         className={cn(
-          compact ? ADMIN_SHELL_INNER_CLASS : SHELL_INNER_CLASS,
+          compact ? ADMIN_SHELL_INNER_CLASS : HOME_SHELL_INNER_CLASS,
           "flex h-14 items-center justify-between gap-3"
         )}
       >
-        <Link href="/" className="text-sm font-medium tracking-tight">
+        <Link href="/" className="shrink-0 text-sm font-medium tracking-tight">
           {APP_NAME}
         </Link>
-        <nav className="flex items-center gap-1">
-          {!compact ? (
-            <>
-              <NavLink href="/create" className="px-3">
-                Create
+        {!compact ? (
+          <nav className="flex min-w-0 items-center gap-1" aria-label="Primary">
+            <div className="mr-1 hidden items-center gap-1 md:flex">
+              <NavLink href="/#how-it-works" className="px-2.5">
+                How it works
               </NavLink>
-              <NavLink href="/visit" className="px-3">
-                Edit
+              <NavLink href="/#example" className="px-2.5">
+                Example
               </NavLink>
-            </>
-          ) : null}
-          <ThemeToggle />
-        </nav>
+              <NavLink href="/#faq" className="px-2.5">
+                FAQ
+              </NavLink>
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center px-2.5 text-sm text-muted-foreground hover:text-foreground"
+              >
+                GitHub
+              </a>
+            </div>
+            <Button
+              nativeButton={false}
+              render={<Link href="/visit" />}
+              variant="outline"
+              size="sm"
+              className="h-9 px-3"
+            >
+              Edit page
+            </Button>
+            <CtaLink href="/create" className="h-9 px-3 text-sm">
+              Create page
+            </CtaLink>
+            <ThemeToggle />
+          </nav>
+        ) : (
+          <nav className="flex items-center gap-1">
+            <ThemeToggle />
+          </nav>
+        )}
       </div>
     </header>
   );
@@ -43,15 +73,43 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
     <footer className="mt-auto border-t">
       <div
         className={cn(
-          compact ? ADMIN_SHELL_INNER_CLASS : SHELL_INNER_CLASS,
-          "flex flex-wrap items-center justify-between gap-3 py-6 text-sm text-muted-foreground"
+          compact ? ADMIN_SHELL_INNER_CLASS : HOME_SHELL_INNER_CLASS,
+          "grid gap-6 py-8 text-sm text-muted-foreground"
         )}
       >
-        <p>Payments go directly to the recipient wallet.</p>
-        <div className="flex gap-4">
-          <InlineNavLink href="/privacy">Privacy</InlineNavLink>
-          <InlineNavLink href="/visit">Edit a page</InlineNavLink>
-        </div>
+        {!compact ? (
+          <>
+            <p>Open-source software for receiving Bitcoin support.</p>
+            <div className="flex flex-wrap gap-x-10 gap-y-6">
+              <div className="grid gap-2">
+                <p className="font-medium text-foreground">Product</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-2">
+                  <InlineNavLink href="/create">Create</InlineNavLink>
+                  <InlineNavLink href="/visit">Edit</InlineNavLink>
+                  <InlineNavLink href={`/${EXAMPLE_PAGE_SLUG}`}>Example</InlineNavLink>
+                  <InlineNavLink href="/#payment-methods">Payment methods</InlineNavLink>
+                  <InlineNavLink href="/#faq">FAQ</InlineNavLink>
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <p className="font-medium text-foreground">Project</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-2">
+                  <a
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center hover:text-foreground"
+                  >
+                    GitHub
+                  </a>
+                  <InlineNavLink href="/privacy">Privacy</InlineNavLink>
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <p>Payments go directly to the recipient wallet.</p>
+        )}
       </div>
     </footer>
   );

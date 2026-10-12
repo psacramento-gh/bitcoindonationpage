@@ -30,7 +30,7 @@ export function DonationPageView({
 }: {
   page: PageContent;
   hallmarkIdentity: string;
-  headingLevel?: 1 | 2;
+  headingLevel?: 1 | 2 | "none";
   variant?: "page" | "embed";
   visibility?: EmbedVisibility;
   viewFullPageUrl?: string;
@@ -51,8 +51,8 @@ export function DonationPageView({
         links: true,
         viewFullPage: false,
       };
-  const TitleTag = headingLevel === 1 ? "h1" : "h2";
-  const SectionTag = headingLevel === 1 ? "h2" : "h3";
+  const TitleTag = headingLevel === 1 ? "h1" : headingLevel === 2 ? "h2" : "p";
+  const SectionTag = headingLevel === 1 ? "h2" : headingLevel === 2 ? "h3" : "p";
   const links = show.links ? completedLinks(page.links) : [];
   const showHeader =
     (show.avatar && Boolean(hallmarkIdentity)) ||

@@ -2,22 +2,26 @@
 
 import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronDownIcon } from "lucide-react";
-import { SESSION_TTL_DAYS } from "@/lib/constants";
 
 const faqs = [
   {
-    question: "Do I need a Bitcoin wallet?",
-    answer:
-      "Yes. You need a wallet or service that can provide at least one supported payment method so donors can pay you directly. Traditional reusable Bitcoin addresses are not supported.",
+    question: "Is Bitcoin Donation Page really free?",
+    answer: "Yes. There are no subscription fees, page fees or platform percentages.",
   },
   {
-    question: "Which payment methods can I add?",
+    question: "Do you receive or hold my donations?",
     answer:
-      "Lightning Address, BOLT 12, Silent Payments, and BIP47. You can add any one or more of these.",
+      "No. Payments go from the supporter's wallet directly to the payment method you provide.",
+  },
+  {
+    question: "What personal information do I have to provide?",
+    answer:
+      "You don't need to register an email address, phone number, name or other personal information to create a page.",
   },
   {
     question: "How do I edit my page?",
-    answer: `Go to Edit an existing page, paste your Edit Key, and continue. After a successful check, that browser can manage the page for ${SESSION_TTL_DAYS} days.`,
+    answer:
+      "When you create your page, you receive an Edit Key. The key gives you access to edit it later.",
   },
   {
     question: "What happens if I lose my Edit Key?",
@@ -25,26 +29,25 @@ const faqs = [
       "It cannot be recovered. The service stores only a one-way verifier, not the raw key. Without your Edit Key you cannot edit or delete your page.",
   },
   {
-    question: "What information do I need to create an account?",
-    answer:
-      "You don't create an account. No personal information or email is required. You publish a page with a title, introduction, URL slug, at least one payment method, and your Edit Key.",
+    question: "Which Bitcoin payment methods can I use?",
+    answer: "Lightning Address, BOLT12, Silent Payments and BIP47.",
   },
   {
-    question: "What information is stored?",
+    question: "Why can't I add a normal Bitcoin address?",
     answer:
-      "Public page content—title, introduction, optional links, and URL slug—plus the payment identifiers you provide. The raw Edit Key is not stored, only a one-way verifier. Donations are not tracked and funds are not held. Infrastructure providers may process standard operational request data needed to run the site.",
+      "Repeatedly publishing the same Bitcoin address can make transactions easier to link. Bitcoin Donation Page is intentionally designed around payment methods that avoid that pattern.",
   },
   {
-    question: "Is it really free?",
+    question: "Does Bitcoin Donation Page make donations anonymous?",
     answer:
-      "Yes. The project is free and open source. There is no subscription, page fee, or platform cut. Wallet and network fees may still apply.",
+      "No. These payment methods can improve privacy in specific ways, but neither Bitcoin nor Bitcoin Donation Page should be treated as an anonymity guarantee.",
   },
 ] as const;
 
 export function HomeFaq() {
   return (
-    <section className="grid gap-4">
-      <h2 className="text-sm font-medium text-muted-foreground">FAQ</h2>
+    <section id="faq" className="grid gap-4 scroll-mt-8">
+      <h2 className="text-2xl font-medium tracking-tight">FAQ</h2>
       <div>
         {faqs.map(({ question, answer }) => (
           <Collapsible.Root key={question} defaultOpen={false} className="border-b border-border">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CreateWizard } from "@/components/create-wizard";
+import { SHELL_INNER_CLASS } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
   title: "Create a donation page",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function CreatePage() {
-  return <CreateWizard />;
+  return (
+    <div className={SHELL_INNER_CLASS}>
+      <CreateWizard />
+    </div>
+  );
 }
