@@ -9,12 +9,14 @@ import type { PageContent } from "@/lib/types";
 export async function ExampleDonationPage() {
   let page: PageContent = EXAMPLE_PAGE_PREVIEW;
   let hallmarkIdentity = EXAMPLE_PAGE_SLUG;
+  let liveExampleAvailable = false;
 
   try {
     const live = await getPageBySlug(EXAMPLE_PAGE_SLUG);
     if (live && !isPageDeactivated(live.status)) {
       page = live;
       hallmarkIdentity = live.hallmarkIdentity;
+      liveExampleAvailable = true;
     }
   } catch (error) {
     console.error("Failed to load the example donation page", error);
@@ -59,12 +61,14 @@ export async function ExampleDonationPage() {
         </div>
       </div>
 
-      <Link
-        href={`/${EXAMPLE_PAGE_SLUG}`}
-        className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
-        View live example →
-      </Link>
+      {liveExampleAvailable ? (
+        <Link
+          href={`/${EXAMPLE_PAGE_SLUG}`}
+          className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          View live example →
+        </Link>
+      ) : null}
     </section>
   );
 }

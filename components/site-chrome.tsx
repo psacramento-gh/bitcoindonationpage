@@ -3,7 +3,7 @@ import { CtaLink } from "@/components/cta-link";
 import { InlineNavLink, NavLink } from "@/components/nav-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { APP_NAME, EXAMPLE_PAGE_SLUG, GITHUB_REPO_URL } from "@/lib/constants";
+import { APP_NAME, GITHUB_REPO_URL } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export const SHELL_INNER_CLASS = "mx-auto w-full max-w-2xl px-4";
@@ -91,7 +91,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
                   <InlineNavLink href="/create">Create</InlineNavLink>
                   <InlineNavLink href="/visit">Edit</InlineNavLink>
-                  <InlineNavLink href={`/${EXAMPLE_PAGE_SLUG}`}>Example</InlineNavLink>
+                  <InlineNavLink href="/#example">Example</InlineNavLink>
                   <InlineNavLink href="/#payment-methods">Payment methods</InlineNavLink>
                   <InlineNavLink href="/#faq">FAQ</InlineNavLink>
                 </div>
