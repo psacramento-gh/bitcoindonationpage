@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { TextField } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { LINK_LABEL_MAX, LINKS_MAX } from "@/lib/constants";
 import { createDraftLink, type DraftLink } from "@/lib/types";
 import type { LinkFieldErrors } from "@/lib/validation";
+import { cn } from "@/lib/utils";
 
 export function LinksEditor({
   links,
@@ -17,6 +19,24 @@ export function LinksEditor({
   linkErrors?: LinkFieldErrors[];
   sectionError?: string;
 }) {
+  const linksRef = useRef(links);
+  const [seededIds] = useState(() => new Set(links.map((link) => link.id)));
+  const [leaving, setLeaving] = useState<Set<string>>(() => new Set());
+  const leavingRef = useRef(leaving);
+  const removeTimers = useRef(new Map<string, number>());
+
+  useEffect(() => {
+    linksRef.current = links;
+    leavingRef.current = leaving;
+  }, [links, leaving]);
+
+  useEffect(() => {
+    const timers = removeTimers.current;
+    return () => {
+      for (const timer of timers.values()) window.clearTimeout(timer);
+    };
+  }, []);
+
   function updateLink(id: string, key: "label" | "url", value: string) {
     onChange(
       links.map((link) => (link.id === id ? { ...link, [key]: value } : link))
@@ -28,8 +48,32 @@ export function LinksEditor({
     onChange([...links, createDraftLink()]);
   }
 
+  function finishRemove(id: string) {
+    const timer = removeTimers.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      removeTimers.current.delete(id);
+    }
+    if (!leavingRef.current.has(id)) return;
+    onChange(linksRef.current.filter((link) => link.id !== id));
+    setLeaving((current) => {
+      if (!current.has(id)) return current;
+      const next = new Set(current);
+      next.delete(id);
+      return next;
+    });
+  }
+
   function removeLink(id: string) {
-    onChange(links.filter((link) => link.id !== id));
+    if (leavingRef.current.has(id)) return;
+    setLeaving((current) => {
+      const next = new Set(current);
+      next.add(id);
+      return next;
+    });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => finishRemove(id), reduce ? 120 : 160);
+    removeTimers.current.set(id, timer);
   }
 
   return (
@@ -48,10 +92,22 @@ export function LinksEditor({
         <ul className="grid gap-4">
           {links.map((link, index) => {
             const errors = linkErrors[index] ?? {};
+            const isNew = !seededIds.has(link.id);
+            const isLeaving = leaving.has(link.id);
             return (
               <li
                 key={link.id}
-                className="grid gap-3 rounded-xl p-4 ring-1 ring-foreground/10"
+                className={cn(
+                  "link-row grid gap-3 rounded-xl p-4 ring-1 ring-foreground/10",
+                  isNew && "is-new",
+                  isLeaving && "is-leaving"
+                )}
+                onTransitionEnd={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.propertyName !== "opacity") return;
+                  if (!isLeaving) return;
+                  finishRemove(link.id);
+                }}
               >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <TextField

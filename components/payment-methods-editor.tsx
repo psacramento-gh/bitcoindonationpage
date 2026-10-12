@@ -3,6 +3,7 @@
 import { Bolt12Editor } from "@/components/bolt12-editor";
 import { Field, TextField } from "@/components/form-fields";
 import { MethodMeta } from "@/components/method-meta";
+import { MethodPanel } from "@/components/method-panel";
 import { Switch } from "@/components/ui/switch";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import type { PageDraft } from "@/lib/types";
@@ -99,19 +100,17 @@ function ToggledMethod({
 }) {
   const method = PAYMENT_METHODS[methodId];
   return (
-    <div className="grid gap-4 rounded-xl p-4 ring-1 ring-foreground/10">
+    <div className="rounded-xl p-4 ring-1 ring-foreground/10">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={toggleId} className="text-sm font-medium">
           {enableLabel}
         </label>
         <Switch id={toggleId} checked={enabled} onCheckedChange={onEnabled} />
       </div>
-      {enabled ? (
-        <div className="grid gap-4">
-          <MethodMeta method={method} />
-          {children}
-        </div>
-      ) : null}
+      <MethodPanel open={enabled}>
+        <MethodMeta method={method} />
+        {children}
+      </MethodPanel>
     </div>
   );
 }
@@ -138,17 +137,16 @@ function ToggledTextareaMethod({
   const method = PAYMENT_METHODS[methodId];
   const fieldId = `${toggleId}-value`;
   return (
-    <div className="grid gap-4 rounded-xl p-4 ring-1 ring-foreground/10">
+    <div className="rounded-xl p-4 ring-1 ring-foreground/10">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={toggleId} className="text-sm font-medium">
           {enableLabel}
         </label>
         <Switch id={toggleId} checked={enabled} onCheckedChange={onEnabled} />
       </div>
-      {enabled ? (
-        <div className="grid gap-4">
-          <MethodMeta method={method} />
-          <Field id={fieldId} label={method.inputLabel} hint={method.expectedFormat} error={error}>
+      <MethodPanel open={enabled}>
+        <MethodMeta method={method} />
+        <Field id={fieldId} label={method.inputLabel} hint={method.expectedFormat} error={error}>
             <textarea
               id={fieldId}
               value={value}
@@ -158,8 +156,7 @@ function ToggledTextareaMethod({
               className="min-h-24 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           </Field>
-        </div>
-      ) : null}
+      </MethodPanel>
     </div>
   );
 }

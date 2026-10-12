@@ -5,6 +5,7 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronDownIcon } from "lucide-react";
 import { Field, TextField } from "@/components/form-fields";
 import { MethodMeta } from "@/components/method-meta";
+import { MethodPanel } from "@/components/method-panel";
 import { Switch } from "@/components/ui/switch";
 import { parseBip353Address, stripBip353Prefix } from "@/lib/bip353";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
@@ -192,15 +193,14 @@ export function Bolt12Editor({
     validateBolt12Offer(offer).ok;
 
   return (
-    <div className="grid gap-4 rounded-xl p-4 ring-1 ring-foreground/10">
+    <div className="rounded-xl p-4 ring-1 ring-foreground/10">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={toggleId} className="text-sm font-medium">
           {enableLabel}
         </label>
         <Switch id={toggleId} checked={enabled} onCheckedChange={handleEnabled} />
       </div>
-      {enabled ? (
-        <div className="grid gap-4">
+      <MethodPanel open={enabled}>
           <MethodMeta method={method} />
           <div className="grid gap-2">
             <TextField
@@ -256,8 +256,7 @@ export function Bolt12Editor({
               </div>
             </Collapsible.Panel>
           </Collapsible.Root>
-        </div>
-      ) : null}
+      </MethodPanel>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { PlatformIcon } from "@/components/platform-icons";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,7 @@ import { encodeEmbedSnapshot } from "@/lib/embed/encode";
 import { ensureEmbedCustomElement } from "@/lib/embed/load-renderer";
 import type { ExportPlatform } from "@/lib/embed/platforms";
 import type { PageContent } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type ExportDrawerProps = {
   page: PageContent;
@@ -113,7 +114,11 @@ export function ExportDrawer({
   baseUrl,
 }: ExportDrawerProps) {
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<"platforms" | "variants" | "result">("platforms");
+  const [shown, setShown] = useState<"platforms" | "variants" | "result">("platforms");
+  const [leaving, setLeaving] = useState(false);
+  const [navigated, setNavigated] = useState(false);
+  const shownRef = useRef(shown);
+  const stepTimer = useRef<number | null>(null);
   const [platformId, setPlatformId] = useState<string | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
   const [formatOverride, setFormatOverride] = useState<EmbedFormat | null>(null);
@@ -189,7 +194,38 @@ export function ExportDrawer({
     copiedFingerprint !== fingerprint;
 
   useEffect(() => {
-    if (!open || step !== "result" || effectiveFormat !== "web-component") return;
+    return () => {
+      if (stepTimer.current !== null) window.clearTimeout(stepTimer.current);
+    };
+  }, []);
+
+  function clearSelection() {
+    setPlatformId(null);
+    setVariantId(null);
+    setFormatOverride(null);
+  }
+
+  function animateTo(next: "platforms" | "variants" | "result", after?: () => void) {
+    if (stepTimer.current !== null) window.clearTimeout(stepTimer.current);
+    if (next === shownRef.current) {
+      setLeaving(false);
+      after?.();
+      return;
+    }
+    setNavigated(true);
+    setLeaving(true);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    stepTimer.current = window.setTimeout(() => {
+      shownRef.current = next;
+      setShown(next);
+      setLeaving(false);
+      stepTimer.current = null;
+      after?.();
+    }, reduce ? 150 : 120);
+  }
+
+  useEffect(() => {
+    if (!open || shown !== "result" || effectiveFormat !== "web-component") return;
     let cancelled = false;
     ensureEmbedCustomElement()
       .then(() => {
@@ -205,13 +241,10 @@ export function ExportDrawer({
     return () => {
       cancelled = true;
     };
-  }, [open, step, effectiveFormat]);
+  }, [open, shown, effectiveFormat]);
 
   function resetFlow() {
-    setStep("platforms");
-    setPlatformId(null);
-    setVariantId(null);
-    setFormatOverride(null);
+    animateTo("platforms", clearSelection);
   }
 
   function selectPlatform(next: ExportPlatform) {
@@ -219,14 +252,14 @@ export function ExportDrawer({
     setVariantId(null);
     setFormatOverride(null);
     setLinkPresentation(next.linkPresentation ?? "url");
-    setStep(next.variants ? "variants" : "result");
+    animateTo(next.variants ? "variants" : "result");
   }
 
   function selectVariant(nextVariantId: string, nextPresentation: LinkPresentation) {
     setVariantId(nextVariantId);
     setFormatOverride(null);
     setLinkPresentation(nextPresentation);
-    setStep("result");
+    animateTo("result");
   }
 
   function rememberSnapshotCopy() {
@@ -243,12 +276,20 @@ export function ExportDrawer({
     <Sheet
       open={open}
       onOpenChange={(next) => {
-        setOpen(next);
+        if (stepTimer.current !== null) {
+          window.clearTimeout(stepTimer.current);
+          stepTimer.current = null;
+        }
         if (next) {
+          setLeaving(false);
+          shownRef.current = "platforms";
+          setShown("platforms");
+          clearSelection();
           setCopiedFingerprint(readCopiedSnapshotFingerprint(pageId));
+          setOpen(true);
           return;
         }
-        resetFlow();
+        setOpen(false);
       }}
     >
       <SheetTrigger render={<Button type="button" variant="outline" className="h-11" />}>
@@ -263,7 +304,15 @@ export function ExportDrawer({
         </SheetHeader>
 
         <div className="flex flex-col gap-6 px-4 py-4">
-          {step === "platforms" ? (
+          <div
+            key={shown}
+            className={cn(
+              "drawer-step",
+              navigated && !leaving && "drawer-step-enter",
+              leaving && "is-leaving"
+            )}
+          >
+          {shown === "platforms" ? (
             <section className="flex flex-col gap-3">
               <h2 className="text-base font-medium">Where will you put it?</h2>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -272,7 +321,7 @@ export function ExportDrawer({
                     key={item.id}
                     type="button"
                     onClick={() => selectPlatform(item)}
-                    className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-background px-2 py-3 text-center text-sm font-medium transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="press-tile flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-background px-2 py-3 text-center text-sm font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     <PlatformIcon id={item.id} />
                     <span>{item.label}</span>
@@ -282,7 +331,7 @@ export function ExportDrawer({
             </section>
           ) : null}
 
-          {step === "variants" && platform?.variants ? (
+          {shown === "variants" && platform?.variants ? (
             <section className="flex flex-col gap-3">
               <Button type="button" variant="ghost" className="h-9 w-fit px-2" onClick={resetFlow}>
                 Back
@@ -295,7 +344,7 @@ export function ExportDrawer({
                     key={option.id}
                     type="button"
                     onClick={() => selectVariant(option.id, option.linkPresentation ?? "url")}
-                    className="rounded-xl border border-border px-3 py-3 text-left transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="press-tile rounded-xl border border-border px-3 py-3 text-left hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     <span className="block text-sm font-medium">{option.label}</span>
                     {option.hint ? (
@@ -307,7 +356,7 @@ export function ExportDrawer({
             </section>
           ) : null}
 
-          {step === "result" && resolved ? (
+          {shown === "result" && resolved ? (
             <ResultScreen
               resolved={resolved}
               behaviorTitle={behavior.title}
@@ -345,11 +394,12 @@ export function ExportDrawer({
               previewHeight={frameHeightForSnapshot(snapshot)}
               hasUnsavedChanges={hasUnsavedChanges && effectiveFormat === "iframe"}
               onBack={() => {
-                setFormatOverride(null);
-                setStep(platform?.variants ? "variants" : "platforms");
+                const nextStep = platform?.variants ? "variants" : "platforms";
+                animateTo(nextStep, nextStep === "platforms" ? clearSelection : undefined);
               }}
             />
           ) : null}
+          </div>
         </div>
       </SheetContent>
     </Sheet>
