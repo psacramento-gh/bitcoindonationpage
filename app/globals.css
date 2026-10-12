@@ -50,6 +50,7 @@
 }
 
 :root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -141,6 +142,110 @@
 
   to {
     opacity: 1;
+  }
+}
+
+.wizard-step {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: top center;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+.wizard-step-arrive {
+  transition-duration: 280ms;
+}
+
+.drawer-step {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: top center;
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.drawer-step.is-leaving {
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
+}
+
+.link-row {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: top center;
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.link-row.is-leaving {
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out);
+}
+
+.press-tile {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.press-tile:active {
+  transform: scale(0.97);
+}
+
+@starting-style {
+  .wizard-step {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  .drawer-step.drawer-step-enter {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  .link-row.is-new {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-step,
+  .wizard-step-arrive {
+    transform: none;
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  .drawer-step,
+  .drawer-step.is-leaving {
+    transform: none;
+    transition: opacity 150ms var(--ease-out);
+  }
+
+  .link-row,
+  .link-row.is-leaving {
+    transform: none;
+    transition: opacity 120ms var(--ease-out);
+  }
+
+  .press-tile:active {
+    transform: scale(0.99);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .wizard-step,
+    .drawer-step.drawer-step-enter,
+    .link-row.is-new {
+      opacity: 0;
+      transform: none;
+    }
   }
 }
 

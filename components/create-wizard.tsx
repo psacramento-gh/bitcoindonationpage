@@ -69,6 +69,12 @@ export function CreateWizard() {
   const [publishing, setPublishing] = useState(false);
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
   const [slugChecking, setSlugChecking] = useState(false);
+  const [renderedStep, setRenderedStep] = useState(step);
+  const [animateStepEnter, setAnimateStepEnter] = useState(false);
+  if (step !== renderedStep) {
+    setRenderedStep(step);
+    setAnimateStepEnter(true);
+  }
 
   const hallmarkIdentity = useMemo(
     () => (editKey ? hallmarkIdentityFromEditKey(editKey) : "preview"),
@@ -242,6 +248,16 @@ export function CreateWizard() {
         </Alert>
       ) : null}
 
+      <div
+        key={step}
+        className={
+          animateStepEnter
+            ? step === 4
+              ? "wizard-step wizard-step-arrive"
+              : "wizard-step"
+            : undefined
+        }
+      >
       {step === 0 ? (
         <div className="grid gap-5">
           <TextField
@@ -355,6 +371,7 @@ export function CreateWizard() {
           </div>
         </div>
       ) : null}
+      </div>
 
       <div className="flex flex-wrap gap-3">
         {step > 0 && step < 4 ? (
