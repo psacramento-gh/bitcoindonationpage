@@ -19,12 +19,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "http://localhost:3000"
+  ),
   title: {
     default: APP_NAME,
     template: `%s · ${APP_NAME}`,
   },
   description:
-    "Create a simple Bitcoin donation page with Lightning and privacy-conscious payment methods. No account. No custody.",
+    "Create a free, open-source Bitcoin donation page using Lightning Address, BOLT12, Silent Payments and BIP47. No personal-data signup or platform fees. Donations go directly to your wallet.",
 };
 
 export default async function RootLayout({

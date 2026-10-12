@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
+import { PAGE_TITLE_CLASS, SHELL_INNER_CLASS } from "@/components/site-chrome";
 import { APP_NAME } from "@/lib/constants";
 
 export const metadata: Metadata = {
@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <article className="grid gap-6 text-sm leading-6">
+    <article className={`${SHELL_INNER_CLASS} grid gap-6 text-sm leading-6`}>
       <h1 className={PAGE_TITLE_CLASS}>Privacy</h1>
       <p>
         {APP_NAME} is designed so anyone can publish a Bitcoin donation page without creating an account.
