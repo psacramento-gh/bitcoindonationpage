@@ -2,18 +2,22 @@ const methods = [
   {
     name: "Lightning Address",
     body: "A simple human-readable way to receive Lightning payments.",
+    href: "https://lightningaddress.com/",
   },
   {
     name: "BOLT12",
     body: "Reusable Lightning offers designed for more flexible and private payment flows.",
+    href: "https://bolt12.org/",
   },
   {
     name: "Silent Payments",
     body: "Receive on-chain payments without publishing a reusable Bitcoin address.",
+    href: "https://silentpayments.xyz/",
   },
   {
     name: "BIP47",
     body: "Reusable payment codes that let wallets generate unique payment addresses.",
+    href: "https://www.learnbitcoin.com/glossary/bip-47-payment-codes",
   },
 ] as const;
 
@@ -29,10 +33,18 @@ export function HomePaymentMethods() {
         </p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {methods.map(({ name, body }) => (
+        {methods.map(({ name, body, href }) => (
           <li key={name} className="grid gap-2 rounded-xl border border-border/80 p-5">
             <h3 className="text-base font-medium">{name}</h3>
             <p className="text-sm leading-6 text-muted-foreground">{body}</p>
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Learn more →
+            </a>
           </li>
         ))}
       </ul>
