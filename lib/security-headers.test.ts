@@ -32,6 +32,22 @@ describe("framing and embed cache policy", () => {
     expect(contentSecurityPolicy("deny")).toContain("img-src 'self' data: blob: https://paynym.rs");
   });
 
+  it("aligns img-src with NEXT_PUBLIC_PAYNYM_API_BASE_URL", () => {
+    const previous = process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL;
+    process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL = "https://mirror.example/paynym";
+    try {
+      expect(contentSecurityPolicy("deny")).toContain(
+        "img-src 'self' data: blob: https://mirror.example"
+      );
+    } finally {
+      if (previous === undefined) {
+        delete process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL;
+      } else {
+        process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL = previous;
+      }
+    }
+  });
+
   it("gives immutable caching only to shipped renderer files", () => {
     expect(isPublishedEmbedAsset(`/embed/v${EMBED_RENDERER_VERSION}.js`)).toBe(true);
     expect(PUBLISHED_EMBED_FILES).toContain(`v${EMBED_RENDERER_VERSION}.js`);

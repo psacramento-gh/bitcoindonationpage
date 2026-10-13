@@ -1,4 +1,4 @@
-import { paynymApiBaseUrl } from "@/lib/paynym";
+import { paynymDirectoryBaseUrl } from "@/lib/paynym";
 
 export type FramePolicy = "allow" | "deny";
 
@@ -16,7 +16,7 @@ export function framePolicyForPath(pathname: string): FramePolicy {
 /** Origin allowed for PayNym directory avatars (Sparrow-compatible URL). */
 export function paynymImageSrcOrigin(): string {
   try {
-    return new URL(paynymApiBaseUrl()).origin;
+    return new URL(paynymDirectoryBaseUrl()).origin;
   } catch {
     return "https://paynym.rs";
   }

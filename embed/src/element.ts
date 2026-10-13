@@ -28,6 +28,20 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function paynymAvatarElement(src: string, alt: string): HTMLImageElement {
+  const avatar = document.createElement("img");
+  avatar.className = "bdp-paynym-avatar";
+  // Set before src so the request never sends the embedding page as Referer.
+  avatar.referrerPolicy = "no-referrer";
+  avatar.alt = alt;
+  avatar.width = 64;
+  avatar.height = 64;
+  avatar.decoding = "async";
+  avatar.addEventListener("error", () => avatar.remove());
+  avatar.src = src;
+  return avatar;
+}
+
 function linkDomain(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -343,15 +357,9 @@ export class BitcoinDonationPageElement extends HTMLElement {
       if (selected === "primary" && method.rawOffer) {
         const avatarSrc = paynymAvatarUrl(method.rawOffer, DEFAULT_PAYNYM_API_BASE);
         if (avatarSrc) {
-          const avatar = document.createElement("img");
-          avatar.className = "bdp-paynym-avatar";
-          avatar.src = avatarSrc;
-          avatar.alt = `PayNym avatar for ${method.value}`;
-          avatar.width = 64;
-          avatar.height = 64;
-          avatar.decoding = "async";
-          avatar.addEventListener("error", () => avatar.remove());
-          textColumn.append(avatar);
+          textColumn.append(
+            paynymAvatarElement(avatarSrc, `PayNym avatar for ${method.value}`)
+          );
         }
       }
       textColumn.append(valueEl, actions);
@@ -363,15 +371,12 @@ export class BitcoinDonationPageElement extends HTMLElement {
       textColumn.className = "bdp-text-column";
       const avatarSrc = paynymAvatarUrl(method.value, DEFAULT_PAYNYM_API_BASE);
       if (avatarSrc) {
-        const avatar = document.createElement("img");
-        avatar.className = "bdp-paynym-avatar";
-        avatar.src = avatarSrc;
-        avatar.alt = "PayNym avatar for this BIP47 payment code";
-        avatar.width = 64;
-        avatar.height = 64;
-        avatar.decoding = "async";
-        avatar.addEventListener("error", () => avatar.remove());
-        textColumn.append(avatar);
+        textColumn.append(
+          paynymAvatarElement(
+            avatarSrc,
+            "PayNym avatar for this BIP47 payment code"
+          )
+        );
       }
       textColumn.append(valueEl, actions);
       output.append(qr, textColumn);

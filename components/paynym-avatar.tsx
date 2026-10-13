@@ -25,6 +25,7 @@ export function PaynymAvatar({
       width={size}
       height={size}
       decoding="async"
+      referrerPolicy="no-referrer"
       className="shrink-0 rounded-full border border-border bg-muted object-cover"
       style={{ width: size, height: size }}
       onError={() => setFailed(true)}

@@ -39,13 +39,33 @@ function fail(
   return { ok: false, error, reason };
 }
 
+function trimBaseUrl(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  return trimmed.replace(/\/$/, "");
+}
+
+/**
+ * Directory host for browser-visible assets (avatars) and CSP `img-src`.
+ * Must use `NEXT_PUBLIC_*` so client bundles and the document CSP agree.
+ */
+export function paynymDirectoryBaseUrl(): string {
+  return (
+    trimBaseUrl(process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL) ??
+    DEFAULT_PAYNYM_API_BASE
+  );
+}
+
+/**
+ * Directory host for server-side PayNym lookup.
+ * Prefers the public base so resolve and avatars stay on the same mirror.
+ */
 export function paynymApiBaseUrl(): string {
-  const configured =
-    typeof process !== "undefined"
-      ? process.env?.PAYNYM_API_BASE_URL?.trim()
-      : undefined;
-  if (!configured) return DEFAULT_PAYNYM_API_BASE;
-  return configured.replace(/\/$/, "");
+  return (
+    trimBaseUrl(process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL) ??
+    trimBaseUrl(process.env.PAYNYM_API_BASE_URL) ??
+    DEFAULT_PAYNYM_API_BASE
+  );
 }
 
 /**
@@ -54,11 +74,11 @@ export function paynymApiBaseUrl(): string {
  */
 export function paynymAvatarUrl(
   paymentCode: string,
-  baseUrl: string = paynymApiBaseUrl()
+  baseUrl: string = paynymDirectoryBaseUrl()
 ): string | null {
   const code = paymentCode.trim();
   if (!code) return null;
-  const base = baseUrl.replace(/\/$/, "") || DEFAULT_PAYNYM_API_BASE;
+  const base = trimBaseUrl(baseUrl) || DEFAULT_PAYNYM_API_BASE;
   return `${base}/${encodeURIComponent(code)}/avatar`;
 }
 
