@@ -69,6 +69,17 @@ export function Bolt12Editor({
     onResolvingChange?.(resolving);
   }, [onResolvingChange, resolving]);
 
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current !== null) {
+        window.clearTimeout(debounceTimer.current);
+        debounceTimer.current = null;
+      }
+      resolveSeq.current += 1;
+      onResolvingChange?.(false);
+    };
+  }, [onResolvingChange]);
+
   function clearDebounce() {
     if (debounceTimer.current !== null) {
       window.clearTimeout(debounceTimer.current);

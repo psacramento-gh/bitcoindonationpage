@@ -77,7 +77,8 @@ export function CreateWizard() {
     [editKey]
   );
 
-  const continuePending = slugChecking || bolt12Resolving;
+  const continuePending =
+    (step === 0 && slugChecking) || (step === 1 && bolt12Resolving);
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
