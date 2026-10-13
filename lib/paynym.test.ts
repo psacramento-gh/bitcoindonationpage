@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  DEFAULT_PAYNYM_API_BASE,
   parsePaynym,
+  paynymAvatarUrl,
+  paynymDirectoryBaseUrl,
   resolvePaynym,
   selectCanonicalPaynymPaymentCode,
 } from "@/lib/paynym";
@@ -12,6 +15,40 @@ const BIP47_EXAMPLE =
 function isValid(code: string) {
   return validateBip47PaymentCode(code).ok;
 }
+
+describe("paynymAvatarUrl", () => {
+  it("builds the Sparrow-compatible directory avatar URL", () => {
+    expect(paynymDirectoryBaseUrl()).toBe(DEFAULT_PAYNYM_API_BASE);
+    expect(paynymAvatarUrl(BIP47_EXAMPLE)).toBe(
+      `${DEFAULT_PAYNYM_API_BASE}/${encodeURIComponent(BIP47_EXAMPLE)}/avatar`
+    );
+    expect(paynymAvatarUrl(`  ${BIP47_EXAMPLE}  `, "https://paynym.rs/")).toBe(
+      `https://paynym.rs/${encodeURIComponent(BIP47_EXAMPLE)}/avatar`
+    );
+  });
+
+  it("returns null for blank payment codes", () => {
+    expect(paynymAvatarUrl("")).toBeNull();
+    expect(paynymAvatarUrl("   ")).toBeNull();
+  });
+
+  it("uses NEXT_PUBLIC_PAYNYM_API_BASE_URL for browser-visible avatar URLs", () => {
+    const previous = process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL;
+    process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL = "https://mirror.example";
+    try {
+      expect(paynymDirectoryBaseUrl()).toBe("https://mirror.example");
+      expect(paynymAvatarUrl(BIP47_EXAMPLE)).toBe(
+        `https://mirror.example/${encodeURIComponent(BIP47_EXAMPLE)}/avatar`
+      );
+    } finally {
+      if (previous === undefined) {
+        delete process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL;
+      } else {
+        process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL = previous;
+      }
+    }
+  });
+});
 
 describe("parsePaynym", () => {
   it("accepts lightweight PayNym shapes", () => {

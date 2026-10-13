@@ -100,6 +100,7 @@ export function DonationPageView({
       methods.push({
         method: PAYMENT_METHODS.bip47,
         value: page.bip47PaymentCode,
+        dualMode: "bip47",
       });
     }
   }

@@ -1,3 +1,5 @@
+import { paynymDirectoryBaseUrl } from "@/lib/paynym";
+
 export type FramePolicy = "allow" | "deny";
 
 export function isDonationEmbedPath(pathname: string): boolean {
@@ -9,6 +11,15 @@ export function isDonationEmbedPath(pathname: string): boolean {
 
 export function framePolicyForPath(pathname: string): FramePolicy {
   return isDonationEmbedPath(pathname) ? "allow" : "deny";
+}
+
+/** Origin allowed for PayNym directory avatars (Sparrow-compatible URL). */
+export function paynymImageSrcOrigin(): string {
+  try {
+    return new URL(paynymDirectoryBaseUrl()).origin;
+  } catch {
+    return "https://paynym.rs";
+  }
 }
 
 export function contentSecurityPolicy(frame: FramePolicy): string {
@@ -25,7 +36,7 @@ export function contentSecurityPolicy(frame: FramePolicy): string {
     "default-src 'self'",
     `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob: ${paynymImageSrcOrigin()}`,
     "font-src 'self'",
     "connect-src 'self' https://api.vercel.com",
     frame === "allow" ? "frame-ancestors *" : "frame-ancestors 'none'",

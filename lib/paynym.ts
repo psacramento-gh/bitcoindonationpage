@@ -1,4 +1,5 @@
-const DEFAULT_PAYNYM_API_BASE = "https://paynym.rs";
+/** Public PayNym directory (Ashigaru). Avatar URLs and API share this host. */
+export const DEFAULT_PAYNYM_API_BASE = "https://paynym.rs";
 const MAX_PAYNYM_LENGTH = 64;
 
 export type PaynymCodeEntry = {
@@ -38,10 +39,47 @@ function fail(
   return { ok: false, error, reason };
 }
 
+function trimBaseUrl(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  return trimmed.replace(/\/$/, "");
+}
+
+/**
+ * Directory host for browser-visible assets (avatars) and CSP `img-src`.
+ * Must use `NEXT_PUBLIC_*` so client bundles and the document CSP agree.
+ */
+export function paynymDirectoryBaseUrl(): string {
+  return (
+    trimBaseUrl(process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL) ??
+    DEFAULT_PAYNYM_API_BASE
+  );
+}
+
+/**
+ * Directory host for server-side PayNym lookup.
+ * Prefers the public base so resolve and avatars stay on the same mirror.
+ */
 export function paynymApiBaseUrl(): string {
-  const configured = process.env.PAYNYM_API_BASE_URL?.trim();
-  if (!configured) return DEFAULT_PAYNYM_API_BASE;
-  return configured.replace(/\/$/, "");
+  return (
+    trimBaseUrl(process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL) ??
+    trimBaseUrl(process.env.PAYNYM_API_BASE_URL) ??
+    DEFAULT_PAYNYM_API_BASE
+  );
+}
+
+/**
+ * Directory avatar for a BIP47 payment code (same URL Sparrow/Ashigaru use).
+ * Avatars are generated from the payment code, not the PayNym label.
+ */
+export function paynymAvatarUrl(
+  paymentCode: string,
+  baseUrl: string = paynymDirectoryBaseUrl()
+): string | null {
+  const code = paymentCode.trim();
+  if (!code) return null;
+  const base = trimBaseUrl(baseUrl) || DEFAULT_PAYNYM_API_BASE;
+  return `${base}/${encodeURIComponent(code)}/avatar`;
 }
 
 /**

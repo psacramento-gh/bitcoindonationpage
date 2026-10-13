@@ -11,6 +11,7 @@ import {
   PAYMENT_METHODS,
   type PaymentMethodCopy,
 } from "../../lib/payment-methods";
+import { DEFAULT_PAYNYM_API_BASE, paynymAvatarUrl } from "../../lib/paynym";
 import { handoffLightningPayment, walletStatusMessage } from "../../lib/wallet-handoff";
 import { getWebLnProvider } from "../../lib/webln";
 import { qrSvg } from "./qr";
@@ -25,6 +26,20 @@ function escapeHtml(value: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function paynymAvatarElement(src: string, alt: string): HTMLImageElement {
+  const avatar = document.createElement("img");
+  avatar.className = "bdp-paynym-avatar";
+  // Set before src so the request never sends the embedding page as Referer.
+  avatar.referrerPolicy = "no-referrer";
+  avatar.alt = alt;
+  avatar.width = 64;
+  avatar.height = 64;
+  avatar.decoding = "async";
+  avatar.addEventListener("error", () => avatar.remove());
+  avatar.src = src;
+  return avatar;
 }
 
 function linkDomain(url: string): string {
@@ -339,9 +354,32 @@ export class BitcoinDonationPageElement extends HTMLElement {
       const textColumn = document.createElement("div");
       textColumn.className = "bdp-text-column";
       appendTabs(textColumn);
+      if (selected === "primary" && method.rawOffer) {
+        const avatarSrc = paynymAvatarUrl(method.rawOffer, DEFAULT_PAYNYM_API_BASE);
+        if (avatarSrc) {
+          textColumn.append(
+            paynymAvatarElement(avatarSrc, `PayNym avatar for ${method.value}`)
+          );
+        }
+      }
       textColumn.append(valueEl, actions);
 
       output.append(qrColumn, textColumn);
+    } else if (method.id === "bip47") {
+      // Keep QR as a direct .bdp-output child so the 2-column grid still spans it.
+      const textColumn = document.createElement("div");
+      textColumn.className = "bdp-text-column";
+      const avatarSrc = paynymAvatarUrl(method.value, DEFAULT_PAYNYM_API_BASE);
+      if (avatarSrc) {
+        textColumn.append(
+          paynymAvatarElement(
+            avatarSrc,
+            "PayNym avatar for this BIP47 payment code"
+          )
+        );
+      }
+      textColumn.append(valueEl, actions);
+      output.append(qr, textColumn);
     } else {
       output.append(qr, valueEl, actions);
     }

@@ -203,6 +203,15 @@ export const EMBED_STYLES = `
   width: 100%;
 }
 
+.bdp-paynym-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  object-fit: cover;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
 .bdp-qr {
   width: 168px;
   max-width: 100%;
