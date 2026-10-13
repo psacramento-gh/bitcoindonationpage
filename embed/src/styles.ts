@@ -203,13 +203,43 @@ export const EMBED_STYLES = `
   width: 100%;
 }
 
+.bdp-paynym-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.bdp-paynym-row .bdp-value {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bdp-paynym-avatar-link {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  outline: none;
+}
+
+.bdp-paynym-avatar-link:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.bdp-paynym-avatar-link:hover {
+  opacity: 0.9;
+}
+
 .bdp-paynym-avatar {
+  display: block;
   width: 64px;
   height: 64px;
   border-radius: 9999px;
   object-fit: cover;
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   background: color-mix(in srgb, currentColor 8%, transparent);
+  flex-shrink: 0;
 }
 
 .bdp-qr {
