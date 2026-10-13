@@ -35,7 +35,7 @@ export function Field({
   const hintText = hint && counter ? `${hint} (${counter})` : counter ?? hint;
 
   return (
-    <div className="grid gap-2">
+    <div className="grid content-start gap-2">
       <Label htmlFor={id}>
         {label}
         {required ? (
