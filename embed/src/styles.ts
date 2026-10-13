@@ -182,9 +182,25 @@ export const EMBED_STYLES = `
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .bdp-qr {
+  /* Only when QR is a direct grid child (BOLT12 / single-value). BIP47 dual
+     mode nests QR inside .bdp-qr-column so this must not apply there. */
+  .bdp-output > .bdp-qr {
     grid-row: 1 / span 3;
   }
+}
+
+.bdp-qr-column {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  max-width: 100%;
+}
+
+.bdp-text-column {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  width: 100%;
 }
 
 .bdp-qr {

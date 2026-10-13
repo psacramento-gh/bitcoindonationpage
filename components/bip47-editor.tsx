@@ -97,6 +97,9 @@ export function Bip47Editor({
       parsed.paynym === resolvedPaynym.trim() &&
       validateBip47PaymentCode(paymentCode).ok
     ) {
+      // Invalidate any in-flight lookup for a different PayNym (e.g. A→B→A)
+      // so a late B response cannot overwrite this cached success.
+      resolveSeq.current += 1;
       setResolveSuccess(true);
       setResolveError(null);
       setResolving(false);

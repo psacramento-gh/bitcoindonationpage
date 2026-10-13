@@ -250,22 +250,11 @@ export class BitcoinDonationPageElement extends HTMLElement {
     qr.className = "bdp-qr";
     qr.setAttribute("aria-hidden", "true");
     qr.innerHTML = qrSvg(qrValue);
-    output.append(qr);
-
-    if (bip47Dual) {
-      const caption = document.createElement("p");
-      caption.className = "bdp-status";
-      caption.textContent = "QR uses BIP47 payment code";
-      output.append(caption);
-      // BIP47: QR stays on the payment code; tabs only switch the text/copy.
-      appendTabs(output);
-    }
 
     const valueEl = document.createElement("p");
     valueEl.className = `bdp-value${expanded ? "" : " is-collapsed"}`;
     valueEl.textContent = displayValue;
     valueEl.title = value;
-    output.append(valueEl);
 
     const actions = document.createElement("div");
     actions.className = "bdp-actions";
@@ -335,7 +324,27 @@ export class BitcoinDonationPageElement extends HTMLElement {
       actions.append(statusEl);
     }
 
-    output.append(actions);
+    if (bip47Dual) {
+      // Two grid children mirror the React layout: QR+caption | tabs/value/actions.
+      // Avoid appending caption/tabs as siblings of .bdp-qr (that breaks the
+      // 2-column / qr grid-row span layout at >=28rem).
+      const qrColumn = document.createElement("div");
+      qrColumn.className = "bdp-qr-column";
+      qrColumn.append(qr);
+      const caption = document.createElement("p");
+      caption.className = "bdp-status";
+      caption.textContent = "QR uses BIP47 payment code";
+      qrColumn.append(caption);
+
+      const textColumn = document.createElement("div");
+      textColumn.className = "bdp-text-column";
+      appendTabs(textColumn);
+      textColumn.append(valueEl, actions);
+
+      output.append(qrColumn, textColumn);
+    } else {
+      output.append(qr, valueEl, actions);
+    }
     card.append(output);
 
     const details = document.createElement("details");
