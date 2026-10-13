@@ -10,6 +10,7 @@ import {
   validateExternalUrl,
   validateLightningAddress,
   validateLinkRow,
+  validateDraftPaymentMethods,
   validatePageContent,
   validateSilentPaymentAddress,
 } from "@/lib/validation";
@@ -49,6 +50,20 @@ describe("Lightning Address", () => {
   it("rejects malformed values", () => {
     expect(validateLightningAddress("not-an-address").ok).toBe(false);
     expect(validateLightningAddress("bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh").ok).toBe(false);
+  });
+
+  it("explains common mistakes", () => {
+    const lnurl = validateLightningAddress("lnurl1abc");
+    expect(lnurl.ok).toBe(false);
+    if (!lnurl.ok) expect(lnurl.error).toContain("LNURL");
+
+    const prefixed = validateLightningAddress("lightning:user@example.com");
+    expect(prefixed.ok).toBe(false);
+    if (!prefixed.ok) expect(prefixed.error).toContain("lightning:");
+
+    const uppercase = validateLightningAddress("User@example.com");
+    expect(uppercase.ok).toBe(false);
+    if (!uppercase.ok) expect(uppercase.error.toLowerCase()).toContain("lowercase");
   });
 });
 
@@ -172,6 +187,23 @@ describe("Silent Payments", () => {
     expect(validateSilentPaymentAddress("bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh").ok).toBe(false);
     expect(validateSilentPaymentAddress("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa").ok).toBe(false);
     expect(validateSilentPaymentAddress("tsp1qqtest").ok).toBe(false);
+  });
+
+  it("calls out testnet silent payment addresses", () => {
+    const result = validateSilentPaymentAddress("tsp1qqtest");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain("testnet");
+  });
+});
+
+describe("validateDraftPaymentMethods", () => {
+  it("requires a value when Lightning is enabled", () => {
+    const draft = emptyDraft();
+    draft.lightningEnabled = true;
+    draft.bolt12Enabled = true;
+    draft.bolt12Offer = BOLT12_EXAMPLE;
+    const errors = validateDraftPaymentMethods(draft);
+    expect(errors.lightningAddress).toBeTruthy();
   });
 });
 

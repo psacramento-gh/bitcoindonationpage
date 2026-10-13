@@ -1,7 +1,7 @@
 "use client";
 
 import { Bolt12Editor } from "@/components/bolt12-editor";
-import { Field, TextField } from "@/components/form-fields";
+import { TextareaField, TextField } from "@/components/form-fields";
 import { MethodMeta } from "@/components/method-meta";
 import { MethodPanel } from "@/components/method-panel";
 import { Switch } from "@/components/ui/switch";
@@ -15,21 +15,39 @@ export function PaymentMethodsEditor({
   errors,
   idPrefix,
   intro,
+  onBolt12ResolvingChange,
 }: {
   draft: PageDraft;
   update: <K extends keyof PageDraft>(key: K, value: PageDraft[K]) => void;
   errors: FieldErrors;
   idPrefix: string;
   intro?: string;
+  onBolt12ResolvingChange?: (resolving: boolean) => void;
 }) {
+  const paymentMethodsErrorId = `${idPrefix}-payment-methods-error`;
+  const paymentMethodsLabelId = `${idPrefix}-payment-methods-label`;
+
   return (
     <div className="grid gap-6">
       {intro ? <p className="text-sm text-muted-foreground">{intro}</p> : null}
-      {errors.paymentMethods ? (
-        <p className="text-sm text-destructive" role="alert">
-          {errors.paymentMethods}
+      <div
+        role="group"
+        aria-labelledby={paymentMethodsLabelId}
+        aria-describedby={errors.paymentMethods ? paymentMethodsErrorId : undefined}
+        className="grid gap-6"
+      >
+        <p id={paymentMethodsLabelId} className="sr-only">
+          Payment methods
         </p>
-      ) : null}
+        {errors.paymentMethods ? (
+          <p
+            id={paymentMethodsErrorId}
+            className="text-sm text-destructive"
+            role="alert"
+          >
+            {errors.paymentMethods}
+          </p>
+        ) : null}
       <ToggledMethod
         enabled={draft.lightningEnabled}
         onEnabled={(enabled) => update("lightningEnabled", enabled)}
@@ -58,6 +76,7 @@ export function PaymentMethodsEditor({
         offerError={errors.bolt12Offer}
         enableLabel="BOLT 12"
         toggleId={`${idPrefix}-bolt12`}
+        onResolvingChange={onBolt12ResolvingChange}
       />
       <ToggledTextareaMethod
         enabled={draft.silentEnabled}
@@ -79,6 +98,7 @@ export function PaymentMethodsEditor({
         error={errors.bip47PaymentCode}
         enableLabel="BIP47 Payment Code"
       />
+      </div>
     </div>
   );
 }
@@ -146,16 +166,15 @@ function ToggledTextareaMethod({
       </div>
       <MethodPanel open={enabled}>
         <MethodMeta method={method} />
-        <Field id={fieldId} label={method.inputLabel} hint={method.expectedFormat} error={error}>
-            <textarea
-              id={fieldId}
-              value={value}
-              onChange={(event) => onValue(event.target.value)}
-              placeholder={method.placeholder}
-              aria-invalid={Boolean(error)}
-              className="min-h-24 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            />
-          </Field>
+        <TextareaField
+          id={fieldId}
+          label={method.inputLabel}
+          hint={method.expectedFormat}
+          error={error}
+          value={value}
+          onChange={onValue}
+          placeholder={method.placeholder}
+        />
       </MethodPanel>
     </div>
   );

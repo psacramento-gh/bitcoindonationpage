@@ -5,7 +5,12 @@ import { isAllowedOrigin } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { requestIp } from "@/lib/http";
 import { draftToContent, type PageDraft } from "@/lib/types";
-import { firstError, validatePageContent } from "@/lib/validation";
+import {
+  firstError,
+  mergeFieldErrors,
+  validateDraftPaymentMethods,
+  validatePageContent,
+} from "@/lib/validation";
 import { looksLikeEditKey } from "@/lib/crypto";
 
 export async function POST(request: Request) {
@@ -34,7 +39,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Page details are required." }, { status: 400 });
     }
     const content = draftToContent(body.draft);
-    const errors = validatePageContent(content);
+    const errors = mergeFieldErrors(
+      validatePageContent(content),
+      validateDraftPaymentMethods(body.draft)
+    );
     const message = firstError(errors);
     if (message) {
       return NextResponse.json({ error: message, errors }, { status: 400 });

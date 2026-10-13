@@ -1,5 +1,5 @@
 import { bech32 } from "@scure/base";
-import { validateLightningAddress } from "@/lib/validation";
+import { parseLightningAddressFormat } from "@/lib/validation";
 
 const LNURL_BECH32_LIMIT = 1023;
 
@@ -9,10 +9,10 @@ const LNURL_BECH32_LIMIT = 1023;
  * This site must not request the URL. The donor's wallet does that.
  */
 export function lightningAddressPayUrl(lightningAddress: string): string | null {
-  if (!validateLightningAddress(lightningAddress).ok) return null;
-  const [name, domain] = lightningAddress.trim().split("@");
-  const user = encodeURIComponent(name.toLowerCase());
-  const host = domain.toLowerCase();
+  const parsed = parseLightningAddressFormat(lightningAddress);
+  if (!parsed.ok) return null;
+  const user = encodeURIComponent(parsed.local.toLowerCase());
+  const host = parsed.domain.toLowerCase();
   return `https://${host}/.well-known/lnurlp/${user}`;
 }
 

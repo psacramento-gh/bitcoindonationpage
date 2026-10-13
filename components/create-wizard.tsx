@@ -19,22 +19,17 @@ import { slugFormatError } from "@/lib/slugs";
 import {
   draftToContent,
   emptyDraft,
-  isLightningEnabled,
   type PageDraft,
 } from "@/lib/types";
 import {
-  canAdvanceCreateStep,
   firstError,
-  validateBip47PaymentCode,
-  validateBolt12Setup,
-  validateIntro,
-  validateLightningAddress,
-  validateLinkRow,
+  firstInvalidCreateFieldId,
+  focusFieldById,
+  mergeFieldErrors,
+  validateCreateStep0,
+  validateDraftPaymentMethods,
   validatePageContent,
-  validateSilentPaymentAddress,
-  validateTitle,
   type FieldErrors,
-  type LinkFieldErrors,
 } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
@@ -69,6 +64,7 @@ export function CreateWizard() {
   const [publishing, setPublishing] = useState(false);
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
   const [slugChecking, setSlugChecking] = useState(false);
+  const [bolt12Resolving, setBolt12Resolving] = useState(false);
   const [renderedStep, setRenderedStep] = useState(step);
   const [animateStepEnter, setAnimateStepEnter] = useState(false);
   if (step !== renderedStep) {
@@ -81,13 +77,8 @@ export function CreateWizard() {
     [editKey]
   );
 
-  const canContinue = useMemo(() => {
-    if (slugChecking) return false;
-    if (step === 0 || step === 1) {
-      return canAdvanceCreateStep(step, draft);
-    }
-    return false;
-  }, [step, draft, slugChecking]);
+  const continuePending =
+    (step === 0 && slugChecking) || (step === 1 && bolt12Resolving);
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -109,82 +100,65 @@ export function CreateWizard() {
     }
   }
 
+  function showStepErrors(nextErrors: FieldErrors, focusStep: 0 | 1) {
+    setErrors(nextErrors);
+    const message = firstError(nextErrors);
+    if (message) {
+      setFormError(message);
+      focusFieldById(firstInvalidCreateFieldId(focusStep, nextErrors, draft));
+      return true;
+    }
+    setErrors({});
+    return false;
+  }
+
   async function goNext() {
+    if (continuePending) return;
     setFormError(null);
     if (step === 0) {
-      const nextErrors: FieldErrors = {};
-      const title = validateTitle(draft.title);
-      if (!title.ok) nextErrors.title = title.error;
-      const intro = validateIntro(draft.intro);
-      if (!intro.ok) nextErrors.intro = intro.error;
-      const linkErrors: LinkFieldErrors[] = draft.links.map(
-        (link) => validateLinkRow(link) ?? {}
-      );
-      if (linkErrors.some((row) => row.label || row.url)) {
-        nextErrors.linkErrors = linkErrors;
-      }
+      const nextErrors = validateCreateStep0(draft);
       const slugError = await checkSlug(draft.slug.trim().toLowerCase());
       if (slugError) nextErrors.slug = slugError;
-      setErrors(nextErrors);
-      if (Object.keys(nextErrors).length) {
-        setFormError(firstError(nextErrors));
-        return;
-      }
+      if (showStepErrors(nextErrors, 0)) return;
+      setErrors({});
       update("slug", draft.slug.trim().toLowerCase());
       setStep(1);
       return;
     }
     if (step === 1) {
-      const nextErrors: FieldErrors = {};
-      const anyEnabled =
-        isLightningEnabled(draft) ||
-        draft.bolt12Enabled ||
-        draft.silentEnabled ||
-        draft.bip47Enabled;
-      if (!anyEnabled) {
-        nextErrors.paymentMethods =
-          "Add at least one payment method before continuing.";
-      }
-      if (isLightningEnabled(draft)) {
-        const lightning = validateLightningAddress(draft.lightningAddress);
-        if (!lightning.ok) nextErrors.lightningAddress = lightning.error;
-      }
-      if (draft.bolt12Enabled) {
-        Object.assign(
-          nextErrors,
-          validateBolt12Setup(draft.bolt12Bip353Address, draft.bolt12Offer)
-        );
-        if (!draft.bolt12Bip353Address.trim() && !draft.bolt12Offer.trim()) {
-          nextErrors.bolt12Bip353Address =
-            "Enter a human-readable address or paste a BOLT12 offer instead.";
-        }
-      }
-      if (draft.silentEnabled) {
-        const result = validateSilentPaymentAddress(draft.silentPaymentAddress);
-        if (!result.ok) nextErrors.silentPaymentAddress = result.error;
-      }
-      if (draft.bip47Enabled) {
-        const result = validateBip47PaymentCode(draft.bip47PaymentCode);
-        if (!result.ok) nextErrors.bip47PaymentCode = result.error;
-      }
-      setErrors(nextErrors);
-      if (Object.keys(nextErrors).length) {
-        setFormError(firstError(nextErrors));
-        return;
-      }
+      const nextErrors = validateDraftPaymentMethods(draft);
+      if (showStepErrors(nextErrors, 1)) return;
+      setErrors({});
       setEditKey((current) => current ?? generateEditKey());
       setStep(2);
       return;
     }
     if (step === 2) {
       const content = draftToContent(draft);
-      const nextErrors = validatePageContent(content);
-      setErrors(nextErrors);
-      const previewError = firstError(nextErrors);
-      if (previewError) {
-        setFormError(previewError);
+      const nextErrors = mergeFieldErrors(
+        validatePageContent(content),
+        validateDraftPaymentMethods(draft)
+      );
+      const message = firstError(nextErrors);
+      if (message) {
+        setErrors(nextErrors);
+        setFormError(message);
+        const pageInfoError =
+          Boolean(nextErrors.title) ||
+          Boolean(nextErrors.intro) ||
+          Boolean(nextErrors.slug) ||
+          Boolean(nextErrors.links) ||
+          Boolean(nextErrors.linkErrors?.some((row) => row.label || row.url));
+        if (pageInfoError) {
+          setStep(0);
+          focusFieldById(firstInvalidCreateFieldId(0, nextErrors, draft));
+        } else {
+          setStep(1);
+          focusFieldById(firstInvalidCreateFieldId(1, nextErrors, draft));
+        }
         return;
       }
+      setErrors({});
       setEditKey((current) => current ?? generateEditKey());
       setStep(3);
     }
@@ -276,6 +250,7 @@ export function CreateWizard() {
             onChange={(value) => update("intro", value)}
             error={errors.intro}
             maxLength={INTRO_MAX}
+            required
             hint={`Plain text, up to ${INTRO_MAX} characters. Line breaks are preserved.`}
           />
           <LinksEditor
@@ -290,6 +265,7 @@ export function CreateWizard() {
             value={draft.slug}
             onChange={(value) => update("slug", value.toLowerCase())}
             error={errors.slug}
+            required
             hint="Lowercase letters, numbers, and hyphens. 3–48 characters."
             placeholder="bitcoin-research"
           />
@@ -303,6 +279,7 @@ export function CreateWizard() {
           errors={errors}
           idPrefix="create"
           intro="Choose any payment methods your wallet supports. At least one is required to publish."
+          onBolt12ResolvingChange={setBolt12Resolving}
         />
       ) : null}
 
@@ -373,15 +350,36 @@ export function CreateWizard() {
       ) : null}
       </div>
 
+      {step < 2 ? (
+        <form
+          className="contents"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void goNext();
+          }}
+          noValidate
+        >
+          <div className="flex flex-wrap gap-3">
+            {step > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11"
+                onClick={() => setStep((current) => (current - 1) as Step)}
+              >
+                Back
+              </Button>
+            ) : null}
+            <Button type="submit" className="h-11" disabled={continuePending}>
+              {slugChecking ? "Checking URL…" : bolt12Resolving ? "Resolving…" : "Continue"}
+            </Button>
+          </div>
+        </form>
+      ) : (
       <div className="flex flex-wrap gap-3">
         {step > 0 && step < 4 ? (
           <Button type="button" variant="outline" className="h-11" onClick={() => setStep((current) => (current - 1) as Step)}>
             Back
-          </Button>
-        ) : null}
-        {step < 2 ? (
-          <Button type="button" className="h-11" onClick={goNext} disabled={!canContinue}>
-            Continue
           </Button>
         ) : null}
         {step === 2 ? (
@@ -400,6 +398,7 @@ export function CreateWizard() {
           </Button>
         ) : null}
       </div>
+      )}
     </div>
   );
 }

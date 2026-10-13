@@ -54,29 +54,49 @@ export function validateLightningAddress(value: string): { ok: true } | { ok: fa
       "Enter your Lightning Address in the format name@example.com, as shown by your wallet."
     );
   }
-  if (address.length > 320) {
+  const lower = address.toLowerCase();
+  if (lower.startsWith("lnurl1")) {
     return fail(
-      "This does not look like a valid Lightning Address. Enter it in the format name@example.com."
+      "This looks like an LNURL, not a Lightning Address. Enter the address from your wallet as name@example.com."
     );
   }
-  const parts = address.split("@");
-  if (parts.length !== 2) {
+  if (lower.startsWith("lightning:")) {
     return fail(
-      "This does not look like a valid Lightning Address. Enter it in the format name@example.com."
+      "Remove the lightning: prefix and enter your Lightning Address as name@example.com."
     );
   }
-  const [name, domain] = parts;
-  if (!/^[a-zA-Z0-9._+-]{1,64}$/.test(name)) {
+  if (address !== lower && address.includes("@")) {
     return fail(
-      "This does not look like a valid Lightning Address. Enter it in the format name@example.com."
+      "Lightning Addresses are usually lowercase. Try name@example.com instead."
     );
   }
-  if (!/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(domain) || domain.startsWith("-") || domain.endsWith("-") || domain.includes("..")) {
-    return fail(
-      "This does not look like a valid Lightning Address. Enter it in the format name@example.com."
-    );
-  }
+  const parsed = parseLightningAddressFormat(address);
+  if (!parsed.ok) return parsed;
   return ok();
+}
+
+export function parseLightningAddressFormat(
+  value: string
+): { ok: true; local: string; domain: string } | { ok: false; error: string } {
+  const address = value.trim();
+  const invalid = fail(
+    "This does not look like a valid Lightning Address. Enter it in the format name@example.com."
+  );
+  if (!address) return invalid;
+  if (address.length > 320) return invalid;
+  const parts = address.split("@");
+  if (parts.length !== 2) return invalid;
+  const [name, domain] = parts;
+  if (!/^[a-zA-Z0-9._+-]{1,64}$/.test(name)) return invalid;
+  if (
+    !/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(domain) ||
+    domain.startsWith("-") ||
+    domain.endsWith("-") ||
+    domain.includes("..")
+  ) {
+    return invalid;
+  }
+  return { ok: true, local: name, domain };
 }
 
 export function validateBolt12Offer(value: string): { ok: true } | { ok: false; error: string } {
@@ -159,8 +179,14 @@ export function validateSilentPaymentAddress(
   if (!address) {
     return fail(message);
   }
+  const lower = address.toLowerCase();
+  if (lower.startsWith("tsp1")) {
+    return fail(
+      "This looks like a testnet Silent Payment address (tsp1). Enter a mainnet address starting with sp1."
+    );
+  }
   try {
-    const decoded = bech32m.decode(address.toLowerCase(), 1023);
+    const decoded = bech32m.decode(lower, 1023);
     if (decoded.prefix !== "sp") {
       return fail(message);
     }
@@ -340,6 +366,108 @@ export function validatePageContent(
       "Add at least one payment method before publishing.";
   }
   return errors;
+}
+
+export function validateCreateStep0(draft: PageDraft): FieldErrors {
+  const nextErrors: FieldErrors = {};
+  const title = validateTitle(draft.title);
+  if (!title.ok) nextErrors.title = title.error;
+  const intro = validateIntro(draft.intro);
+  if (!intro.ok) nextErrors.intro = intro.error;
+  const linkErrors: LinkFieldErrors[] = draft.links.map(
+    (link) => validateLinkRow(link) ?? {}
+  );
+  if (linkErrors.some((row) => row.label || row.url)) {
+    nextErrors.linkErrors = linkErrors;
+  }
+  const slugError = slugFormatError(normalizeSlugInput(draft.slug));
+  if (slugError) nextErrors.slug = slugError;
+  if (draft.links.length > LINKS_MAX) {
+    nextErrors.links = `You can add up to ${LINKS_MAX} links.`;
+  }
+  return nextErrors;
+}
+
+export function validateDraftPaymentMethods(draft: PageDraft): FieldErrors {
+  const nextErrors: FieldErrors = {};
+  const anyEnabled =
+    isLightningEnabled(draft) ||
+    draft.bolt12Enabled ||
+    draft.silentEnabled ||
+    draft.bip47Enabled;
+  if (!anyEnabled) {
+    nextErrors.paymentMethods =
+      "Add at least one payment method before continuing.";
+  }
+  if (isLightningEnabled(draft)) {
+    const lightning = validateLightningAddress(draft.lightningAddress);
+    if (!lightning.ok) nextErrors.lightningAddress = lightning.error;
+  }
+  if (draft.bolt12Enabled) {
+    Object.assign(
+      nextErrors,
+      validateBolt12Setup(draft.bolt12Bip353Address, draft.bolt12Offer)
+    );
+    if (!draft.bolt12Bip353Address.trim() && !draft.bolt12Offer.trim()) {
+      nextErrors.bolt12Bip353Address =
+        "Enter a human-readable address or paste a BOLT12 offer instead.";
+    }
+  }
+  if (draft.silentEnabled) {
+    const result = validateSilentPaymentAddress(draft.silentPaymentAddress);
+    if (!result.ok) nextErrors.silentPaymentAddress = result.error;
+  }
+  if (draft.bip47Enabled) {
+    const result = validateBip47PaymentCode(draft.bip47PaymentCode);
+    if (!result.ok) nextErrors.bip47PaymentCode = result.error;
+  }
+  return nextErrors;
+}
+
+export function mergeFieldErrors(...parts: FieldErrors[]): FieldErrors {
+  return Object.assign({}, ...parts);
+}
+
+export function firstInvalidCreateFieldId(
+  step: 0 | 1,
+  errors: FieldErrors,
+  draft: PageDraft,
+  idPrefix = "create"
+): string | null {
+  if (step === 0) {
+    if (errors.title) return "title";
+    if (errors.intro) return "intro";
+    if (errors.linkErrors) {
+      for (let index = 0; index < draft.links.length; index += 1) {
+        const row = errors.linkErrors[index];
+        if (!row) continue;
+        if (row.label) return `link-label-${draft.links[index].id}`;
+        if (row.url) return `link-url-${draft.links[index].id}`;
+      }
+    }
+    if (errors.slug) return "slug";
+    return null;
+  }
+  if (errors.paymentMethods) return `${idPrefix}-lightning`;
+  if (errors.lightningAddress) return `${idPrefix}-lightning-address`;
+  if (errors.bolt12Bip353Address) return `${idPrefix}-bolt12-bip353`;
+  if (errors.bolt12Offer) return `${idPrefix}-bolt12-offer`;
+  if (errors.silentPaymentAddress) return `${idPrefix}-silent-value`;
+  if (errors.bip47PaymentCode) return `${idPrefix}-bip47-value`;
+  return null;
+}
+
+export function focusFieldById(id: string | null) {
+  if (!id) return;
+  window.requestAnimationFrame(() => {
+    const element = document.getElementById(id);
+    if (element instanceof HTMLElement) {
+      element.focus();
+      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+        element.select?.();
+      }
+    }
+  });
 }
 
 export function firstError(errors: FieldErrors): string | null {

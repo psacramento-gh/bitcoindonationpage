@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronDownIcon } from "lucide-react";
-import { Field, TextField } from "@/components/form-fields";
+import { TextareaField, TextField } from "@/components/form-fields";
 import { MethodMeta } from "@/components/method-meta";
 import { MethodPanel } from "@/components/method-panel";
 import { Switch } from "@/components/ui/switch";
@@ -32,6 +32,7 @@ type Bolt12EditorProps = {
   offerError?: string;
   enableLabel: string;
   toggleId: string;
+  onResolvingChange?: (resolving: boolean) => void;
 };
 
 export function Bolt12Editor({
@@ -45,9 +46,10 @@ export function Bolt12Editor({
   offerError,
   enableLabel,
   toggleId,
+  onResolvingChange,
 }: Bolt12EditorProps) {
   const method = PAYMENT_METHODS.bolt12;
-  const offerFieldId = useId();
+  const offerFieldId = `${toggleId}-offer`;
   const [pasteOpen, setPasteOpen] = useState(
     () => Boolean(offer.trim()) && !stripBip353Prefix(bip353Address)
   );
@@ -56,11 +58,27 @@ export function Bolt12Editor({
     () => initialResolvedAddress(bip353Address, offer) !== null
   );
   const [resolveError, setResolveError] = useState<string | null>(null);
+  const [formatError, setFormatError] = useState<string | null>(null);
   const resolveSeq = useRef(0);
   const debounceTimer = useRef<number | null>(null);
   const lastResolvedAddress = useRef<string | null>(
     initialResolvedAddress(bip353Address, offer)
   );
+
+  useEffect(() => {
+    onResolvingChange?.(resolving);
+  }, [onResolvingChange, resolving]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current !== null) {
+        window.clearTimeout(debounceTimer.current);
+        debounceTimer.current = null;
+      }
+      resolveSeq.current += 1;
+      onResolvingChange?.(false);
+    };
+  }, [onResolvingChange]);
 
   function clearDebounce() {
     if (debounceTimer.current !== null) {
@@ -77,6 +95,7 @@ export function Bolt12Editor({
       setResolving(false);
       setResolveSuccess(false);
       setResolveError(null);
+      setFormatError(stripBip353Prefix(addressValue) ? parsed.error : null);
       if (lastResolvedAddress.current !== null) {
         lastResolvedAddress.current = null;
         onOffer("");
@@ -84,6 +103,7 @@ export function Bolt12Editor({
       return;
     }
 
+    setFormatError(null);
     const normalized = parsed.parts.normalized;
     if (lastResolvedAddress.current === normalized) {
       setResolveSuccess(true);
@@ -159,6 +179,7 @@ export function Bolt12Editor({
     lastResolvedAddress.current = null;
     setResolveSuccess(false);
     setResolveError(null);
+    setFormatError(null);
     // Drop the previous offer immediately so continue/save cannot pair a new
     // address with a stale resolved offer while DNS is in flight.
     onOffer("");
@@ -180,10 +201,11 @@ export function Bolt12Editor({
     setResolving(false);
     setResolveSuccess(false);
     setResolveError(null);
+    setFormatError(null);
     onEnabled(next);
   }
 
-  const addressError = bip353Error || resolveError || undefined;
+  const addressError = bip353Error || formatError || resolveError || undefined;
   const showSuccess =
     enabled &&
     !pasteOpen &&
@@ -238,21 +260,15 @@ export function Bolt12Editor({
             </Collapsible.Trigger>
             <Collapsible.Panel className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-[380ms] ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:transition-none data-ending-style:h-0 data-starting-style:h-0 [&[hidden]:not([hidden='until-found'])]:hidden">
               <div className="pt-4">
-                <Field
+                <TextareaField
                   id={offerFieldId}
                   label={method.inputLabel}
                   hint={method.expectedFormat}
                   error={offerError}
-                >
-                  <textarea
-                    id={offerFieldId}
-                    value={offer}
-                    onChange={(event) => handleOfferChange(event.target.value)}
-                    placeholder={method.placeholder}
-                    aria-invalid={Boolean(offerError)}
-                    className="min-h-24 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                  />
-                </Field>
+                  value={offer}
+                  onChange={handleOfferChange}
+                  placeholder={method.placeholder}
+                />
               </div>
             </Collapsible.Panel>
           </Collapsible.Root>

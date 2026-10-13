@@ -127,7 +127,7 @@ export function LinksEditor({
                   finishRemove(link.id);
                 }}
               >
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid items-start gap-3 sm:grid-cols-2">
                   <TextField
                     id={`link-label-${link.id}`}
                     label="Label"
