@@ -48,9 +48,16 @@ export function HomePaymentMethods() {
           </li>
         ))}
       </ul>
-      <p className="text-sm font-medium text-foreground">
-        Bitcoin Donation Page deliberately does not support traditional reusable Bitcoin addresses.
-      </p>
+      <div className="grid gap-2">
+        <p className="text-sm font-semibold text-foreground">
+          Why there&apos;s no regular Bitcoin address.
+        </p>
+        <p className="text-sm leading-6 text-muted-foreground text-pretty">
+          Publishing a regular Bitcoin address isn&apos;t safe for your privacy, because anyone can
+          look it up and see every payment it has ever received, permanently. None of the methods
+          above have that problem: they don&apos;t leave a public record of your past donations.
+        </p>
+      </div>
     </section>
   );
 }
