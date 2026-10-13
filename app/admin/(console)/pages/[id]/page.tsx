@@ -44,7 +44,12 @@ export default async function AdminPageDetailPage({ params }: Props) {
       ? { method: PAYMENT_METHODS.silent, value: page.silentPaymentAddress }
       : null,
     page.bip47PaymentCode
-      ? { method: PAYMENT_METHODS.bip47, value: page.bip47PaymentCode }
+      ? {
+          method: PAYMENT_METHODS.bip47,
+          value: page.bip47Paynym
+            ? `${page.bip47Paynym}\n${page.bip47PaymentCode}`
+            : page.bip47PaymentCode,
+        }
       : null,
   ].filter((item): item is { method: (typeof PAYMENT_METHODS)["lightning"]; value: string } =>
     Boolean(item)
@@ -133,7 +138,9 @@ export default async function AdminPageDetailPage({ params }: Props) {
           {payments.map((item) => (
             <div key={item.method.id} className="grid gap-1">
               <p className="text-sm font-medium">{item.method.name}</p>
-              <p className="break-all font-mono text-xs text-muted-foreground">{item.value}</p>
+              <p className="whitespace-pre-wrap break-all font-mono text-xs text-muted-foreground">
+                {item.value}
+              </p>
             </div>
           ))}
         </CardContent>

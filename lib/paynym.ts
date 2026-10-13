@@ -1,0 +1,194 @@
+const DEFAULT_PAYNYM_API_BASE = "https://paynym.rs";
+const MAX_PAYNYM_LENGTH = 64;
+
+export type PaynymCodeEntry = {
+  code?: unknown;
+  segwit?: unknown;
+};
+
+export type PaynymDirectoryResponse = {
+  codes?: unknown;
+  nym?: unknown;
+  nymId?: unknown;
+};
+
+export type PaynymResolveSuccess = {
+  ok: true;
+  paynym: string;
+  paymentCode: string;
+};
+
+export type PaynymResolveFailure = {
+  ok: false;
+  error: string;
+  reason: "invalid" | "not_found" | "unavailable";
+};
+
+export type PaynymResolveResult = PaynymResolveSuccess | PaynymResolveFailure;
+
+export type PaynymFetch = (
+  input: string,
+  init?: RequestInit
+) => Promise<Response>;
+
+function fail(
+  error: string,
+  reason: PaynymResolveFailure["reason"]
+): PaynymResolveFailure {
+  return { ok: false, error, reason };
+}
+
+export function paynymApiBaseUrl(): string {
+  const configured = process.env.PAYNYM_API_BASE_URL?.trim();
+  if (!configured) return DEFAULT_PAYNYM_API_BASE;
+  return configured.replace(/\/$/, "");
+}
+
+/**
+ * Lightweight local PayNym checks. Existence is determined by directory lookup.
+ */
+export function parsePaynym(
+  value: string
+): { ok: true; paynym: string } | { ok: false; error: string } {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return {
+      ok: false,
+      error: "Enter a PayNym, such as +example123.",
+    };
+  }
+  if (/\s/.test(trimmed) || /[\u0000-\u001f\u007f]/.test(trimmed)) {
+    return {
+      ok: false,
+      error:
+        "This does not look like a PayNym. Use a value like +example123 with no spaces.",
+    };
+  }
+  if (!trimmed.startsWith("+")) {
+    return {
+      ok: false,
+      error: "PayNyms start with +. Enter a value like +example123.",
+    };
+  }
+  if (trimmed.length < 2) {
+    return {
+      ok: false,
+      error: "Enter a PayNym, such as +example123.",
+    };
+  }
+  if (trimmed.length > MAX_PAYNYM_LENGTH) {
+    return {
+      ok: false,
+      error: `Keep the PayNym to ${MAX_PAYNYM_LENGTH} characters or fewer.`,
+    };
+  }
+  return { ok: true, paynym: trimmed };
+}
+
+export function normalizePaynym(value: string): string {
+  const parsed = parsePaynym(value);
+  return parsed.ok ? parsed.paynym : value.trim();
+}
+
+/**
+ * Sparrow-aligned selection: prefer a non-segwit code, else the first entry.
+ * Every candidate must pass `isValidPaymentCode`. Encapsulates directory
+ * `segwit` semantics so callers do not depend on response shape details.
+ */
+export function selectCanonicalPaynymPaymentCode(
+  response: PaynymDirectoryResponse,
+  isValidPaymentCode: (code: string) => boolean
+): string | null {
+  if (!Array.isArray(response.codes)) return null;
+
+  const entries: { code: string; segwit: boolean }[] = [];
+  for (const item of response.codes) {
+    if (!item || typeof item !== "object") continue;
+    const entry = item as PaynymCodeEntry;
+    if (typeof entry.code !== "string") continue;
+    const code = entry.code.trim();
+    if (!code || !isValidPaymentCode(code)) continue;
+    entries.push({ code, segwit: entry.segwit === true });
+  }
+
+  if (entries.length === 0) return null;
+  const nonSegwit = entries.find((entry) => !entry.segwit);
+  return (nonSegwit ?? entries[0]).code;
+}
+
+export async function resolvePaynym(
+  value: string,
+  options: {
+    fetchImpl?: PaynymFetch;
+    isValidPaymentCode: (code: string) => boolean;
+  }
+): Promise<PaynymResolveResult> {
+  const parsed = parsePaynym(value);
+  if (!parsed.ok) return fail(parsed.error, "invalid");
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const url = `${paynymApiBaseUrl()}/api/v1/nym`;
+
+  let response: Response;
+  try {
+    response = await fetchImpl(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ nym: parsed.paynym }),
+      cache: "no-store",
+    });
+  } catch {
+    return fail(
+      "PayNym lookup is temporarily unavailable. You can still paste the BIP47 payment code directly.",
+      "unavailable"
+    );
+  }
+
+  if (response.status === 404) {
+    return fail(
+      "We couldn't find this PayNym. Check the name or paste the BIP47 payment code instead.",
+      "not_found"
+    );
+  }
+
+  if (!response.ok) {
+    // Some directories return 400 for unknown nyms.
+    if (response.status >= 400 && response.status < 500) {
+      return fail(
+        "We couldn't find this PayNym. Check the name or paste the BIP47 payment code instead.",
+        "not_found"
+      );
+    }
+    return fail(
+      "PayNym lookup is temporarily unavailable. You can still paste the BIP47 payment code directly.",
+      "unavailable"
+    );
+  }
+
+  let body: PaynymDirectoryResponse;
+  try {
+    body = (await response.json()) as PaynymDirectoryResponse;
+  } catch {
+    return fail(
+      "PayNym lookup is temporarily unavailable. You can still paste the BIP47 payment code directly.",
+      "unavailable"
+    );
+  }
+
+  const paymentCode = selectCanonicalPaynymPaymentCode(
+    body,
+    options.isValidPaymentCode
+  );
+  if (!paymentCode) {
+    return fail(
+      "We couldn't find this PayNym. Check the name or paste the BIP47 payment code instead.",
+      "not_found"
+    );
+  }
+
+  return {
+    ok: true,
+    paynym: parsed.paynym,
+    paymentCode,
+  };
+}

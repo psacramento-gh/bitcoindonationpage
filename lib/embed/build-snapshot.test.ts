@@ -15,6 +15,7 @@ const page: PageContent = {
   bolt12Offer: "lno1qtestoffer",
   bolt12Bip353Address: "tips@example.com",
   silentPaymentAddress: "sp1qqtest",
+  bip47Paynym: null,
   bip47PaymentCode: "PM8Ttest",
 };
 
@@ -95,5 +96,23 @@ describe("buildEmbedSnapshot", () => {
     expect(snapshot.description).toBeUndefined();
     expect(snapshot.links).toBeUndefined();
     expect(snapshot.viewFullPageUrl).toBeUndefined();
+  });
+
+  it("prefers PayNym as the BIP47 display value when present", () => {
+    const snapshot = buildEmbedSnapshot({
+      page: {
+        ...page,
+        bip47Paynym: "+example123",
+        bip47PaymentCode: "PM8Ttest",
+      },
+      hallmarkIdentity: "abc123",
+      viewFullPageUrl: "https://bitcoindonationpage.example/creator",
+    });
+
+    expect(snapshot.methods).toContainEqual({
+      id: "bip47",
+      value: "+example123",
+      rawOffer: "PM8Ttest",
+    });
   });
 });

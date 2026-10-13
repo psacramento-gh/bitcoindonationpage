@@ -32,11 +32,13 @@ function PaymentValuePanel({
   label,
   actions,
   compact = false,
+  showQr = true,
 }: {
   value: string;
   label: string;
   actions?: ReactNode;
   compact?: boolean;
+  showQr?: boolean;
 }) {
   const valueId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -158,6 +160,51 @@ function PaymentValuePanel({
   }, [value]);
 
   const showToggle = truncated;
+  const textColumn = (
+    <div className="grid min-w-0 gap-4">
+      <div
+        ref={rowRef}
+        className="min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-2.5 font-mono text-[13px] leading-5 font-normal text-foreground"
+      >
+        <div ref={clipRef} className="overflow-hidden">
+          <p id={valueId} className={revealed ? EXPANDED_TEXT_CLASS : COLLAPSED_TEXT_CLASS}>
+            {truncated && !revealed ? (
+              <>
+                <span aria-hidden="true">{collapsedText}</span>
+                <span className="sr-only select-none">{value}</span>
+              </>
+            ) : (
+              value
+            )}
+          </p>
+        </div>
+      </div>
+      <div className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
+        <CopyButton value={value} variant="default" showCheck resetMs={2000} />
+        {actions}
+        {showToggle ? (
+          <button
+            type="button"
+            className="ml-auto inline-flex h-11 shrink-0 items-center gap-1 rounded-lg px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+            aria-expanded={expanded}
+            aria-controls={valueId}
+            onClick={toggleExpanded}
+          >
+            {expanded ? "Hide" : "Show full"}
+            {expanded ? (
+              <ChevronUpIcon className="size-4" aria-hidden="true" />
+            ) : (
+              <ChevronDownIcon className="size-4" aria-hidden="true" />
+            )}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  if (!showQr) {
+    return textColumn;
+  }
 
   return (
     <div
@@ -168,70 +215,84 @@ function PaymentValuePanel({
       }
     >
       <PaymentQr value={value} label={label} compact={compact} />
-      <div className="grid min-w-0 gap-4">
-        <div
-          ref={rowRef}
-          className="min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-2.5 font-mono text-[13px] leading-5 font-normal text-foreground"
-        >
-          <div ref={clipRef} className="overflow-hidden">
-            <p id={valueId} className={revealed ? EXPANDED_TEXT_CLASS : COLLAPSED_TEXT_CLASS}>
-              {truncated && !revealed ? (
-                <>
-                  <span aria-hidden="true">{collapsedText}</span>
-                  <span className="sr-only select-none">{value}</span>
-                </>
-              ) : (
-                value
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
-          <CopyButton value={value} variant="default" showCheck resetMs={2000} />
-          {actions}
-          {showToggle ? (
-            <button
-              type="button"
-              className="ml-auto inline-flex h-11 shrink-0 items-center gap-1 rounded-lg px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-              aria-expanded={expanded}
-              aria-controls={valueId}
-              onClick={toggleExpanded}
-            >
-              {expanded ? "Hide" : "Show full"}
-              {expanded ? (
-                <ChevronUpIcon className="size-4" aria-hidden="true" />
-              ) : (
-                <ChevronDownIcon className="size-4" aria-hidden="true" />
-              )}
-            </button>
-          ) : null}
-        </div>
-      </div>
+      {textColumn}
     </div>
   );
 }
+
+export type PaymentDualMode = "bolt12" | "bip47";
 
 export function PaymentOutput({
   value,
   label,
   actions,
   rawOffer,
+  dualMode = "bolt12",
   compact = false,
 }: {
   value: string;
   label: string;
   actions?: ReactNode;
   /**
-   * When both a BIP 353 address (`value`) and raw BOLT12 offer are available,
-   * render tabs that switch display, QR, and Copy together.
+   * Secondary representation (BOLT12 offer or BIP47 payment code).
+   * When set and different from `value`, enables dual-tab display.
    */
   rawOffer?: string;
+  /**
+   * `bolt12`: tabs switch text + QR together.
+   * `bip47`: QR stays outside tabs on the payment code; tabs only switch copy/text.
+   */
+  dualMode?: PaymentDualMode;
   compact?: boolean;
 }) {
   const hasBothRepresentations = Boolean(rawOffer && rawOffer !== value);
 
   if (!hasBothRepresentations) {
     return <PaymentValuePanel value={value} label={label} actions={actions} compact={compact} />;
+  }
+
+  if (dualMode === "bip47") {
+    const paymentCode = rawOffer!;
+    return (
+      <div
+        className={
+          compact
+            ? "grid min-w-0 gap-3 @min-[16rem]:grid-cols-[168px_minmax(0,1fr)] @min-[16rem]:items-start"
+            : "grid min-w-0 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-start md:gap-6"
+        }
+      >
+        <div className="grid gap-2">
+          <PaymentQr value={paymentCode} label={`${label} payment code`} compact={compact} />
+          <p className="text-center text-xs text-muted-foreground md:text-left">
+            QR uses BIP47 payment code
+          </p>
+        </div>
+        <Tabs defaultValue="paynym" className="grid min-w-0 gap-4">
+          <TabsList className="w-full max-w-md">
+            <TabsTrigger value="paynym">PayNym</TabsTrigger>
+            <TabsTrigger value="code">Payment code</TabsTrigger>
+          </TabsList>
+          <TabsContent value="paynym" className="min-w-0 outline-none">
+            <PaymentValuePanel
+              value={value}
+              label={label}
+              actions={actions}
+              compact={compact}
+              showQr={false}
+            />
+          </TabsContent>
+          <TabsContent value="code" className="min-w-0 outline-none">
+            <PaymentValuePanel
+              value={paymentCode}
+              label={label}
+              actions={actions}
+              compact={compact}
+              showQr={false}
+            />
+          </TabsContent>
+        </Tabs>
+      </div>
+    );
   }
 
   return (

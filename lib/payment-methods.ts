@@ -88,7 +88,7 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
   },
   bip47: {
     id: "bip47",
-    name: "BIP47 Payment Code",
+    name: "BIP47",
     network: "On-chain",
     privacy: 4,
     compatibility: 1,
@@ -98,12 +98,13 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
       mobile: "BlueWallet",
       desktop: "Sparrow",
     },
-    strengths: "Reusable payment code that generates unique addresses between sender and receiver.",
+    strengths:
+      "Reusable payment code that generates unique addresses between sender and receiver. Can be shared as a PayNym or a raw BIP47 payment code.",
     limitations:
       "Requires an initial notification transaction, adding an extra on-chain transaction and fee.",
-    expectedFormat: "A BIP47 payment code, usually starting with PM8T",
+    expectedFormat: "A PayNym like +example123, or a BIP47 payment code starting with PM8T",
     placeholder: "PM8T...",
-    inputLabel: "BIP47 Payment Code",
+    inputLabel: "BIP47 payment code",
   },
 };
 

@@ -1,0 +1,134 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  parsePaynym,
+  resolvePaynym,
+  selectCanonicalPaynymPaymentCode,
+} from "@/lib/paynym";
+import { validateBip47PaymentCode } from "@/lib/validation";
+
+const BIP47_EXAMPLE =
+  "PM8TJTLJbPRGxSbc8EJi42Wrr6QbNSaSSVJ5Y3E4pbCYiTHUskHg13935Ubb7q8tx9GVbh2UuRnBc3WSyJHhUrw8KhprKnn9eDznYGieTzFcwQRya4GA";
+
+function isValid(code: string) {
+  return validateBip47PaymentCode(code).ok;
+}
+
+describe("parsePaynym", () => {
+  it("accepts lightweight PayNym shapes", () => {
+    expect(parsePaynym("+example123")).toEqual({
+      ok: true,
+      paynym: "+example123",
+    });
+    expect(parsePaynym("  +bustlingmarket36  ")).toEqual({
+      ok: true,
+      paynym: "+bustlingmarket36",
+    });
+  });
+
+  it("rejects missing plus, whitespace, and empty values", () => {
+    expect(parsePaynym("example123").ok).toBe(false);
+    expect(parsePaynym("+bad name").ok).toBe(false);
+    expect(parsePaynym("").ok).toBe(false);
+    expect(parsePaynym("+").ok).toBe(false);
+  });
+});
+
+describe("selectCanonicalPaynymPaymentCode", () => {
+  it("prefers a non-segwit valid code", () => {
+    const order: string[] = [];
+    const selected = selectCanonicalPaynymPaymentCode(
+      {
+        codes: [
+          { code: BIP47_EXAMPLE, segwit: true },
+          { code: BIP47_EXAMPLE, segwit: false },
+        ],
+      },
+      (code) => {
+        order.push(code);
+        return isValid(code);
+      }
+    );
+    expect(selected).toBe(BIP47_EXAMPLE);
+    expect(order.length).toBe(2);
+  });
+
+  it("falls back to the first valid code when all are segwit", () => {
+    const selected = selectCanonicalPaynymPaymentCode(
+      {
+        codes: [{ code: BIP47_EXAMPLE, segwit: true }],
+      },
+      isValid
+    );
+    expect(selected).toBe(BIP47_EXAMPLE);
+  });
+
+  it("skips invalid candidates", () => {
+    const selected = selectCanonicalPaynymPaymentCode(
+      {
+        codes: [
+          { code: "not-a-code", segwit: false },
+          { code: BIP47_EXAMPLE, segwit: true },
+        ],
+      },
+      isValid
+    );
+    expect(selected).toBe(BIP47_EXAMPLE);
+  });
+
+  it("returns null when no valid codes exist", () => {
+    expect(
+      selectCanonicalPaynymPaymentCode(
+        { codes: [{ code: "nope", segwit: false }] },
+        isValid
+      )
+    ).toBeNull();
+    expect(selectCanonicalPaynymPaymentCode({}, isValid)).toBeNull();
+  });
+});
+
+describe("resolvePaynym", () => {
+  it("resolves a directory response to a payment code", async () => {
+    const fetchImpl = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          codes: [{ code: BIP47_EXAMPLE, segwit: false }],
+        }),
+        { status: 200 }
+      )
+    );
+    const result = await resolvePaynym("+example123", {
+      fetchImpl,
+      isValidPaymentCode: isValid,
+    });
+    expect(result).toEqual({
+      ok: true,
+      paynym: "+example123",
+      paymentCode: BIP47_EXAMPLE,
+    });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it("maps missing nyms to not_found", async () => {
+    const result = await resolvePaynym("+missingnym", {
+      fetchImpl: async () => new Response("{}", { status: 404 }),
+      isValidPaymentCode: isValid,
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toBe("not_found");
+    expect(result.error).toContain("couldn't find");
+  });
+
+  it("maps network failures to unavailable", async () => {
+    const result = await resolvePaynym("+example123", {
+      fetchImpl: async () => {
+        throw new Error("network down");
+      },
+      isValidPaymentCode: isValid,
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toBe("unavailable");
+    expect(result.error).toContain("temporarily unavailable");
+  });
+});

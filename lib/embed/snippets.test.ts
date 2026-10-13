@@ -77,15 +77,15 @@ describe("embed snippets", () => {
     const current = buildWebComponentSnippet({
       snapshot,
       baseUrl: "https://bitcoindonationpage.example",
-      version: "1.0.4",
+      version: "1.0.5",
     });
     const older = buildWebComponentSnippet({
       snapshot,
       baseUrl: "https://bitcoindonationpage.example",
       version: "1.0.3",
     });
-    expect(current).toContain("<bitcoin-donation-page-v1-0-4");
-    expect(current).toContain("/embed/v1.0.4.js");
+    expect(current).toContain("<bitcoin-donation-page-v1-0-5");
+    expect(current).toContain("/embed/v1.0.5.js");
     expect(older).toContain("<bitcoin-donation-page\n");
     expect(older).not.toContain("bitcoin-donation-page-v");
     expect(embedElementName("1.0.5")).toBe("bitcoin-donation-page-v1-0-5");

@@ -21,6 +21,7 @@ export const pages = pgTable(
     bolt12Offer: text("bolt12_offer"),
     bolt12Bip353Address: text("bolt12_bip353_address"),
     silentPaymentAddress: text("silent_payment_address"),
+    bip47Paynym: text("bip47_paynym"),
     bip47PaymentCode: text("bip47_payment_code"),
     editKeyVerifier: text("edit_key_verifier").notNull(),
     hallmarkIdentity: text("hallmark_identity").notNull(),

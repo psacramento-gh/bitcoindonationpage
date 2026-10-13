@@ -20,6 +20,8 @@ export type PageContent = {
   bolt12Offer: string | null;
   bolt12Bip353Address: string | null;
   silentPaymentAddress: string | null;
+  /** Optional human-readable PayNym; only meaningful with bip47PaymentCode. */
+  bip47Paynym: string | null;
   bip47PaymentCode: string | null;
 };
 
@@ -70,6 +72,12 @@ export type PageDraft = {
   silentEnabled: boolean;
   silentPaymentAddress: string;
   bip47Enabled: boolean;
+  bip47Paynym: string;
+  /**
+   * PayNym that `bip47PaymentCode` was last successfully resolved for.
+   * Draft-only; used to detect stale PayNym input without wiping the code.
+   */
+  bip47ResolvedPaynym: string;
   bip47PaymentCode: string;
 };
 
@@ -96,6 +104,8 @@ export const emptyDraft = (): PageDraft => ({
   silentEnabled: false,
   silentPaymentAddress: "",
   bip47Enabled: false,
+  bip47Paynym: "",
+  bip47ResolvedPaynym: "",
   bip47PaymentCode: "",
 });
 
@@ -141,6 +151,17 @@ export function draftToContent(draft: PageDraft): PageContent {
     bip47PaymentCode: draft.bip47Enabled
       ? draft.bip47PaymentCode.trim() || null
       : null,
+    // PayNym is optional metadata; never persist without a payment code, and
+    // never persist a PayNym that does not match the resolved pairing.
+    bip47Paynym: (() => {
+      if (!draft.bip47Enabled) return null;
+      const code = draft.bip47PaymentCode.trim();
+      const paynym = draft.bip47Paynym.trim();
+      const resolved = draft.bip47ResolvedPaynym.trim();
+      if (!code || !paynym) return null;
+      if (paynym !== resolved) return null;
+      return paynym;
+    })(),
   };
 }
 
@@ -157,7 +178,10 @@ export function pageToDraft(page: PageContent): PageDraft {
     bolt12Offer: page.bolt12Offer ?? "",
     silentEnabled: Boolean(page.silentPaymentAddress),
     silentPaymentAddress: page.silentPaymentAddress ?? "",
+    // Payment code is authoritative; PayNym alone never enables BIP47.
     bip47Enabled: Boolean(page.bip47PaymentCode),
+    bip47Paynym: page.bip47Paynym ?? "",
+    bip47ResolvedPaynym: page.bip47Paynym ?? "",
     bip47PaymentCode: page.bip47PaymentCode ?? "",
   };
 }

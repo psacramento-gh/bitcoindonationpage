@@ -3,8 +3,10 @@ import { bech32m } from "@scure/base";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import {
   canAdvanceCreateStep,
+  isBip47SetupComplete,
   validateBip353Address,
   validateBip47PaymentCode,
+  validateBip47Setup,
   validateBolt12Offer,
   validateBolt12Setup,
   validateExternalUrl,
@@ -12,6 +14,7 @@ import {
   validateLinkRow,
   validateDraftPaymentMethods,
   validatePageContent,
+  validatePaynym,
   validateSilentPaymentAddress,
 } from "@/lib/validation";
 import { slugFormatError } from "@/lib/slugs";
@@ -157,6 +160,7 @@ describe("validatePageContent payment methods", () => {
       bolt12Offer: null,
       bolt12Bip353Address: null,
       silentPaymentAddress: null,
+      bip47Paynym: null,
       bip47PaymentCode: null,
     });
     expect(errors.paymentMethods).toBeTruthy();
@@ -173,6 +177,7 @@ describe("validatePageContent payment methods", () => {
         bolt12Offer: BOLT12_EXAMPLE,
         bolt12Bip353Address: null,
         silentPaymentAddress: null,
+        bip47Paynym: null,
         bip47PaymentCode: null,
       })
     ).toEqual({});
@@ -213,6 +218,99 @@ describe("BIP47", () => {
   });
   it("rejects traditional addresses", () => {
     expect(validateBip47PaymentCode("bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh").ok).toBe(false);
+  });
+
+  it("accepts lightweight PayNym syntax", () => {
+    expect(validatePaynym("+example123").ok).toBe(true);
+    expect(validatePaynym("missingplus").ok).toBe(false);
+  });
+
+  it("treats PayNym-only setup as incomplete", () => {
+    const errors = validateBip47Setup("+example123", "", "");
+    expect(errors.bip47Paynym).toBeTruthy();
+
+    const pageErrors = validatePageContent({
+      slug: "demo",
+      title: "Demo",
+      intro: "Intro",
+      links: [],
+      lightningAddress: "",
+      bolt12Offer: null,
+      bolt12Bip353Address: null,
+      silentPaymentAddress: null,
+      bip47Paynym: "+example123",
+      bip47PaymentCode: null,
+    });
+    expect(pageErrors.bip47Paynym || pageErrors.paymentMethods).toBeTruthy();
+  });
+
+  it("allows raw payment code without PayNym", () => {
+    expect(validateBip47Setup("", BIP47_EXAMPLE, "")).toEqual({});
+  });
+
+  it("requires the PayNym to match the resolved pairing", () => {
+    const stale = validateBip47Setup("+newnym", BIP47_EXAMPLE, "+oldnym");
+    expect(stale.bip47Paynym).toBeTruthy();
+    expect(validateBip47Setup("+oldnym", BIP47_EXAMPLE, "+oldnym")).toEqual({});
+  });
+
+  it("does not persist PayNym without a payment code or with a stale pair", () => {
+    const paynymOnly = emptyDraft();
+    paynymOnly.bip47Enabled = true;
+    paynymOnly.bip47Paynym = "+example123";
+    paynymOnly.bip47ResolvedPaynym = "+example123";
+    expect(draftToContent(paynymOnly).bip47Paynym).toBeNull();
+    expect(draftToContent(paynymOnly).bip47PaymentCode).toBeNull();
+
+    const stale = emptyDraft();
+    stale.bip47Enabled = true;
+    stale.bip47Paynym = "+newnym";
+    stale.bip47ResolvedPaynym = "+oldnym";
+    stale.bip47PaymentCode = BIP47_EXAMPLE;
+    const content = draftToContent(stale);
+    expect(content.bip47PaymentCode).toBe(BIP47_EXAMPLE);
+    expect(content.bip47Paynym).toBeNull();
+
+    const matched = emptyDraft();
+    matched.bip47Enabled = true;
+    matched.bip47Paynym = "+example123";
+    matched.bip47ResolvedPaynym = "+example123";
+    matched.bip47PaymentCode = BIP47_EXAMPLE;
+    expect(draftToContent(matched).bip47Paynym).toBe("+example123");
+  });
+
+  it("gates create continuation on a complete BIP47 setup", () => {
+    const draft = emptyDraft();
+    draft.bip47Enabled = true;
+    draft.bip47Paynym = "+example123";
+    draft.bip47ResolvedPaynym = "+example123";
+    draft.bip47PaymentCode = BIP47_EXAMPLE;
+    expect(isBip47SetupComplete(draft)).toBe(true);
+    expect(canAdvanceCreateStep(1, draft)).toBe(true);
+
+    draft.bip47Paynym = "+changed";
+    expect(isBip47SetupComplete(draft)).toBe(false);
+    expect(canAdvanceCreateStep(1, draft)).toBe(false);
+
+    draft.bip47Paynym = "";
+    draft.bip47ResolvedPaynym = "";
+    expect(isBip47SetupComplete(draft)).toBe(true);
+  });
+
+  it("does not enable BIP47 from PayNym alone when loading a page", () => {
+    const draft = pageToDraft({
+      slug: "demo",
+      title: "Demo",
+      intro: "Intro",
+      links: [],
+      lightningAddress: "",
+      bolt12Offer: null,
+      bolt12Bip353Address: null,
+      silentPaymentAddress: null,
+      bip47Paynym: "+example123",
+      bip47PaymentCode: null,
+    });
+    expect(draft.bip47Enabled).toBe(false);
   });
 });
 
