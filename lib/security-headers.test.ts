@@ -28,6 +28,10 @@ describe("framing and embed cache policy", () => {
     expect(contentSecurityPolicy("deny")).toContain("frame-ancestors 'none'");
   });
 
+  it("allows PayNym directory avatars in img-src", () => {
+    expect(contentSecurityPolicy("deny")).toContain("img-src 'self' data: blob: https://paynym.rs");
+  });
+
   it("gives immutable caching only to shipped renderer files", () => {
     expect(isPublishedEmbedAsset(`/embed/v${EMBED_RENDERER_VERSION}.js`)).toBe(true);
     expect(PUBLISHED_EMBED_FILES).toContain(`v${EMBED_RENDERER_VERSION}.js`);

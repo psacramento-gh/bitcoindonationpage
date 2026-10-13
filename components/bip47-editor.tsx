@@ -6,8 +6,9 @@ import { ChevronDownIcon } from "lucide-react";
 import { Field, TextField } from "@/components/form-fields";
 import { MethodMeta } from "@/components/method-meta";
 import { MethodPanel } from "@/components/method-panel";
+import { PaynymAvatar } from "@/components/paynym-avatar";
 import { Switch } from "@/components/ui/switch";
-import { parsePaynym } from "@/lib/paynym";
+import { parsePaynym, paynymAvatarUrl } from "@/lib/paynym";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { validateBip47PaymentCode } from "@/lib/validation";
 
@@ -217,6 +218,7 @@ export function Bip47Editor({
     paynym.trim() === resolvedPaynym.trim() &&
     Boolean(paymentCode.trim()) &&
     validateBip47PaymentCode(paymentCode).ok;
+  const successAvatarUrl = showSuccess ? paynymAvatarUrl(paymentCode) : null;
 
   return (
     <div className="rounded-xl p-4 ring-1 ring-foreground/10">
@@ -249,9 +251,16 @@ export function Bip47Editor({
             </p>
           ) : null}
           {showSuccess ? (
-            <p className="text-sm text-foreground" aria-live="polite">
-              ✓ BIP47 payment code found
-            </p>
+            <div className="flex items-center gap-3" aria-live="polite">
+              {successAvatarUrl ? (
+                <PaynymAvatar
+                  src={successAvatarUrl}
+                  alt={`PayNym avatar for ${paynym.trim()}`}
+                  size={48}
+                />
+              ) : null}
+              <p className="text-sm text-foreground">✓ BIP47 payment code found</p>
+            </div>
           ) : null}
         </div>
         <Collapsible.Root open={pasteOpen} onOpenChange={openPastePaymentCode}>

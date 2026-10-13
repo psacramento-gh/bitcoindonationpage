@@ -1,4 +1,5 @@
-const DEFAULT_PAYNYM_API_BASE = "https://paynym.rs";
+/** Public PayNym directory (Ashigaru). Avatar URLs and API share this host. */
+export const DEFAULT_PAYNYM_API_BASE = "https://paynym.rs";
 const MAX_PAYNYM_LENGTH = 64;
 
 export type PaynymCodeEntry = {
@@ -39,9 +40,26 @@ function fail(
 }
 
 export function paynymApiBaseUrl(): string {
-  const configured = process.env.PAYNYM_API_BASE_URL?.trim();
+  const configured =
+    typeof process !== "undefined"
+      ? process.env?.PAYNYM_API_BASE_URL?.trim()
+      : undefined;
   if (!configured) return DEFAULT_PAYNYM_API_BASE;
   return configured.replace(/\/$/, "");
+}
+
+/**
+ * Directory avatar for a BIP47 payment code (same URL Sparrow/Ashigaru use).
+ * Avatars are generated from the payment code, not the PayNym label.
+ */
+export function paynymAvatarUrl(
+  paymentCode: string,
+  baseUrl: string = paynymApiBaseUrl()
+): string | null {
+  const code = paymentCode.trim();
+  if (!code) return null;
+  const base = baseUrl.replace(/\/$/, "") || DEFAULT_PAYNYM_API_BASE;
+  return `${base}/${encodeURIComponent(code)}/avatar`;
 }
 
 /**

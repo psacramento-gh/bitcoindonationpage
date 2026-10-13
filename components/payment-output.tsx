@@ -3,8 +3,10 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
+import { PaynymAvatar } from "@/components/paynym-avatar";
 import { PaymentQr } from "@/components/payment-qr";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { paynymAvatarUrl } from "@/lib/paynym";
 import { fitMiddleTruncate, truncateMiddle } from "@/lib/truncate-middle";
 
 const COLLAPSED_CHAR_BUDGET = 28;
@@ -33,12 +35,16 @@ function PaymentValuePanel({
   actions,
   compact = false,
   showQr = true,
+  avatarUrl = null,
+  avatarAlt = "PayNym avatar",
 }: {
   value: string;
   label: string;
   actions?: ReactNode;
   compact?: boolean;
   showQr?: boolean;
+  avatarUrl?: string | null;
+  avatarAlt?: string;
 }) {
   const valueId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -162,6 +168,13 @@ function PaymentValuePanel({
   const showToggle = truncated;
   const textColumn = (
     <div className="grid min-w-0 gap-4">
+      {avatarUrl ? (
+        <PaynymAvatar
+          src={avatarUrl}
+          alt={avatarAlt}
+          size={compact ? 56 : 64}
+        />
+      ) : null}
       <div
         ref={rowRef}
         className="min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-2.5 font-mono text-[13px] leading-5 font-normal text-foreground"
@@ -248,11 +261,24 @@ export function PaymentOutput({
   const hasBothRepresentations = Boolean(rawOffer && rawOffer !== value);
 
   if (!hasBothRepresentations) {
-    return <PaymentValuePanel value={value} label={label} actions={actions} compact={compact} />;
+    const bip47Avatar =
+      dualMode === "bip47" ? paynymAvatarUrl(value) : null;
+    return (
+      <PaymentValuePanel
+        value={value}
+        label={label}
+        actions={actions}
+        compact={compact}
+        avatarUrl={bip47Avatar}
+        avatarAlt="PayNym avatar for this BIP47 payment code"
+      />
+    );
   }
 
   if (dualMode === "bip47") {
     const paymentCode = rawOffer!;
+    const avatarSrc = paynymAvatarUrl(paymentCode);
+    const avatarAlt = `PayNym avatar for ${value}`;
     return (
       <div
         className={
@@ -273,13 +299,22 @@ export function PaymentOutput({
             <TabsTrigger value="code">Payment code</TabsTrigger>
           </TabsList>
           <TabsContent value="paynym" className="min-w-0 outline-none">
-            <PaymentValuePanel
-              value={value}
-              label={label}
-              actions={actions}
-              compact={compact}
-              showQr={false}
-            />
+            <div className="grid min-w-0 gap-4">
+              {avatarSrc ? (
+                <PaynymAvatar
+                  src={avatarSrc}
+                  alt={avatarAlt}
+                  size={compact ? 56 : 64}
+                />
+              ) : null}
+              <PaymentValuePanel
+                value={value}
+                label={label}
+                actions={actions}
+                compact={compact}
+                showQr={false}
+              />
+            </div>
           </TabsContent>
           <TabsContent value="code" className="min-w-0 outline-none">
             <PaymentValuePanel

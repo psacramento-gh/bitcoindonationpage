@@ -17,7 +17,7 @@ if (!versionMatch) {
   throw new Error("Could not read EMBED_RENDERER_VERSION from lib/embed/version.ts");
 }
 const version = versionMatch[1];
-const frozen = new Set(["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"]);
+const frozen = new Set(["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5"]);
 if (frozen.has(version)) {
   throw new Error(
     `Refusing to overwrite published embed v${version}.js. Bump EMBED_RENDERER_VERSION.`

@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  DEFAULT_PAYNYM_API_BASE,
   parsePaynym,
+  paynymAvatarUrl,
   resolvePaynym,
   selectCanonicalPaynymPaymentCode,
 } from "@/lib/paynym";
@@ -12,6 +14,22 @@ const BIP47_EXAMPLE =
 function isValid(code: string) {
   return validateBip47PaymentCode(code).ok;
 }
+
+describe("paynymAvatarUrl", () => {
+  it("builds the Sparrow-compatible directory avatar URL", () => {
+    expect(paynymAvatarUrl(BIP47_EXAMPLE)).toBe(
+      `${DEFAULT_PAYNYM_API_BASE}/${encodeURIComponent(BIP47_EXAMPLE)}/avatar`
+    );
+    expect(paynymAvatarUrl(`  ${BIP47_EXAMPLE}  `, "https://paynym.rs/")).toBe(
+      `https://paynym.rs/${encodeURIComponent(BIP47_EXAMPLE)}/avatar`
+    );
+  });
+
+  it("returns null for blank payment codes", () => {
+    expect(paynymAvatarUrl("")).toBeNull();
+    expect(paynymAvatarUrl("   ")).toBeNull();
+  });
+});
 
 describe("parsePaynym", () => {
   it("accepts lightweight PayNym shapes", () => {
