@@ -98,7 +98,13 @@ export function TextField({
         maxLength={maxLength}
         autoComplete={autoComplete}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+        aria-describedby={
+          error
+            ? `${id}-error`
+            : hint || maxLength !== undefined
+              ? `${id}-hint`
+              : undefined
+        }
         className={cn("h-11")}
       />
     </Field>
@@ -146,7 +152,13 @@ export function AreaField({
         maxLength={maxLength}
         rows={rows}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+        aria-describedby={
+          error
+            ? `${id}-error`
+            : hint || maxLength !== undefined
+              ? `${id}-hint`
+              : undefined
+        }
         className="min-h-28"
       />
     </Field>
