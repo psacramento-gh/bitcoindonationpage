@@ -4,6 +4,7 @@ import {
   parsePaynym,
   paynymAvatarUrl,
   paynymDirectoryBaseUrl,
+  paynymProfileUrl,
   resolvePaynym,
   selectCanonicalPaynymPaymentCode,
 } from "@/lib/paynym";
@@ -47,6 +48,22 @@ describe("paynymAvatarUrl", () => {
         process.env.NEXT_PUBLIC_PAYNYM_API_BASE_URL = previous;
       }
     }
+  });
+});
+
+describe("paynymProfileUrl", () => {
+  it("builds a directory profile URL with a literal plus for PayNyms", () => {
+    expect(paynymProfileUrl("+uptightcomfort81")).toBe(
+      `${DEFAULT_PAYNYM_API_BASE}/+uptightcomfort81`
+    );
+    expect(paynymProfileUrl("  +example123  ", "https://paynym.rs/")).toBe(
+      "https://paynym.rs/+example123"
+    );
+  });
+
+  it("returns null for blank identifiers", () => {
+    expect(paynymProfileUrl("")).toBeNull();
+    expect(paynymProfileUrl("   ")).toBeNull();
   });
 });
 

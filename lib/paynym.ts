@@ -83,6 +83,21 @@ export function paynymAvatarUrl(
 }
 
 /**
+ * Public directory profile for a PayNym (`+name`) or BIP47 payment code.
+ * Keeps `+` unencoded so URLs match the directory's human-readable form
+ * (e.g. `https://paynym.rs/+example123`).
+ */
+export function paynymProfileUrl(
+  identifier: string,
+  baseUrl: string = paynymDirectoryBaseUrl()
+): string | null {
+  const id = identifier.trim();
+  if (!id) return null;
+  const base = trimBaseUrl(baseUrl) || DEFAULT_PAYNYM_API_BASE;
+  return `${base}/${encodeURIComponent(id).replace(/%2B/gi, "+")}`;
+}
+
+/**
  * Lightweight local PayNym checks. Existence is determined by directory lookup.
  */
 export function parsePaynym(

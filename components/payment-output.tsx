@@ -6,7 +6,7 @@ import { CopyButton } from "@/components/copy-button";
 import { PaynymAvatar } from "@/components/paynym-avatar";
 import { PaymentQr } from "@/components/payment-qr";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { paynymAvatarUrl } from "@/lib/paynym";
+import { paynymAvatarUrl, paynymProfileUrl } from "@/lib/paynym";
 import { fitMiddleTruncate, truncateMiddle } from "@/lib/truncate-middle";
 
 const COLLAPSED_CHAR_BUDGET = 28;
@@ -37,6 +37,7 @@ function PaymentValuePanel({
   showQr = true,
   avatarUrl = null,
   avatarAlt = "PayNym avatar",
+  avatarHref = null,
 }: {
   value: string;
   label: string;
@@ -45,6 +46,7 @@ function PaymentValuePanel({
   showQr?: boolean;
   avatarUrl?: string | null;
   avatarAlt?: string;
+  avatarHref?: string | null;
 }) {
   const valueId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -166,32 +168,40 @@ function PaymentValuePanel({
   }, [value]);
 
   const showToggle = truncated;
+  const valueField = (
+    <div
+      ref={rowRef}
+      className="min-w-0 flex-1 rounded-lg border border-border bg-muted/30 px-3 py-2.5 font-mono text-[13px] leading-5 font-normal text-foreground"
+    >
+      <div ref={clipRef} className="overflow-hidden">
+        <p id={valueId} className={revealed ? EXPANDED_TEXT_CLASS : COLLAPSED_TEXT_CLASS}>
+          {truncated && !revealed ? (
+            <>
+              <span aria-hidden="true">{collapsedText}</span>
+              <span className="sr-only select-none">{value}</span>
+            </>
+          ) : (
+            value
+          )}
+        </p>
+      </div>
+    </div>
+  );
   const textColumn = (
     <div className="grid min-w-0 gap-4">
       {avatarUrl ? (
-        <PaynymAvatar
-          src={avatarUrl}
-          alt={avatarAlt}
-          size={compact ? 56 : 64}
-        />
-      ) : null}
-      <div
-        ref={rowRef}
-        className="min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-2.5 font-mono text-[13px] leading-5 font-normal text-foreground"
-      >
-        <div ref={clipRef} className="overflow-hidden">
-          <p id={valueId} className={revealed ? EXPANDED_TEXT_CLASS : COLLAPSED_TEXT_CLASS}>
-            {truncated && !revealed ? (
-              <>
-                <span aria-hidden="true">{collapsedText}</span>
-                <span className="sr-only select-none">{value}</span>
-              </>
-            ) : (
-              value
-            )}
-          </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <PaynymAvatar
+            src={avatarUrl}
+            alt={avatarAlt}
+            size={compact ? 56 : 64}
+            href={avatarHref}
+          />
+          {valueField}
         </div>
-      </div>
+      ) : (
+        valueField
+      )}
       <div className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
         <CopyButton value={value} variant="default" showCheck resetMs={2000} />
         {actions}
@@ -271,6 +281,7 @@ export function PaymentOutput({
         compact={compact}
         avatarUrl={bip47Avatar}
         avatarAlt="PayNym avatar for this BIP47 payment code"
+        avatarHref={dualMode === "bip47" ? paynymProfileUrl(value) : null}
       />
     );
   }
@@ -299,22 +310,16 @@ export function PaymentOutput({
             <TabsTrigger value="code">Payment code</TabsTrigger>
           </TabsList>
           <TabsContent value="paynym" className="min-w-0 outline-none">
-            <div className="grid min-w-0 gap-4">
-              {avatarSrc ? (
-                <PaynymAvatar
-                  src={avatarSrc}
-                  alt={avatarAlt}
-                  size={compact ? 56 : 64}
-                />
-              ) : null}
-              <PaymentValuePanel
-                value={value}
-                label={label}
-                actions={actions}
-                compact={compact}
-                showQr={false}
-              />
-            </div>
+            <PaymentValuePanel
+              value={value}
+              label={label}
+              actions={actions}
+              compact={compact}
+              showQr={false}
+              avatarUrl={avatarSrc}
+              avatarAlt={avatarAlt}
+              avatarHref={paynymProfileUrl(value)}
+            />
           </TabsContent>
           <TabsContent value="code" className="min-w-0 outline-none">
             <PaymentValuePanel

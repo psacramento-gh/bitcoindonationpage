@@ -8,7 +8,7 @@ import { MethodMeta } from "@/components/method-meta";
 import { MethodPanel } from "@/components/method-panel";
 import { PaynymAvatar } from "@/components/paynym-avatar";
 import { Switch } from "@/components/ui/switch";
-import { parsePaynym, paynymAvatarUrl } from "@/lib/paynym";
+import { parsePaynym, paynymAvatarUrl, paynymProfileUrl } from "@/lib/paynym";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { validateBip47PaymentCode } from "@/lib/validation";
 
@@ -257,6 +257,7 @@ export function Bip47Editor({
                   src={successAvatarUrl}
                   alt={`PayNym avatar for ${paynym.trim()}`}
                   size={48}
+                  href={paynymProfileUrl(paynym.trim())}
                 />
               ) : null}
               <p className="text-sm text-foreground">✓ BIP47 payment code found</p>
