@@ -152,12 +152,22 @@ export function Bip47Editor({
     clearDebounce();
     resolveSeq.current += 1;
     setResolving(false);
-    setResolveSuccess(false);
     setResolveError(null);
     if (open) {
-      onPaynym("");
-      onResolvedPaynym("");
-    } else {
+      // Expanding must not wipe a successfully resolved PayNym — users often
+      // open this panel just to inspect the found payment code. Switching to
+      // the raw path happens when they edit the payment code field.
+      const stillResolved =
+        Boolean(paynym.trim()) &&
+        paynym.trim() === resolvedPaynym.trim() &&
+        validateBip47PaymentCode(paymentCode).ok;
+      setResolveSuccess(stillResolved);
+      return;
+    }
+
+    // Collapsing: if this was raw-only paste (no PayNym), drop the code like
+    // BOLT12 drops the offer when leaving paste mode. Keep a resolved pair.
+    if (!paynym.trim()) {
       onPaymentCode("");
       onResolvedPaynym("");
       setResolveSuccess(false);
@@ -178,6 +188,10 @@ export function Bip47Editor({
     clearDebounce();
     setResolveSuccess(false);
     setResolveError(null);
+    // Editing the payment code means using the raw path instead of PayNym.
+    if (paynym.trim()) {
+      onPaynym("");
+    }
     onResolvedPaynym("");
     onPaymentCode(value);
   }
