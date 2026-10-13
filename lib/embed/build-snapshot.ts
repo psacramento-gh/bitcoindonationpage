@@ -43,10 +43,18 @@ export function paymentMethodsFromContent(
   }
 
   if (page.bip47PaymentCode) {
-    methods.push({
-      id: "bip47",
-      value: page.bip47PaymentCode,
-    });
+    if (page.bip47Paynym) {
+      methods.push({
+        id: "bip47",
+        value: page.bip47Paynym,
+        rawOffer: page.bip47PaymentCode,
+      });
+    } else {
+      methods.push({
+        id: "bip47",
+        value: page.bip47PaymentCode,
+      });
+    }
   }
 
   return methods;

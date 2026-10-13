@@ -65,6 +65,7 @@ export function CreateWizard() {
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
   const [slugChecking, setSlugChecking] = useState(false);
   const [bolt12Resolving, setBolt12Resolving] = useState(false);
+  const [bip47Resolving, setBip47Resolving] = useState(false);
   const [renderedStep, setRenderedStep] = useState(step);
   const [animateStepEnter, setAnimateStepEnter] = useState(false);
   if (step !== renderedStep) {
@@ -78,7 +79,8 @@ export function CreateWizard() {
   );
 
   const continuePending =
-    (step === 0 && slugChecking) || (step === 1 && bolt12Resolving);
+    (step === 0 && slugChecking) ||
+    (step === 1 && (bolt12Resolving || bip47Resolving));
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -280,6 +282,7 @@ export function CreateWizard() {
           idPrefix="create"
           intro="Choose any payment methods your wallet supports. At least one is required to publish."
           onBolt12ResolvingChange={setBolt12Resolving}
+          onBip47ResolvingChange={setBip47Resolving}
         />
       ) : null}
 
@@ -371,7 +374,11 @@ export function CreateWizard() {
               </Button>
             ) : null}
             <Button type="submit" className="h-11" disabled={continuePending}>
-              {slugChecking ? "Checking URL…" : bolt12Resolving ? "Resolving…" : "Continue"}
+              {slugChecking
+                ? "Checking URL…"
+                : bolt12Resolving || bip47Resolving
+                  ? "Resolving…"
+                  : "Continue"}
             </Button>
           </div>
         </form>

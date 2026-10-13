@@ -17,6 +17,7 @@ type PaymentMethodEntry = {
   method: PaymentMethodCopy;
   value: string;
   rawOffer?: string;
+  dualMode?: "bolt12" | "bip47";
   actions?: React.ReactNode;
 };
 
@@ -88,10 +89,19 @@ export function DonationPageView({
     });
   }
   if (page.bip47PaymentCode) {
-    methods.push({
-      method: PAYMENT_METHODS.bip47,
-      value: page.bip47PaymentCode,
-    });
+    if (page.bip47Paynym) {
+      methods.push({
+        method: PAYMENT_METHODS.bip47,
+        value: page.bip47Paynym,
+        rawOffer: page.bip47PaymentCode,
+        dualMode: "bip47",
+      });
+    } else {
+      methods.push({
+        method: PAYMENT_METHODS.bip47,
+        value: page.bip47PaymentCode,
+      });
+    }
   }
 
   return (
@@ -166,6 +176,7 @@ export function DonationPageView({
                 method={item.method}
                 value={item.value}
                 rawOffer={item.rawOffer}
+                dualMode={item.dualMode}
                 heading={item.method.name}
                 actions={item.actions}
                 compact={embed}

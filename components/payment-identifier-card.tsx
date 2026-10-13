@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { PaymentMethodDetailsAccordion } from "@/components/payment-method-details-accordion";
 import { PaymentMethodBadges } from "@/components/method-meta";
-import { PaymentOutput } from "@/components/payment-output";
+import { PaymentOutput, type PaymentDualMode } from "@/components/payment-output";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PaymentMethodCopy } from "@/lib/payment-methods";
 
@@ -11,14 +11,16 @@ export function PaymentIdentifierCard({
   heading,
   actions,
   rawOffer,
+  dualMode = "bolt12",
   compact = false,
 }: {
   method: PaymentMethodCopy;
   value: string;
   heading?: string;
   actions?: ReactNode;
-  /** When set with a BIP 353 address `value`, enables address / raw-offer tabs. */
+  /** Secondary representation (BOLT12 offer or BIP47 payment code). */
   rawOffer?: string;
+  dualMode?: PaymentDualMode;
   compact?: boolean;
 }) {
   return (
@@ -33,6 +35,7 @@ export function PaymentIdentifierCard({
           label={method.name}
           actions={actions}
           rawOffer={rawOffer}
+          dualMode={dualMode}
           compact={compact}
         />
         <PaymentMethodDetailsAccordion method={method} />

@@ -52,6 +52,7 @@ function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
     bolt12Offer: row.bolt12Offer,
     bolt12Bip353Address: row.bolt12Bip353Address,
     silentPaymentAddress: row.silentPaymentAddress,
+    bip47Paynym: row.bip47Paynym,
     bip47PaymentCode: row.bip47PaymentCode,
     hallmarkIdentity: row.hallmarkIdentity,
     createdAt: row.createdAt,
@@ -96,7 +97,8 @@ function adminSearchCondition(query: string) {
     sql`${pages.bolt12Offer} ILIKE ${pattern} ESCAPE '\\'`,
     sql`${pages.bolt12Bip353Address} ILIKE ${pattern} ESCAPE '\\'`,
     sql`${pages.silentPaymentAddress} ILIKE ${pattern} ESCAPE '\\'`,
-    sql`${pages.bip47PaymentCode} ILIKE ${pattern} ESCAPE '\\'`
+    sql`${pages.bip47PaymentCode} ILIKE ${pattern} ESCAPE '\\'`,
+    sql`${pages.bip47Paynym} ILIKE ${pattern} ESCAPE '\\'`
   );
 }
 
@@ -159,6 +161,7 @@ export async function createPage(input: {
     bolt12Offer: input.content.bolt12Offer,
     bolt12Bip353Address: input.content.bolt12Bip353Address,
     silentPaymentAddress: input.content.silentPaymentAddress,
+    bip47Paynym: input.content.bip47Paynym,
     bip47PaymentCode: input.content.bip47PaymentCode,
     editKeyVerifier: editKeyVerifier(input.editKey),
     hallmarkIdentity: hallmarkIdentityFromEditKey(input.editKey),
@@ -229,6 +232,7 @@ export async function updatePage(
       bolt12Offer: content.bolt12Offer,
       bolt12Bip353Address: content.bolt12Bip353Address,
       silentPaymentAddress: content.silentPaymentAddress,
+      bip47Paynym: content.bip47Paynym,
       bip47PaymentCode: content.bip47PaymentCode,
       updatedAt: now,
     })

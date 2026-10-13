@@ -28,6 +28,7 @@ function content(overrides: Partial<PageContent> = {}): PageContent {
     bolt12Offer: null,
     bolt12Bip353Address: null,
     silentPaymentAddress: null,
+    bip47Paynym: null,
     bip47PaymentCode: null,
     ...overrides,
   };

@@ -11,6 +11,7 @@ import {
   TITLE_MAX,
 } from "@/lib/constants";
 import { isBlankLink } from "@/lib/external-links";
+import { parsePaynym } from "@/lib/paynym";
 import { normalizeSlugInput, slugFormatError } from "@/lib/slugs";
 import { isLightningEnabled, type ExternalLink, type PageContent, type PageDraft } from "@/lib/types";
 
@@ -30,6 +31,7 @@ export type FieldErrors = Partial<
     | "bolt12Bip353Address"
     | "bolt12Offer"
     | "silentPaymentAddress"
+    | "bip47Paynym"
     | "bip47PaymentCode",
     string
   >
@@ -249,6 +251,71 @@ export function validateBip47PaymentCode(
   }
 }
 
+export function validatePaynym(
+  value: string
+): { ok: true } | { ok: false; error: string } {
+  const parsed = parsePaynym(value);
+  if (!parsed.ok) return fail(parsed.error);
+  return ok();
+}
+
+/**
+ * BIP47 requires a valid payment code. PayNym alone is never sufficient.
+ * When a PayNym is present, it must match the resolved pairing in the draft.
+ */
+export function validateBip47Setup(
+  paynym: string | null | undefined,
+  paymentCode: string | null | undefined,
+  resolvedPaynym?: string | null | undefined
+): Pick<FieldErrors, "bip47Paynym" | "bip47PaymentCode"> {
+  const nym = paynym?.trim() ?? "";
+  const code = paymentCode?.trim() ?? "";
+  const resolved = resolvedPaynym?.trim() ?? "";
+  const errors: Pick<FieldErrors, "bip47Paynym" | "bip47PaymentCode"> = {};
+
+  if (nym) {
+    const paynymResult = validatePaynym(nym);
+    if (!paynymResult.ok) {
+      errors.bip47Paynym = paynymResult.error;
+      return errors;
+    }
+    if (!code) {
+      errors.bip47Paynym =
+        "Resolve this PayNym to find a BIP47 payment code, or paste the BIP47 payment code instead.";
+      return errors;
+    }
+    const codeResult = validateBip47PaymentCode(code);
+    if (!codeResult.ok) {
+      errors.bip47PaymentCode = codeResult.error;
+      return errors;
+    }
+    if (nym !== resolved) {
+      errors.bip47Paynym =
+        "Resolve this PayNym to find a BIP47 payment code, or paste the BIP47 payment code instead.";
+    }
+    return errors;
+  }
+
+  if (code) {
+    const codeResult = validateBip47PaymentCode(code);
+    if (!codeResult.ok) errors.bip47PaymentCode = codeResult.error;
+    return errors;
+  }
+
+  return errors;
+}
+
+export function isBip47SetupComplete(draft: PageDraft): boolean {
+  if (!draft.bip47Enabled) return true;
+  const paynym = draft.bip47Paynym.trim();
+  const code = draft.bip47PaymentCode.trim();
+  if (!validateBip47PaymentCode(code).ok) return false;
+  if (!paynym) return true;
+  return (
+    validatePaynym(paynym).ok && paynym === draft.bip47ResolvedPaynym.trim()
+  );
+}
+
 export function validateExternalUrl(
   value: string
 ): { ok: true } | { ok: false; error: string } {
@@ -352,9 +419,16 @@ export function validatePageContent(
     const silent = validateSilentPaymentAddress(input.silentPaymentAddress);
     if (!silent.ok) errors.silentPaymentAddress = silent.error;
   }
-  if (input.bip47PaymentCode) {
-    const bip47 = validateBip47PaymentCode(input.bip47PaymentCode);
-    if (!bip47.ok) errors.bip47PaymentCode = bip47.error;
+  if (input.bip47PaymentCode || input.bip47Paynym) {
+    Object.assign(
+      errors,
+      validateBip47Setup(
+        input.bip47Paynym,
+        input.bip47PaymentCode,
+        // Persisted content only stores a matched pair; treat stored PayNym as resolved.
+        input.bip47Paynym
+      )
+    );
   }
   const hasPaymentMethod =
     Boolean(input.lightningAddress.trim()) ||
@@ -418,8 +492,18 @@ export function validateDraftPaymentMethods(draft: PageDraft): FieldErrors {
     if (!result.ok) nextErrors.silentPaymentAddress = result.error;
   }
   if (draft.bip47Enabled) {
-    const result = validateBip47PaymentCode(draft.bip47PaymentCode);
-    if (!result.ok) nextErrors.bip47PaymentCode = result.error;
+    Object.assign(
+      nextErrors,
+      validateBip47Setup(
+        draft.bip47Paynym,
+        draft.bip47PaymentCode,
+        draft.bip47ResolvedPaynym
+      )
+    );
+    if (!draft.bip47Paynym.trim() && !draft.bip47PaymentCode.trim()) {
+      nextErrors.bip47Paynym =
+        "Enter a PayNym or paste a BIP47 payment code instead.";
+    }
   }
   return nextErrors;
 }
@@ -453,7 +537,8 @@ export function firstInvalidCreateFieldId(
   if (errors.bolt12Bip353Address) return `${idPrefix}-bolt12-bip353`;
   if (errors.bolt12Offer) return `${idPrefix}-bolt12-offer`;
   if (errors.silentPaymentAddress) return `${idPrefix}-silent-value`;
-  if (errors.bip47PaymentCode) return `${idPrefix}-bip47-value`;
+  if (errors.bip47Paynym) return `${idPrefix}-bip47-paynym`;
+  if (errors.bip47PaymentCode) return `${idPrefix}-bip47-payment-code`;
   return null;
 }
 
@@ -486,6 +571,7 @@ export function firstError(errors: FieldErrors): string | null {
   if (errors.bolt12Bip353Address) return errors.bolt12Bip353Address;
   if (errors.bolt12Offer) return errors.bolt12Offer;
   if (errors.silentPaymentAddress) return errors.silentPaymentAddress;
+  if (errors.bip47Paynym) return errors.bip47Paynym;
   if (errors.bip47PaymentCode) return errors.bip47PaymentCode;
   return null;
 }
@@ -514,7 +600,7 @@ export function canAdvanceCreateStep(step: 0 | 1, draft: PageDraft): boolean {
   if (draft.silentEnabled && !validateSilentPaymentAddress(draft.silentPaymentAddress).ok) {
     return false;
   }
-  if (draft.bip47Enabled && !validateBip47PaymentCode(draft.bip47PaymentCode).ok) {
+  if (draft.bip47Enabled && !isBip47SetupComplete(draft)) {
     return false;
   }
   return true;

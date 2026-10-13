@@ -181,11 +181,13 @@ export class BitcoinDonationPageElement extends HTMLElement {
     const copy = methodCopy(method.id);
     const key = `${method.id}-${index}`;
     const showRaw = Boolean(method.rawOffer);
+    const bip47Dual = method.id === "bip47" && showRaw;
     const selected = this.#selected.get(key) ?? "primary";
     const value =
       showRaw && selected === "raw" && method.rawOffer
         ? method.rawOffer
         : method.value;
+    const qrValue = bip47Dual && method.rawOffer ? method.rawOffer : value;
     const expanded = this.#expanded.has(key);
     const displayValue = expanded
       ? value
@@ -205,7 +207,8 @@ export class BitcoinDonationPageElement extends HTMLElement {
     badges.innerHTML = `<span class="bdp-badge">${escapeHtml(copy.network)}</span>${copy.recommended ? `<span class="bdp-badge">Recommended</span>` : ""}`;
     card.append(badges);
 
-    if (showRaw) {
+    const appendTabs = (parent: HTMLElement) => {
+      if (!showRaw) return;
       const tabs = document.createElement("div");
       tabs.className = "bdp-tabs";
       tabs.setAttribute("role", "tablist");
@@ -214,7 +217,7 @@ export class BitcoinDonationPageElement extends HTMLElement {
       primary.className = "bdp-tab";
       primary.setAttribute("role", "tab");
       primary.setAttribute("aria-selected", String(selected === "primary"));
-      primary.textContent = "BOLT 12 address";
+      primary.textContent = bip47Dual ? "PayNym" : "BOLT 12 address";
       primary.addEventListener("click", () => {
         this.#selected.set(key, "primary");
         this.#expanded.delete(key);
@@ -225,14 +228,19 @@ export class BitcoinDonationPageElement extends HTMLElement {
       raw.className = "bdp-tab";
       raw.setAttribute("role", "tab");
       raw.setAttribute("aria-selected", String(selected === "raw"));
-      raw.textContent = "Raw offer";
+      raw.textContent = bip47Dual ? "Payment code" : "Raw offer";
       raw.addEventListener("click", () => {
         this.#selected.set(key, "raw");
         this.#expanded.delete(key);
         this.#render();
       });
       tabs.append(primary, raw);
-      card.append(tabs);
+      parent.append(tabs);
+    };
+
+    // BOLT12: tabs above the QR/value panel (QR follows the selected tab).
+    if (showRaw && !bip47Dual) {
+      appendTabs(card);
     }
 
     const output = document.createElement("div");
@@ -241,14 +249,12 @@ export class BitcoinDonationPageElement extends HTMLElement {
     const qr = document.createElement("div");
     qr.className = "bdp-qr";
     qr.setAttribute("aria-hidden", "true");
-    qr.innerHTML = qrSvg(value);
-    output.append(qr);
+    qr.innerHTML = qrSvg(qrValue);
 
     const valueEl = document.createElement("p");
     valueEl.className = `bdp-value${expanded ? "" : " is-collapsed"}`;
     valueEl.textContent = displayValue;
     valueEl.title = value;
-    output.append(valueEl);
 
     const actions = document.createElement("div");
     actions.className = "bdp-actions";
@@ -318,7 +324,27 @@ export class BitcoinDonationPageElement extends HTMLElement {
       actions.append(statusEl);
     }
 
-    output.append(actions);
+    if (bip47Dual) {
+      // Two grid children mirror the React layout: QR+caption | tabs/value/actions.
+      // Avoid appending caption/tabs as siblings of .bdp-qr (that breaks the
+      // 2-column / qr grid-row span layout at >=28rem).
+      const qrColumn = document.createElement("div");
+      qrColumn.className = "bdp-qr-column";
+      qrColumn.append(qr);
+      const caption = document.createElement("p");
+      caption.className = "bdp-status";
+      caption.textContent = "QR uses BIP47 payment code";
+      qrColumn.append(caption);
+
+      const textColumn = document.createElement("div");
+      textColumn.className = "bdp-text-column";
+      appendTabs(textColumn);
+      textColumn.append(valueEl, actions);
+
+      output.append(qrColumn, textColumn);
+    } else {
+      output.append(qr, valueEl, actions);
+    }
     card.append(output);
 
     const details = document.createElement("details");

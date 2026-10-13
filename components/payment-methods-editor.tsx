@@ -1,5 +1,6 @@
 "use client";
 
+import { Bip47Editor } from "@/components/bip47-editor";
 import { Bolt12Editor } from "@/components/bolt12-editor";
 import { TextareaField, TextField } from "@/components/form-fields";
 import { MethodMeta } from "@/components/method-meta";
@@ -16,6 +17,7 @@ export function PaymentMethodsEditor({
   idPrefix,
   intro,
   onBolt12ResolvingChange,
+  onBip47ResolvingChange,
 }: {
   draft: PageDraft;
   update: <K extends keyof PageDraft>(key: K, value: PageDraft[K]) => void;
@@ -23,6 +25,7 @@ export function PaymentMethodsEditor({
   idPrefix: string;
   intro?: string;
   onBolt12ResolvingChange?: (resolving: boolean) => void;
+  onBip47ResolvingChange?: (resolving: boolean) => void;
 }) {
   const paymentMethodsErrorId = `${idPrefix}-payment-methods-error`;
   const paymentMethodsLabelId = `${idPrefix}-payment-methods-label`;
@@ -88,15 +91,20 @@ export function PaymentMethodsEditor({
         error={errors.silentPaymentAddress}
         enableLabel="Silent Payments"
       />
-      <ToggledTextareaMethod
+      <Bip47Editor
         enabled={draft.bip47Enabled}
         onEnabled={(enabled) => update("bip47Enabled", enabled)}
-        methodId="bip47"
+        paynym={draft.bip47Paynym}
+        onPaynym={(value) => update("bip47Paynym", value)}
+        resolvedPaynym={draft.bip47ResolvedPaynym}
+        onResolvedPaynym={(value) => update("bip47ResolvedPaynym", value)}
+        paymentCode={draft.bip47PaymentCode}
+        onPaymentCode={(value) => update("bip47PaymentCode", value)}
+        paynymError={errors.bip47Paynym}
+        paymentCodeError={errors.bip47PaymentCode}
+        enableLabel="BIP47"
         toggleId={`${idPrefix}-bip47`}
-        value={draft.bip47PaymentCode}
-        onValue={(value) => update("bip47PaymentCode", value)}
-        error={errors.bip47PaymentCode}
-        enableLabel="BIP47 Payment Code"
+        onResolvingChange={onBip47ResolvingChange}
       />
       </div>
     </div>
@@ -147,7 +155,7 @@ function ToggledTextareaMethod({
 }: {
   enabled: boolean;
   onEnabled: (enabled: boolean) => void;
-  methodId: "silent" | "bip47";
+  methodId: "silent";
   toggleId: string;
   value: string;
   onValue: (value: string) => void;

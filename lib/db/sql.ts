@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS pages (
   bolt12_offer text,
   bolt12_bip353_address text,
   silent_payment_address text,
+  bip47_paynym text,
   bip47_payment_code text,
   edit_key_verifier text NOT NULL,
   hallmark_identity text NOT NULL,
@@ -28,6 +29,7 @@ ALTER TABLE pages ADD COLUMN IF NOT EXISTS deactivated_at timestamptz;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS moderation_reason text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS links jsonb NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS bolt12_bip353_address text;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS bip47_paynym text;
 
 UPDATE pages
 SET
