@@ -4,7 +4,12 @@ import { isAllowedOrigin, requestIp } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { destroyCurrentSession, getAuthenticatedPage } from "@/lib/session";
 import { draftToContent, type PageDraft } from "@/lib/types";
-import { firstError, validatePageContent } from "@/lib/validation";
+import {
+  firstError,
+  mergeFieldErrors,
+  validateDraftPaymentMethods,
+  validatePageContent,
+} from "@/lib/validation";
 
 export async function PATCH(request: Request) {
   try {
@@ -24,7 +29,10 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Page details are required." }, { status: 400 });
     }
     const content = draftToContent(body.draft);
-    const errors = validatePageContent(content, { currentSlug: page.slug });
+    const errors = mergeFieldErrors(
+      validatePageContent(content, { currentSlug: page.slug }),
+      validateDraftPaymentMethods(body.draft)
+    );
     const message = firstError(errors);
     if (message) {
       return NextResponse.json({ error: message, errors }, { status: 400 });
