@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { INTRO_MAX, SESSION_TTL_DAYS, TITLE_MAX } from "@/lib/constants";
 import { draftToContent, pageToDraft, type PageDraft } from "@/lib/types";
 import type { PublicPage } from "@/lib/types";
+import { publicPageUrlFromOrigin, resolvePublicSiteOrigin } from "@/lib/site-url";
 import { type FieldErrors } from "@/lib/validation";
 
 function draftsEqual(a: PageDraft, b: PageDraft): boolean {
@@ -54,9 +55,11 @@ export function ManageForm({
   const isDirty = !draftsEqual(draft, savedDraft);
   const exportContent = draftToContent(draft);
   const pathSlug = exportContent.slug || page.slug;
-  const viewFullPageUrl = baseUrl
-    ? `${baseUrl.replace(/\/$/, "")}/${page.publicCode}/${pathSlug}`
-    : `/${page.publicCode}/${pathSlug}`;
+  const viewFullPageUrl = publicPageUrlFromOrigin(
+    resolvePublicSiteOrigin(baseUrl),
+    page.publicCode,
+    pathSlug
+  );
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));

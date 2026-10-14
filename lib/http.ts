@@ -1,4 +1,6 @@
 import { headers } from "next/headers";
+import { publicPagePath } from "@/lib/page-urls";
+import { resolvePublicSiteOrigin } from "@/lib/site-url";
 
 export function requestIp(headerList: Headers): string {
   const forwarded = headerList.get("x-forwarded-for");
@@ -50,7 +52,6 @@ export function publicPageUrl(
   slug: string,
   request?: Request
 ): string {
-  const base = appBaseUrl(request);
-  const path = `/${publicCode}/${slug}`;
-  return base ? `${base}${path}` : path;
+  const origin = resolvePublicSiteOrigin(appBaseUrl(request));
+  return `${origin}${publicPagePath(publicCode, slug)}`;
 }

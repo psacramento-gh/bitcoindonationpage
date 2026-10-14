@@ -41,6 +41,7 @@ import { encodeEmbedSnapshot } from "@/lib/embed/encode";
 import { ensureEmbedCustomElement } from "@/lib/embed/load-renderer";
 import type { ExportPlatform } from "@/lib/embed/platforms";
 import type { PageContent } from "@/lib/types";
+import { resolvePublicSiteOrigin } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 
 type ExportDrawerProps = {
@@ -99,12 +100,6 @@ function deploymentOrigin(fallback: string): string {
   return fallback.replace(/\/$/, "");
 }
 
-function canonicalOrigin(fallback: string): string {
-  if (fallback) return fallback.replace(/\/$/, "");
-  if (typeof window !== "undefined") return window.location.origin;
-  return "";
-}
-
 export function ExportDrawer({
   page,
   pageId,
@@ -131,7 +126,7 @@ export function ExportDrawer({
   const [copiedFingerprint, setCopiedFingerprint] = useState<string | null>(null);
 
   const rendererOrigin = deploymentOrigin(baseUrl);
-  const siteOrigin = canonicalOrigin(baseUrl) || rendererOrigin;
+  const siteOrigin = resolvePublicSiteOrigin(baseUrl);
   const slug = publicSlug || page.slug;
   const platform = EXPORT_PLATFORMS.find((item) => item.id === platformId) ?? null;
   const resolved = platformId ? resolvePlatform(platformId, variantId) : null;
