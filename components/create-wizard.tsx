@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLinkStatus } from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { DonationPageView } from "@/components/donation-page-view";
 import { AreaField, TextField } from "@/components/form-fields";
@@ -56,6 +56,8 @@ function VisitPagePendingDot() {
 type Step = 0 | 1 | 2 | 3 | 4;
 
 export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousStepRef = useRef<Step | null>(null);
   const [step, setStep] = useState<Step>(0);
   const [draft, setDraft] = useState<PageDraft>(emptyDraft);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -75,6 +77,19 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
     setRenderedStep(step);
     setAnimateStepEnter(true);
   }
+
+  useEffect(() => {
+    if (previousStepRef.current === null) {
+      previousStepRef.current = step;
+      return;
+    }
+    if (previousStepRef.current === step) return;
+    previousStepRef.current = step;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, left: 0, behavior: reduceMotion ? "instant" : "smooth" });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
 
   const hallmarkIdentity = useMemo(
     () => (editKey ? hallmarkIdentityFromEditKey(editKey) : "preview"),
@@ -196,7 +211,9 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
   return (
     <div className="grid gap-8">
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className={PAGE_TITLE_CLASS}>{STEPS[step]}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={PAGE_TITLE_CLASS}>
+          {STEPS[step]}
+        </h1>
         <p className="text-sm text-muted-foreground">
           Step {step + 1} of {STEPS.length}
         </p>
