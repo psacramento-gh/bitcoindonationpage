@@ -49,7 +49,7 @@ function PaymentValuePanel({
   avatarHref?: string | null;
 }) {
   const valueId = useId();
-  const rowRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
   const pendingHeight = useRef<number | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -140,16 +140,15 @@ function PaymentValuePanel({
   }
 
   useLayoutEffect(() => {
-    const row = rowRef.current;
-    if (!row) return;
+    const slot = measureRef.current;
+    if (!slot) return;
 
     let cancelled = false;
     const fit = () => {
       if (cancelled) return;
-      const measure = textMeasurer(row);
-      const style = getComputedStyle(row);
-      const width =
-        row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const sample = slot.querySelector("p") ?? slot;
+      const measure = textMeasurer(sample);
+      const width = slot.clientWidth;
       if (!measure || width <= 0) return;
       const next = fitMiddleTruncate(value, (text) => measure(text) <= width - 2);
       setCollapsedText((current) => (current === next ? current : next));
@@ -157,7 +156,7 @@ function PaymentValuePanel({
 
     fit();
     const observer = new ResizeObserver(fit);
-    observer.observe(row);
+    observer.observe(slot);
     void document.fonts?.ready.then(() => {
       if (!cancelled) fit();
     });
@@ -171,7 +170,6 @@ function PaymentValuePanel({
   const avatarSize = compact ? 36 : 40;
   const valueField = (
     <div
-      ref={rowRef}
       className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-muted/30 px-2.5 py-2 font-mono text-[13px] leading-5 font-normal text-foreground sm:gap-2.5 sm:px-3 sm:py-2.5"
     >
       {avatarUrl ? (
@@ -182,7 +180,8 @@ function PaymentValuePanel({
           href={avatarHref}
         />
       ) : null}
-      <div ref={clipRef} className="min-w-0 flex-1 overflow-hidden">
+      <div ref={measureRef} className="min-w-0 flex-1">
+        <div ref={clipRef} className="overflow-hidden">
         <p id={valueId} className={revealed ? EXPANDED_TEXT_CLASS : COLLAPSED_TEXT_CLASS}>
           {truncated && !revealed ? (
             <>
@@ -193,6 +192,7 @@ function PaymentValuePanel({
             value
           )}
         </p>
+        </div>
       </div>
     </div>
   );
