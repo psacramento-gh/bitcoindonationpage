@@ -14,7 +14,15 @@ describe("site-url", () => {
   });
 
   it("falls back to canonical production origin", () => {
-    expect(resolveSlugPreviewOrigin("")).toBe("https://bitcoindonationpage.org");
+    expect(resolveSlugPreviewOrigin("")).toBe(
+      "https://www.bitcoindonationpage.org"
+    );
+  });
+
+  it("ignores vercel.app deployment origins", () => {
+    expect(
+      resolveSlugPreviewOrigin("https://bitcoindonationpage.vercel.app")
+    ).toBe("https://www.bitcoindonationpage.org");
   });
 
   it("builds host label and public URLs with publicCode", () => {

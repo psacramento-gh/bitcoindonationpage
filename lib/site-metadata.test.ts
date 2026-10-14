@@ -46,6 +46,6 @@ describe("publicPageMetadata", () => {
 
 describe("CANONICAL_SITE_URL", () => {
   it("points at production", () => {
-    expect(CANONICAL_SITE_URL).toBe("https://bitcoindonationpage.org");
+    expect(CANONICAL_SITE_URL).toBe("https://www.bitcoindonationpage.org");
   });
 });

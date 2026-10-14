@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/constants";
 
 /** Canonical production origin for absolute social and SEO URLs. */
-export const CANONICAL_SITE_URL = "https://bitcoindonationpage.org";
+export const CANONICAL_SITE_URL = "https://www.bitcoindonationpage.org";
 
 const OG_IMAGE_PATH = "/opengraph-image";
 const TWITTER_IMAGE_PATH = "/twitter-image";
