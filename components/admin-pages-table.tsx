@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { formatModerationDate } from "@/lib/moderation";
 import type { AdminPageSummary } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export function AdminPagesTable({ pages }: { pages: AdminPageSummary[] }) {
   const router = useRouter();
@@ -93,27 +94,37 @@ export function AdminPagesTable({ pages }: { pages: AdminPageSummary[] }) {
 
   return (
     <div className="grid gap-3">
-      {selectedCount > 0 ? (
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="text-muted-foreground">
-            {selectedCount === 1 ? "1 page selected" : `${selectedCount} pages selected`}
-          </span>
-          <Button size="sm" onClick={() => runBulk("activate")} disabled={pending}>
-            Activate
-          </Button>
-          <Button
-            size="sm"
-            variant="destructive"
-            onClick={() => runBulk("deactivate")}
-            disabled={pending}
-          >
-            Deactivate
-          </Button>
-          <Button size="sm" variant="ghost" onClick={clearSelection} disabled={pending}>
-            Clear selection
-          </Button>
-        </div>
-      ) : null}
+      {/* Always reserve the bar height so selecting a row does not shift the table. */}
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-3 text-sm",
+          selectedCount === 0 && "invisible pointer-events-none"
+        )}
+        aria-hidden={selectedCount === 0}
+      >
+        <span className="text-muted-foreground">
+          {selectedCount === 1 ? "1 page selected" : `${selectedCount} pages selected`}
+        </span>
+        <Button size="sm" onClick={() => runBulk("activate")} disabled={pending || selectedCount === 0}>
+          Activate
+        </Button>
+        <Button
+          size="sm"
+          variant="destructive"
+          onClick={() => runBulk("deactivate")}
+          disabled={pending || selectedCount === 0}
+        >
+          Deactivate
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={clearSelection}
+          disabled={pending || selectedCount === 0}
+        >
+          Clear selection
+        </Button>
+      </div>
 
       <Table>
         <TableHeader>
