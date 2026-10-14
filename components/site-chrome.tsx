@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CtaLink } from "@/components/cta-link";
 import { InlineNavLink, NavLink } from "@/components/nav-link";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -79,6 +80,22 @@ function FooterLinkSeparator() {
   );
 }
 
+/** Keeps a trailing separator on the same flex line as its link when the nav wraps. */
+function FooterNavItem({
+  children,
+  showSeparatorAfter = false,
+}: {
+  children: ReactNode;
+  showSeparatorAfter?: boolean;
+}) {
+  return (
+    <span className="inline-flex max-w-full items-center whitespace-nowrap">
+      {children}
+      {showSeparatorAfter ? <FooterLinkSeparator /> : null}
+    </span>
+  );
+}
+
 export function SiteFooter({ compact = false }: { compact?: boolean }) {
   return (
     <footer className={cn("mt-auto border-t", SITE_CHROME_SURFACE_CLASS)}>
@@ -93,27 +110,32 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
             aria-label="Footer"
             className="flex flex-wrap items-center justify-center gap-y-2 text-center"
           >
-            <a
-              href="https://www.psacramento.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={FOOTER_EXTERNAL_LINK_CLASS}
-            >
-              Built by pSacramento
-            </a>
-            <FooterLinkSeparator />
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={FOOTER_EXTERNAL_LINK_CLASS}
-            >
-              GitHub
-            </a>
-            <FooterLinkSeparator />
-            <InlineNavLink href="/terms">Terms of service</InlineNavLink>
-            <FooterLinkSeparator />
-            <InlineNavLink href="/privacy">Privacy policy</InlineNavLink>
+            <FooterNavItem showSeparatorAfter>
+              <a
+                href="https://www.psacramento.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={FOOTER_EXTERNAL_LINK_CLASS}
+              >
+                Built by pSacramento
+              </a>
+            </FooterNavItem>
+            <FooterNavItem showSeparatorAfter>
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={FOOTER_EXTERNAL_LINK_CLASS}
+              >
+                GitHub
+              </a>
+            </FooterNavItem>
+            <FooterNavItem showSeparatorAfter>
+              <InlineNavLink href="/terms">Terms of service</InlineNavLink>
+            </FooterNavItem>
+            <FooterNavItem>
+              <InlineNavLink href="/privacy">Privacy policy</InlineNavLink>
+            </FooterNavItem>
           </nav>
         ) : (
           <p className="text-center">Payments go directly to the recipient wallet.</p>
