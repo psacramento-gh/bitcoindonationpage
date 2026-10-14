@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
 import {
   editKeyVerifier,
   hallmarkIdentityFromEditKey,
@@ -317,6 +317,101 @@ export async function reactivatePage(pageId: string): Promise<AdminPageDetail> {
     action: "reactivated",
     reason: null,
     alreadyMessage: "This page is already active.",
+  });
+}
+
+export type BulkModerationResult = {
+  updatedIds: string[];
+  skippedIds: string[];
+};
+
+export async function bulkDeactivatePages(ids: string[]): Promise<BulkModerationResult> {
+  return bulkSetPageStatus({
+    ids,
+    expectedStatus: PAGE_STATUS.active,
+    nextStatus: PAGE_STATUS.deactivated,
+    action: "deactivated",
+  });
+}
+
+export async function bulkReactivatePages(ids: string[]): Promise<BulkModerationResult> {
+  return bulkSetPageStatus({
+    ids,
+    expectedStatus: PAGE_STATUS.deactivated,
+    nextStatus: PAGE_STATUS.active,
+    action: "reactivated",
+  });
+}
+
+async function bulkSetPageStatus(input: {
+  ids: string[];
+  expectedStatus: "active" | "deactivated";
+  nextStatus: "active" | "deactivated";
+  action: ModerationAction;
+}): Promise<BulkModerationResult> {
+  const uniqueIds = [...new Set(input.ids.filter((id) => typeof id === "string" && id.length > 0))];
+  if (uniqueIds.length === 0) {
+    return { updatedIds: [], skippedIds: [] };
+  }
+
+  const db = await getDb();
+  const now = new Date();
+  const fields =
+    input.nextStatus === PAGE_STATUS.deactivated
+      ? {
+          status: PAGE_STATUS.deactivated,
+          deactivatedAt: now,
+          moderationReason: null as string | null,
+        }
+      : {
+          status: PAGE_STATUS.active,
+          deactivatedAt: null,
+          moderationReason: null,
+        };
+
+  return db.transaction(async (tx) => {
+    const existing = await tx
+      .select({ id: pages.id, status: pages.status })
+      .from(pages)
+      .where(inArray(pages.id, uniqueIds));
+
+    if (existing.length !== uniqueIds.length) {
+      const error = new Error("Page not found.");
+      error.name = "NotFoundError";
+      throw error;
+    }
+
+    const toUpdate = existing
+      .filter((row) => row.status === input.expectedStatus)
+      .map((row) => row.id);
+    const skippedIds = existing
+      .filter((row) => row.status !== input.expectedStatus)
+      .map((row) => row.id);
+
+    if (toUpdate.length === 0) {
+      return { updatedIds: [], skippedIds };
+    }
+
+    const updated = await tx
+      .update(pages)
+      .set(fields)
+      .where(and(inArray(pages.id, toUpdate), eq(pages.status, input.expectedStatus)))
+      .returning({ id: pages.id });
+
+    const updatedIds = updated.map((row) => row.id);
+    if (updatedIds.length > 0) {
+      await tx.insert(moderationEvents).values(
+        updatedIds.map((pageId) => ({
+          id: crypto.randomUUID(),
+          pageId,
+          action: input.action,
+          reason: null,
+          createdAt: now,
+        }))
+      );
+    }
+
+    return { updatedIds, skippedIds };
   });
 }
 
