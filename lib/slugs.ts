@@ -30,7 +30,7 @@ export function slugFormatError(
     return "Use only lowercase letters, numbers, and hyphens.";
   }
   if (isReservedSlug(slug) && options?.currentSlug !== slug) {
-    return "That URL is reserved by the application. Choose a different slug.";
+    return "That URL is already taken. Choose a different slug.";
   }
   return null;
 }

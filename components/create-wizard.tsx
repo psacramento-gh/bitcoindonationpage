@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { DonationPageView } from "@/components/donation-page-view";
 import { AreaField, TextField } from "@/components/form-fields";
+import { SlugField } from "@/components/slug-field";
 import { LinksEditor } from "@/components/links-editor";
 import { PaymentMethodsEditor } from "@/components/payment-methods-editor";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
@@ -54,7 +55,7 @@ function VisitPagePendingDot() {
 
 type Step = 0 | 1 | 2 | 3 | 4;
 
-export function CreateWizard() {
+export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
   const [step, setStep] = useState<Step>(0);
   const [draft, setDraft] = useState<PageDraft>(emptyDraft);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -261,13 +262,15 @@ export function CreateWizard() {
             linkErrors={errors.linkErrors}
             sectionError={errors.links}
           />
-          <TextField
+          <SlugField
             id="slug"
             label="Custom URL"
             value={draft.slug}
-            onChange={(value) => update("slug", value.toLowerCase())}
+            onChange={(value) => update("slug", value)}
             error={errors.slug}
             required
+            baseUrl={baseUrl}
+            onCheckingChange={setSlugChecking}
             hint="Lowercase letters, numbers, and hyphens. 3–48 characters."
             placeholder="bitcoin-research"
           />

@@ -7,6 +7,7 @@ import { CopyButton } from "@/components/copy-button";
 import { DonationPageView } from "@/components/donation-page-view";
 import { ExportDrawer } from "@/components/export-drawer";
 import { AreaField, TextField } from "@/components/form-fields";
+import { SlugField } from "@/components/slug-field";
 import { LinksEditor } from "@/components/links-editor";
 import { PaymentMethodsEditor } from "@/components/payment-methods-editor";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
@@ -193,7 +194,17 @@ export function ManageForm({
             linkErrors={errors.linkErrors}
             sectionError={errors.links}
           />
-          <TextField id="slug" label="Custom URL" value={draft.slug} onChange={(value) => update("slug", value.toLowerCase())} error={errors.slug} hint="Changing the slug does not redirect the old URL. The previous slug is reserved for 30 days." />
+          <SlugField
+            id="slug"
+            label="Custom URL"
+            value={draft.slug}
+            onChange={(value) => update("slug", value)}
+            error={errors.slug}
+            baseUrl={baseUrl}
+            currentSlug={savedDraft.slug}
+            hint="Changing the slug does not redirect the old URL. The previous slug is reserved for 30 days."
+            placeholder={savedDraft.slug}
+          />
           <PaymentMethodsEditor
             draft={draft}
             update={update}
