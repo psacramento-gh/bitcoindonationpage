@@ -17,6 +17,12 @@ export function normalizeSlugInput(value: string): string {
   return value.trim().toLowerCase();
 }
 
+/**
+ * Second-path segments that cannot be used as page slugs because they are
+ * claimed by static routes under `/{publicCode}/…` (e.g. legacy embed).
+ */
+const RESERVED_SLUGS = ["embed"] as const;
+
 export function slugFormatError(slug: string): string | null {
   if (slug.length < SLUG_MIN) {
     return `Use ${SLUG_MIN}–${SLUG_MAX} lowercase letters, numbers, or hyphens.`;
@@ -29,6 +35,9 @@ export function slugFormatError(slug: string): string | null {
   }
   if (!SLUG_PATTERN.test(slug)) {
     return "Use only lowercase letters, numbers, and hyphens.";
+  }
+  if ((RESERVED_SLUGS as readonly string[]).includes(slug.toLowerCase())) {
+    return "That URL path is reserved. Choose a different slug.";
   }
   return null;
 }

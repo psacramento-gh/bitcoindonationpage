@@ -337,7 +337,7 @@ describe("link rows", () => {
 });
 
 describe("slugs", () => {
-  it("enforces format only (reserved path names are allowed as slugs)", () => {
+  it("enforces format and rejects slugs that shadow static second-path routes", () => {
     expect(slugFormatError("paulo")).toBeNull();
     expect(slugFormatError("bitcoin-research")).toBeNull();
     expect(slugFormatError("ab")).not.toBeNull();
@@ -345,9 +345,12 @@ describe("slugs", () => {
     expect(slugFormatError("abc-")).not.toBeNull();
     expect(slugFormatError("ab--c")).not.toBeNull();
     expect(slugFormatError("Create")).not.toBeNull();
+    // First-path reserved names are fine as the human-readable slug segment.
     expect(slugFormatError("create")).toBeNull();
     expect(slugFormatError("visit")).toBeNull();
     expect(slugFormatError(EXAMPLE_PAGE_SLUG)).toBeNull();
+    // `/{publicCode}/embed` is the legacy embed route, so slug "embed" is blocked.
+    expect(slugFormatError("embed")).not.toBeNull();
   });
 });
 
