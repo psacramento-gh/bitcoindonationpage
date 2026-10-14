@@ -44,14 +44,21 @@ export function SlugField({
     normalizedSlug.length > 0
       ? slugFormatError(normalizedSlug, { currentSlug })
       : null;
-  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
-  const [checking, setChecking] = useState(false);
+  const [availabilityForSlug, setAvailabilityForSlug] = useState<{
+    slug: string;
+    error: string | null;
+  } | null>(null);
+  const [checkingSlug, setCheckingSlug] = useState<string | null>(null);
   const shouldCheckAvailability =
     Boolean(normalizedSlug) &&
     !formatError &&
     !(currentSlug && normalizedSlug === currentSlug);
-  const displayedAvailabilityError = shouldCheckAvailability ? availabilityError : null;
-  const displayedChecking = shouldCheckAvailability && checking;
+  const displayedAvailabilityError =
+    shouldCheckAvailability && availabilityForSlug?.slug === normalizedSlug
+      ? availabilityForSlug.error
+      : null;
+  const displayedChecking =
+    shouldCheckAvailability && checkingSlug === normalizedSlug;
 
   useEffect(() => {
     onCheckingChange?.(displayedChecking);
@@ -61,9 +68,10 @@ export function SlugField({
     if (!shouldCheckAvailability) return;
 
     let cancelled = false;
+    const slugToCheck = normalizedSlug;
     const timer = window.setTimeout(() => {
-      setChecking(true);
-      void fetch(`/api/slugs?slug=${encodeURIComponent(normalizedSlug)}`)
+      setCheckingSlug(slugToCheck);
+      void fetch(`/api/slugs?slug=${encodeURIComponent(slugToCheck)}`)
         .then(async (response) => {
           const data = (await response.json()) as {
             available?: boolean;
@@ -71,18 +79,22 @@ export function SlugField({
           };
           if (cancelled) return;
           if (data.available === false) {
-            setAvailabilityError(
-              data.error || "That URL is already in use. Choose a different slug."
-            );
+            setAvailabilityForSlug({
+              slug: slugToCheck,
+              error:
+                data.error || "That URL is already in use. Choose a different slug.",
+            });
           } else {
-            setAvailabilityError(null);
+            setAvailabilityForSlug({ slug: slugToCheck, error: null });
           }
         })
         .catch(() => {
-          if (!cancelled) setAvailabilityError(null);
+          if (!cancelled) setAvailabilityForSlug({ slug: slugToCheck, error: null });
         })
         .finally(() => {
-          if (!cancelled) setChecking(false);
+          if (!cancelled) {
+            setCheckingSlug((current) => (current === slugToCheck ? null : current));
+          }
         });
     }, 400);
 
@@ -124,9 +136,10 @@ export function SlugField({
       <Input
         id={id}
         value={value}
-        onChange={(event) => onChange(event.target.value.toLowerCase())}
+        onChange={(event) =>
+          onChange(normalizeSlugInput(event.target.value).slice(0, SLUG_MAX))
+        }
         placeholder={placeholder}
-        maxLength={SLUG_MAX}
         autoComplete="off"
         autoCapitalize="off"
         autoCorrect="off"
