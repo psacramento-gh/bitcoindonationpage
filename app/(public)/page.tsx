@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ExampleDonationPage } from "@/components/example-donation-page";
 import { HomeAudience } from "@/components/home/home-audience";
@@ -15,27 +14,18 @@ import { HomeFaq } from "@/components/home-faq";
 import { DonationPageSkeleton } from "@/components/route-loading";
 import { HOME_SHELL_INNER_CLASS } from "@/components/site-chrome";
 import { APP_NAME } from "@/lib/constants";
+import { publicPageMetadata } from "@/lib/site-metadata";
 
 const homeTitle = `${APP_NAME} — Receive Bitcoin Support Privately`;
 const homeDescription =
   "Create a free, open-source Bitcoin donation page using Lightning Address, BOLT12, Silent Payments and BIP47. No personal-data signup or platform fees. Donations go directly to your wallet.";
 
-export const metadata: Metadata = {
-  title: {
-    absolute: homeTitle,
-  },
+export const metadata = publicPageMetadata({
+  title: { absolute: homeTitle },
   description: homeDescription,
-  openGraph: {
-    title: homeTitle,
-    description: homeDescription,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: homeTitle,
-    description: homeDescription,
-  },
-};
+  pathname: "/",
+  socialTitle: homeTitle,
+});
 
 export const dynamic = "force-dynamic";
 

@@ -1,14 +1,15 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ManageForm } from "@/components/manage-form";
 import { SHELL_INNER_CLASS } from "@/components/site-chrome";
 import { appBaseUrl } from "@/lib/http";
+import { publicPageMetadata } from "@/lib/site-metadata";
 import { getAuthenticatedPage } from "@/lib/session";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "Manage donation page",
+  pathname: "/manage",
   robots: { index: false, follow: false },
-};
+});
 
 export const dynamic = "force-dynamic";
 

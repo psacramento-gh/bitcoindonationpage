@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
 import { PAGE_TITLE_CLASS, SHELL_INNER_CLASS } from "@/components/site-chrome";
 import { APP_NAME } from "@/lib/constants";
+import { publicPageMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "Privacy",
-};
+  pathname: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
