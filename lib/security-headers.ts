@@ -6,7 +6,11 @@ export function isDonationEmbedPath(pathname: string): boolean {
   const path =
     pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   const parts = path.split("/").filter(Boolean);
-  return parts.length === 2 && parts[1] === "embed";
+  // Canonical: /{publicCode}/{slug}/embed — also allow legacy /{slug}/embed during redirects.
+  return (
+    (parts.length === 3 && parts[2] === "embed") ||
+    (parts.length === 2 && parts[1] === "embed")
+  );
 }
 
 export function framePolicyForPath(pathname: string): FramePolicy {

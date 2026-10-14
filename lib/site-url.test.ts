@@ -4,6 +4,7 @@ import {
   resolveSlugPreviewOrigin,
   siteHostLabel,
 } from "@/lib/site-url";
+import { PUBLIC_CODE_PREVIEW_PLACEHOLDER } from "@/lib/slugs";
 
 describe("site-url", () => {
   it("resolves preview origin from baseUrl", () => {
@@ -16,10 +17,13 @@ describe("site-url", () => {
     expect(resolveSlugPreviewOrigin("")).toBe("https://bitcoindonationpage.org");
   });
 
-  it("builds host label and public URLs", () => {
+  it("builds host label and public URLs with publicCode", () => {
     expect(siteHostLabel("http://localhost:3000")).toBe("localhost:3000");
-    expect(publicPageUrlFromOrigin("http://localhost:3000", "my-page")).toBe(
-      "http://localhost:3000/my-page"
+    expect(publicPageUrlFromOrigin("http://localhost:3000", "7k3m2q", "my-page")).toBe(
+      "http://localhost:3000/7k3m2q/my-page"
+    );
+    expect(publicPageUrlFromOrigin("http://localhost:3000", "", "my-page")).toBe(
+      `http://localhost:3000/${PUBLIC_CODE_PREVIEW_PLACEHOLDER}/my-page`
     );
   });
 });

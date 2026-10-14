@@ -27,6 +27,7 @@ export type PageContent = {
 
 export type PublicPage = PageContent & {
   id: string;
+  publicCode: string;
   hallmarkIdentity: string;
   createdAt: Date;
   updatedAt: Date;
@@ -44,6 +45,7 @@ export type ModerationEvent = {
 
 export type AdminPageSummary = {
   id: string;
+  publicCode: string;
   slug: string;
   title: string;
   createdAt: Date;

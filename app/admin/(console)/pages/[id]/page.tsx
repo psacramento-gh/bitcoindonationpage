@@ -68,14 +68,22 @@ export default async function AdminPageDetailPage({ params }: Props) {
               {page.status === "deactivated" ? "Deactivated" : "Active"}
             </Badge>
           </div>
-          <p className="font-mono text-sm text-muted-foreground">/{page.slug}</p>
+          <p className="font-mono text-sm text-muted-foreground">
+            /{page.publicCode}/{page.slug}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
             nativeButton={false}
             variant="outline"
             className="h-11"
-            render={<a href={`/${page.slug}`} target="_blank" rel="noopener noreferrer" />}
+            render={
+              <a
+                href={`/${page.publicCode}/${page.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            }
           >
             View public page
           </Button>

@@ -17,9 +17,8 @@ export const ADMIN_SESSION_TTL_DAYS = 7;
 export const ADMIN_SESSION_TTL_MS = ADMIN_SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
 export const ADMIN_SESSION_COOKIE = "bdp_admin_session";
 
-export const SLUG_RESERVATION_DAYS = 30;
-
-export const RESERVED_SLUGS = [
+/** First-path segments that must not be issued as publicCode values. */
+export const RESERVED_PATH_SEGMENTS = [
   "visit",
   "create",
   "manage",
@@ -34,11 +33,15 @@ export const RESERVED_SLUGS = [
   "robots.txt",
   "sitemap.xml",
   "favicon.ico",
-  EXAMPLE_PAGE_SLUG,
 ] as const;
+
+export const PUBLIC_CODE_LENGTH = 6;
 
 export const PRIVACY_DISCLAIMER =
   "These payment methods can improve payment privacy compared with repeatedly publishing a traditional Bitcoin address, but they do not make you anonymous.";
+
+export const PAYMENT_INFO_DISCLAIMER =
+  "The page creator is responsible for keeping the payment information up to date. If you are unsure, consider confirming the details with them before sending a payment.";
 
 export function envInt(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -59,10 +62,6 @@ export const RATE_LIMITS = {
   mutate: {
     max: () => envInt("RATE_LIMIT_MUTATE_MAX", 30),
     windowSeconds: () => envInt("RATE_LIMIT_MUTATE_WINDOW_SECONDS", 900),
-  },
-  slug: {
-    max: () => envInt("RATE_LIMIT_SLUG_MAX", 60),
-    windowSeconds: () => envInt("RATE_LIMIT_SLUG_WINDOW_SECONDS", 60),
   },
   bip353: {
     max: () => envInt("RATE_LIMIT_BIP353_MAX", 30),

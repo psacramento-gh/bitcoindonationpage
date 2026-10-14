@@ -12,8 +12,15 @@ export function joinOrigin(origin: string, path: string): string {
   return `${base}${suffix}`;
 }
 
-export function publicDonationUrl(origin: string, slug: string): string {
-  return joinOrigin(origin, `/${encodeURIComponent(slug)}`);
+export function publicDonationUrl(
+  origin: string,
+  publicCode: string,
+  slug: string
+): string {
+  return joinOrigin(
+    origin,
+    `/${encodeURIComponent(publicCode)}/${encodeURIComponent(slug)}`
+  );
 }
 
 export function embedVisibilityQuery(options: EmbedOptions): string {
@@ -26,8 +33,16 @@ export function embedVisibilityQuery(options: EmbedOptions): string {
   return params.toString();
 }
 
-export function donationEmbedUrl(origin: string, slug: string, query = ""): string {
-  const url = joinOrigin(origin, `/${encodeURIComponent(slug)}/embed`);
+export function donationEmbedUrl(
+  origin: string,
+  publicCode: string,
+  slug: string,
+  query = ""
+): string {
+  const url = joinOrigin(
+    origin,
+    `/${encodeURIComponent(publicCode)}/${encodeURIComponent(slug)}/embed`
+  );
   return query ? `${url}?${query}` : url;
 }
 

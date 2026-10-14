@@ -14,7 +14,7 @@ import {
 const snapshot: EmbedSnapshot = {
   v: 1,
   methods: [{ id: "lightning", value: "me@example.com" }],
-  viewFullPageUrl: "https://bitcoindonationpage.example/creator",
+  viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
 };
 
 describe("embed snippets", () => {
@@ -40,12 +40,12 @@ describe("embed snippets", () => {
 
   it("points the iframe at the live embed page", () => {
     const snippet = buildIframeSnippet({
-      src: "https://bitcoindonationpage.example/creator/embed",
+      src: "https://bitcoindonationpage.example/7k3m2q/creator/embed",
       heightPx: 408,
     });
 
     expect(snippet).toContain("<iframe");
-    expect(snippet).toContain('src="https://bitcoindonationpage.example/creator/embed"');
+    expect(snippet).toContain('src="https://bitcoindonationpage.example/7k3m2q/creator/embed"');
     expect(snippet).toContain("height:408px");
     expect(snippet).toContain('allow="clipboard-write"');
     expect(snippet).not.toContain("min-height");

@@ -28,7 +28,9 @@ export function AdminPagesTable({ pages }: { pages: AdminPageSummary[] }) {
       <TableBody>
         {pages.map((page) => (
           <TableRow key={page.id}>
-            <TableCell className="font-mono text-xs">{page.slug}</TableCell>
+            <TableCell className="font-mono text-xs">
+              {page.publicCode}/{page.slug}
+            </TableCell>
             <TableCell className="max-w-56 truncate font-medium">{page.title}</TableCell>
             <TableCell className="text-muted-foreground">
               {formatModerationDate(page.createdAt)}
@@ -48,7 +50,11 @@ export function AdminPagesTable({ pages }: { pages: AdminPageSummary[] }) {
                   variant="outline"
                   size="sm"
                   render={
-                    <a href={`/${page.slug}`} target="_blank" rel="noopener noreferrer" />
+                    <a
+                      href={`/${page.publicCode}/${page.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
                   }
                 >
                   View

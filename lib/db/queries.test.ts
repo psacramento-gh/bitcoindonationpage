@@ -8,7 +8,8 @@ import {
   createPage,
   deactivatePage,
   getAdminPage,
-  isSlugAvailable,
+  getPageByLegacySlug,
+  getPageByPublicCode,
   listPagesForAdmin,
   ModerationStateError,
   reactivatePage,
@@ -52,6 +53,7 @@ describe("moderation queries", () => {
       editKey: generateEditKey(),
     });
     expect(page.status).toBe("active");
+    expect(page.publicCode).toMatch(/^[a-z0-9]{6}$/);
 
     await deactivatePage(page.id, "Impersonation");
     const afterEdit = await updatePage(page.id, {
@@ -59,12 +61,12 @@ describe("moderation queries", () => {
     });
     expect(afterEdit.status).toBe("deactivated");
     expect(afterEdit.title).toBe("Renamed cats");
+    expect(afterEdit.publicCode).toBe(page.publicCode);
 
     const admin = await getAdminPage(page.id);
     expect(admin).not.toBeNull();
     expect(admin && "editKeyVerifier" in admin).toBe(false);
     expect(admin?.events.map((event) => event.action)).toEqual(["deactivated"]);
-    expect(await isSlugAvailable("saveonly")).toBe(false);
     await expect(deactivatePage(page.id, "Spam")).rejects.toBeInstanceOf(ModerationStateError);
   });
 
@@ -107,5 +109,38 @@ describe("moderation queries", () => {
     const deactivated = await listPagesForAdmin({ status: "deactivated" });
     expect(deactivated.some((row) => row.slug === "hiddenpay")).toBe(true);
     expect(deactivated.every((row) => row.status === "deactivated")).toBe(true);
+  });
+});
+
+describe("public codes and reusable slugs", () => {
+  it("allows the same slug on different pages with distinct public codes", async () => {
+    const first = await createPage({
+      content: content({ slug: "psacramento", lightningAddress: "one@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    const second = await createPage({
+      content: content({ slug: "psacramento", lightningAddress: "two@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    expect(first.slug).toBe("psacramento");
+    expect(second.slug).toBe("psacramento");
+    expect(first.publicCode).not.toBe(second.publicCode);
+
+    const byCode = await getPageByPublicCode(first.publicCode);
+    expect(byCode?.id).toBe(first.id);
+    expect(await getPageByLegacySlug("psacramento")).toBeNull();
+  });
+
+  it("keeps publicCode when the slug changes", async () => {
+    const page = await createPage({
+      content: content({ slug: "old-name", lightningAddress: "rename@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    const updated = await updatePage(page.id, {
+      ...content({ slug: "new-name", lightningAddress: "rename@wallet.example" }),
+    });
+    expect(updated.publicCode).toBe(page.publicCode);
+    expect(updated.slug).toBe("new-name");
+    expect((await getPageByPublicCode(page.publicCode))?.slug).toBe("new-name");
   });
 });

@@ -1,6 +1,4 @@
-import { and, asc, desc, eq, gt, lt, or, sql } from "drizzle-orm";
-import { SLUG_RESERVATION_DAYS } from "@/lib/constants";
-import { isReservedSlug } from "@/lib/slugs";
+import { and, asc, desc, eq, gt, or, sql } from "drizzle-orm";
 import {
   editKeyVerifier,
   hallmarkIdentityFromEditKey,
@@ -11,9 +9,9 @@ import {
   moderationEvents,
   pages,
   sessions,
-  slugReservations,
 } from "@/lib/db/schema";
 import { escapeLikePattern, normalizePageStatus, PAGE_STATUS } from "@/lib/moderation";
+import { generatePublicCode } from "@/lib/slugs";
 import type {
   AdminPageDetail,
   AdminPageSummary,
@@ -44,6 +42,7 @@ function normalizeLinks(value: unknown): ExternalLink[] {
 function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
   return {
     id: row.id,
+    publicCode: row.publicCode,
     slug: row.slug,
     title: row.title,
     intro: row.intro,
@@ -63,6 +62,7 @@ function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
 
 function toAdminSummary(row: {
   id: string;
+  publicCode: string;
   slug: string;
   title: string;
   createdAt: Date;
@@ -71,6 +71,7 @@ function toAdminSummary(row: {
 }): AdminPageSummary {
   return {
     id: row.id,
+    publicCode: row.publicCode,
     slug: row.slug,
     title: row.title,
     createdAt: row.createdAt,
@@ -92,6 +93,7 @@ function adminSearchCondition(query: string) {
   const pattern = `%${escapeLikePattern(query)}%`;
   return or(
     sql`${pages.slug} ILIKE ${pattern} ESCAPE '\\'`,
+    sql`${pages.publicCode} ILIKE ${pattern} ESCAPE '\\'`,
     sql`${pages.title} ILIKE ${pattern} ESCAPE '\\'`,
     sql`${pages.lightningAddress} ILIKE ${pattern} ESCAPE '\\'`,
     sql`${pages.bolt12Offer} ILIKE ${pattern} ESCAPE '\\'`,
@@ -102,57 +104,15 @@ function adminSearchCondition(query: string) {
   );
 }
 
-export class SlugTakenError extends Error {
-  constructor() {
-    super("That URL is already in use. Choose a different slug.");
-    this.name = "SlugTakenError";
-  }
-}
-
-export async function isSlugAvailable(
-  slug: string,
-  exceptPageId?: string
-): Promise<boolean> {
-  if (isReservedSlug(slug)) {
-    if (!exceptPageId) return false;
-    const db = await getDb();
-    const existing = await db
-      .select({ id: pages.id })
-      .from(pages)
-      .where(eq(pages.slug, slug))
-      .limit(1);
-    return existing[0]?.id === exceptPageId;
-  }
-  const db = await getDb();
-  const now = new Date();
-  const existing = await db
-    .select({ id: pages.id })
-    .from(pages)
-    .where(eq(pages.slug, slug))
-    .limit(1);
-  if (existing[0] && existing[0].id !== exceptPageId) return false;
-  const reserved = await db
-    .select()
-    .from(slugReservations)
-    .where(
-      and(eq(slugReservations.slug, slug), gt(slugReservations.reservedUntil, now))
-    )
-    .limit(1);
-  if (reserved[0] && reserved[0].pageId !== exceptPageId) return false;
-  return true;
-}
-
 export async function createPage(input: {
   content: PageContent;
   editKey: string;
 }): Promise<PublicPage> {
   const db = await getDb();
-  if (!(await isSlugAvailable(input.content.slug))) {
-    throw new SlugTakenError();
-  }
   const now = new Date();
-  const row = {
+  const base = {
     id: crypto.randomUUID(),
+    legacySlug: null as string | null,
     slug: input.content.slug,
     title: input.content.title,
     intro: input.content.intro,
@@ -171,18 +131,52 @@ export async function createPage(input: {
     createdAt: now,
     updatedAt: now,
   };
-  try {
-    await db.insert(pages).values(row);
-  } catch (error) {
-    if (isUniqueViolation(error)) throw new SlugTakenError();
-    throw error;
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const publicCode = generatePublicCode();
+    const row = { ...base, publicCode };
+    try {
+      await db.insert(pages).values(row);
+      return toPublicPage(row);
+    } catch (error) {
+      lastError = error;
+      if (!isUniqueViolation(error)) throw error;
+      // Retry only when public_code collided; edit_key_verifier collision is fatal.
+      const message = error && typeof error === "object" && "message" in error
+        ? String(error.message).toLowerCase()
+        : "";
+      if (message.includes("edit_key") || message.includes("verifier")) {
+        throw error;
+      }
+    }
   }
-  return toPublicPage(row);
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Unable to allocate a public page code.");
 }
 
-export async function getPageBySlug(slug: string): Promise<PublicPage | null> {
+export async function getPageByPublicCode(
+  publicCode: string
+): Promise<PublicPage | null> {
   const db = await getDb();
-  const rows = await db.select().from(pages).where(eq(pages.slug, slug)).limit(1);
+  const rows = await db
+    .select()
+    .from(pages)
+    .where(eq(pages.publicCode, publicCode))
+    .limit(1);
+  return rows[0] ? toPublicPage(rows[0]) : null;
+}
+
+export async function getPageByLegacySlug(
+  legacySlug: string
+): Promise<PublicPage | null> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(pages)
+    .where(eq(pages.legacySlug, legacySlug))
+    .limit(1);
   return rows[0] ? toPublicPage(rows[0]) : null;
 }
 
@@ -215,11 +209,6 @@ export async function updatePage(
     error.name = "NotFoundError";
     throw error;
   }
-  if (content.slug !== current.slug) {
-    if (!(await isSlugAvailable(content.slug, pageId))) {
-      throw new SlugTakenError();
-    }
-  }
   const now = new Date();
   await db
     .update(pages)
@@ -237,22 +226,6 @@ export async function updatePage(
       updatedAt: now,
     })
     .where(eq(pages.id, pageId));
-  if (content.slug !== current.slug) {
-    const reservedUntil = new Date(
-      now.getTime() + SLUG_RESERVATION_DAYS * 24 * 60 * 60 * 1000
-    );
-    await db
-      .insert(slugReservations)
-      .values({
-        slug: current.slug,
-        pageId,
-        reservedUntil,
-      })
-      .onConflictDoUpdate({
-        target: slugReservations.slug,
-        set: { pageId, reservedUntil },
-      });
-  }
   const updated = await getPageById(pageId);
   if (!updated) throw new Error("Page not found.");
   return updated;
@@ -262,7 +235,6 @@ export async function deletePage(pageId: string): Promise<void> {
   const db = await getDb();
   await db.delete(moderationEvents).where(eq(moderationEvents.pageId, pageId));
   await db.delete(sessions).where(eq(sessions.pageId, pageId));
-  await db.delete(slugReservations).where(eq(slugReservations.pageId, pageId));
   await db.delete(pages).where(eq(pages.id, pageId));
 }
 
@@ -282,6 +254,7 @@ export async function listPagesForAdmin(input: {
   const rows = await db
     .select({
       id: pages.id,
+      publicCode: pages.publicCode,
       slug: pages.slug,
       title: pages.title,
       createdAt: pages.createdAt,
@@ -471,10 +444,4 @@ function isUniqueViolation(error: unknown): boolean {
     message.toLowerCase().includes("unique") ||
     message.toLowerCase().includes("duplicate")
   );
-}
-
-export async function expireOldReservations(): Promise<void> {
-  const db = await getDb();
-  const now = new Date();
-  await db.delete(slugReservations).where(lt(slugReservations.reservedUntil, now));
 }

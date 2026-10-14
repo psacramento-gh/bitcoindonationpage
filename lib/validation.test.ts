@@ -337,7 +337,7 @@ describe("link rows", () => {
 });
 
 describe("slugs", () => {
-  it("enforces format and reserved names", () => {
+  it("enforces format only (reserved path names are allowed as slugs)", () => {
     expect(slugFormatError("paulo")).toBeNull();
     expect(slugFormatError("bitcoin-research")).toBeNull();
     expect(slugFormatError("ab")).not.toBeNull();
@@ -345,11 +345,9 @@ describe("slugs", () => {
     expect(slugFormatError("abc-")).not.toBeNull();
     expect(slugFormatError("ab--c")).not.toBeNull();
     expect(slugFormatError("Create")).not.toBeNull();
-    expect(slugFormatError("create")).not.toBeNull();
-    expect(slugFormatError("visit")).not.toBeNull();
-    expect(slugFormatError(EXAMPLE_PAGE_SLUG)).not.toBeNull();
-    expect(slugFormatError(EXAMPLE_PAGE_SLUG, { currentSlug: EXAMPLE_PAGE_SLUG })).toBeNull();
-    expect(slugFormatError(EXAMPLE_PAGE_SLUG, { currentSlug: "other" })).not.toBeNull();
+    expect(slugFormatError("create")).toBeNull();
+    expect(slugFormatError("visit")).toBeNull();
+    expect(slugFormatError(EXAMPLE_PAGE_SLUG)).toBeNull();
   });
 });
 

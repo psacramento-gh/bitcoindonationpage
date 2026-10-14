@@ -13,6 +13,8 @@ export const pages = pgTable(
   "pages",
   {
     id: text("id").primaryKey(),
+    publicCode: text("public_code").notNull(),
+    legacySlug: text("legacy_slug"),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
     intro: text("intro").notNull(),
@@ -32,7 +34,8 @@ export const pages = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   },
   (table) => [
-    uniqueIndex("pages_slug_unique").on(table.slug),
+    uniqueIndex("pages_public_code_unique").on(table.publicCode),
+    uniqueIndex("pages_legacy_slug_unique").on(table.legacySlug),
     uniqueIndex("pages_edit_key_verifier_unique").on(table.editKeyVerifier),
     index("pages_status_idx").on(table.status),
     index("pages_created_at_idx").on(table.createdAt),
@@ -54,16 +57,6 @@ export const sessions = pgTable(
     uniqueIndex("sessions_token_hash_unique").on(table.sessionTokenHash),
     index("sessions_page_id_idx").on(table.pageId),
   ]
-);
-
-export const slugReservations = pgTable(
-  "slug_reservations",
-  {
-    slug: text("slug").primaryKey(),
-    pageId: text("page_id").notNull(),
-    reservedUntil: timestamp("reserved_until", { withTimezone: true }).notNull(),
-  },
-  (table) => [index("slug_reservations_until_idx").on(table.reservedUntil)]
 );
 
 export const rateLimits = pgTable("rate_limits", {
@@ -102,7 +95,6 @@ export const adminSessions = pgTable(
 export const schema = {
   pages,
   sessions,
-  slugReservations,
   rateLimits,
   moderationEvents,
   adminSessions,

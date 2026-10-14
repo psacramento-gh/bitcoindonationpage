@@ -24,7 +24,7 @@ describe("buildEmbedSnapshot", () => {
     const snapshot = buildEmbedSnapshot({
       page,
       hallmarkIdentity: "abc123",
-      viewFullPageUrl: "https://bitcoindonationpage.example/creator",
+      viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
       options: DEFAULT_EMBED_OPTIONS,
     });
 
@@ -52,7 +52,7 @@ describe("buildEmbedSnapshot", () => {
     const snapshot = buildEmbedSnapshot({
       page,
       hallmarkIdentity: "abc123",
-      viewFullPageUrl: "https://bitcoindonationpage.example/creator",
+      viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
       options: {
         includeAvatar: true,
         includeTitle: true,
@@ -67,7 +67,7 @@ describe("buildEmbedSnapshot", () => {
     expect(snapshot.description).toBe("Thanks for donating.");
     expect(snapshot.links).toEqual([{ label: "Site", url: "https://example.com" }]);
     expect(snapshot.viewFullPageUrl).toBe(
-      "https://bitcoindonationpage.example/creator"
+      "https://bitcoindonationpage.example/7k3m2q/creator"
     );
     expect(snapshot.links?.[0]).not.toHaveProperty("verified");
   });
@@ -106,7 +106,7 @@ describe("buildEmbedSnapshot", () => {
         bip47PaymentCode: "PM8Ttest",
       },
       hallmarkIdentity: "abc123",
-      viewFullPageUrl: "https://bitcoindonationpage.example/creator",
+      viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
     });
 
     expect(snapshot.methods).toContainEqual({

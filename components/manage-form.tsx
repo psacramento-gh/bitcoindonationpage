@@ -53,9 +53,10 @@ export function ManageForm({
   const [deleting, setDeleting] = useState(false);
   const isDirty = !draftsEqual(draft, savedDraft);
   const exportContent = draftToContent(draft);
+  const pathSlug = exportContent.slug || page.slug;
   const viewFullPageUrl = baseUrl
-    ? `${baseUrl.replace(/\/$/, "")}/${exportContent.slug || page.slug}`
-    : `/${exportContent.slug || page.slug}`;
+    ? `${baseUrl.replace(/\/$/, "")}/${page.publicCode}/${pathSlug}`
+    : `/${page.publicCode}/${pathSlug}`;
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -71,13 +72,19 @@ export function ManageForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ draft: submitted }),
       });
-      const data = (await response.json()) as { error?: string; errors?: FieldErrors; slug?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        errors?: FieldErrors;
+        slug?: string;
+        publicCode?: string;
+      };
       if (!response.ok) {
         setErrors(data.errors ?? {});
         setFormError(data.error || "Unable to save changes.");
         return;
       }
       const savedSlug = data.slug ?? submitted.slug;
+      const publicCode = data.publicCode ?? page.publicCode;
       const persisted = { ...submitted, slug: savedSlug };
       setSavedDraft(persisted);
       setDraft((current) => {
@@ -96,7 +103,12 @@ export function ManageForm({
         description: "Changes are live for visitors.",
         action: {
           label: "View page",
-          onClick: () => window.open(`/${savedSlug}`, "_blank", "noopener,noreferrer"),
+          onClick: () =>
+            window.open(
+              `/${publicCode}/${savedSlug}`,
+              "_blank",
+              "noopener,noreferrer"
+            ),
         },
       });
     } catch {
@@ -147,11 +159,16 @@ export function ManageForm({
           <p className="text-sm text-muted-foreground">
             This browser will remain authorized to edit this page for {SESSION_TTL_DAYS} days.
           </p>
+          <p className="text-sm text-muted-foreground">
+            Your Edit Key is the only way to regain access to this page after this session
+            expires. Keep it somewhere safe.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ExportDrawer
             page={{ ...page, ...exportContent }}
             pageId={page.id}
+            publicCode={page.publicCode}
             publicSlug={page.slug}
             hasUnsavedChanges={isDirty}
             hallmarkIdentity={page.hallmarkIdentity}
@@ -201,8 +218,8 @@ export function ManageForm({
             onChange={(value) => update("slug", value)}
             error={errors.slug}
             baseUrl={baseUrl}
-            currentSlug={savedDraft.slug}
-            hint="Changing the slug does not redirect the old URL. The previous slug is reserved for 30 days."
+            publicCode={page.publicCode}
+            hint="Changing the readable slug keeps the same public code. Update any links you control if you change it."
             placeholder={savedDraft.slug}
           />
           <PaymentMethodsEditor

@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { DeactivatedPageNotice } from "@/components/deactivated-page-notice";
-import { DonationPageView } from "@/components/donation-page-view";
-import { getPageBySlug } from "@/lib/db/queries";
-import { embedVisibilityFromSearchParams } from "@/lib/embed/visibility";
-import { donationPageDocumentTitle, isPageDeactivated } from "@/lib/moderation";
+import { notFound, redirect } from "next/navigation";
+import { getPageByLegacySlug } from "@/lib/db/queries";
+import { donationPageDocumentTitle } from "@/lib/moderation";
+import { publicEmbedPath } from "@/lib/page-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -13,33 +11,25 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const page = await getPageBySlug(slug);
-  if (!page || isPageDeactivated(page.status)) {
-    return { title: donationPageDocumentTitle(page), robots: { index: false, follow: false } };
-  }
+/** Legacy `/{slug}/embed` redirects to `/{publicCode}/{slug}/embed`. */
+export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: page.title,
+    title: donationPageDocumentTitle(null),
     robots: { index: false, follow: false },
   };
 }
 
-export default async function DonationEmbedPage({ params, searchParams }: Props) {
+export default async function LegacyEmbedRedirect({ params, searchParams }: Props) {
   const { slug } = await params;
-  const page = await getPageBySlug(slug);
+  const page = await getPageByLegacySlug(slug);
   if (!page) notFound();
-  if (isPageDeactivated(page.status)) {
-    return <DeactivatedPageNotice />;
+  const query = await searchParams;
+  const target = publicEmbedPath(page.publicCode, page.slug);
+  const paramsOut = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (typeof value === "string") paramsOut.set(key, value);
+    else if (Array.isArray(value) && value[0]) paramsOut.set(key, value[0]);
   }
-  const visibility = embedVisibilityFromSearchParams(await searchParams);
-  return (
-    <DonationPageView
-      variant="embed"
-      page={page}
-      hallmarkIdentity={page.hallmarkIdentity}
-      visibility={visibility}
-      viewFullPageUrl={`/${page.slug}`}
-    />
-  );
+  const qs = paramsOut.toString();
+  redirect(qs ? `${target}?${qs}` : target);
 }

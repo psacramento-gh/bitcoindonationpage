@@ -1,22 +1,25 @@
 import Link from "next/link";
 import { DonationPageView } from "@/components/donation-page-view";
 import { APP_NAME, EXAMPLE_PAGE_SLUG } from "@/lib/constants";
-import { getPageBySlug } from "@/lib/db/queries";
+import { getPageByLegacySlug } from "@/lib/db/queries";
 import { EXAMPLE_PAGE_PREVIEW } from "@/lib/example-page";
 import { isPageDeactivated } from "@/lib/moderation";
+import { publicPagePath } from "@/lib/page-urls";
 import type { PageContent } from "@/lib/types";
 
 export async function ExampleDonationPage() {
   let page: PageContent = EXAMPLE_PAGE_PREVIEW;
   let hallmarkIdentity = EXAMPLE_PAGE_SLUG;
-  let liveExampleAvailable = false;
+  let liveHref: string | null = null;
+  let addressBar = `${APP_NAME.toLowerCase().replaceAll(" ", "")}.org/${EXAMPLE_PAGE_SLUG}`;
 
   try {
-    const live = await getPageBySlug(EXAMPLE_PAGE_SLUG);
+    const live = await getPageByLegacySlug(EXAMPLE_PAGE_SLUG);
     if (live && !isPageDeactivated(live.status)) {
       page = live;
       hallmarkIdentity = live.hallmarkIdentity;
-      liveExampleAvailable = true;
+      liveHref = publicPagePath(live.publicCode, live.slug);
+      addressBar = `${APP_NAME.toLowerCase().replaceAll(" ", "")}.org${liveHref}`;
     }
   } catch (error) {
     console.error("Failed to load the example donation page", error);
@@ -41,7 +44,7 @@ export async function ExampleDonationPage() {
             <span className="size-2.5 rounded-full bg-foreground/15" />
           </div>
           <div className="min-w-0 flex-1 truncate rounded-md bg-background px-3 py-1 text-center text-xs text-muted-foreground">
-            {APP_NAME.toLowerCase().replaceAll(" ", "")}.org/{EXAMPLE_PAGE_SLUG}
+            {addressBar}
           </div>
         </div>
         <div className="max-h-[28rem] overflow-auto p-4 sm:p-6">
@@ -61,9 +64,9 @@ export async function ExampleDonationPage() {
         </div>
       </div>
 
-      {liveExampleAvailable ? (
+      {liveHref ? (
         <Link
-          href={`/${EXAMPLE_PAGE_SLUG}`}
+          href={liveHref}
           className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
           View live example →

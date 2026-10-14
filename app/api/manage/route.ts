@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { deletePage, isSlugAvailable, SlugTakenError, updatePage } from "@/lib/db/queries";
+import { deletePage, updatePage } from "@/lib/db/queries";
 import { isAllowedOrigin, requestIp } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { destroyCurrentSession, getAuthenticatedPage } from "@/lib/session";
@@ -30,30 +30,21 @@ export async function PATCH(request: Request) {
     }
     const content = draftToContent(body.draft);
     const errors = mergeFieldErrors(
-      validatePageContent(content, { currentSlug: page.slug }),
+      validatePageContent(content),
       validateDraftPaymentMethods(body.draft)
     );
     const message = firstError(errors);
     if (message) {
       return NextResponse.json({ error: message, errors }, { status: 400 });
     }
-    if (content.slug !== page.slug && !(await isSlugAvailable(content.slug, page.id))) {
-      return NextResponse.json(
-        {
-          error: "That URL is already in use. Choose a different slug.",
-          errors: { slug: "That URL is already in use. Choose a different slug." },
-        },
-        { status: 409 }
-      );
-    }
     const updated = await updatePage(page.id, content);
-    return NextResponse.json({ slug: updated.slug });
+    return NextResponse.json({
+      publicCode: updated.publicCode,
+      slug: updated.slug,
+    });
   } catch (error) {
     if (error instanceof RateLimitError) {
       return NextResponse.json({ error: error.message }, { status: 429 });
-    }
-    if (error instanceof SlugTakenError) {
-      return NextResponse.json({ error: error.message }, { status: 409 });
     }
     return NextResponse.json(
       { error: "Something went wrong. Please try again." },

@@ -45,7 +45,12 @@ export async function currentAppBaseUrl(): Promise<string> {
   return appBaseUrl(new Request("https://localhost", { headers: headerList }));
 }
 
-export function publicPageUrl(slug: string, request?: Request): string {
+export function publicPageUrl(
+  publicCode: string,
+  slug: string,
+  request?: Request
+): string {
   const base = appBaseUrl(request);
-  return base ? `${base}/${slug}` : `/${slug}`;
+  const path = `/${publicCode}/${slug}`;
+  return base ? `${base}${path}` : path;
 }
