@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { generateEditKey } from "@/lib/crypto";
 import { resetDbCacheForTests } from "@/lib/db";
 import {
+  bulkDeactivatePages,
+  bulkReactivatePages,
   createPage,
   deactivatePage,
   getAdminPage,
@@ -109,6 +111,73 @@ describe("moderation queries", () => {
     const deactivated = await listPagesForAdmin({ status: "deactivated" });
     expect(deactivated.some((row) => row.slug === "hiddenpay")).toBe(true);
     expect(deactivated.every((row) => row.status === "deactivated")).toBe(true);
+  });
+
+  it("bulk deactivates active pages and skips already-deactivated ones", async () => {
+    const activeA = await createPage({
+      content: content({ slug: "bulk-a", lightningAddress: "bulka@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    const activeB = await createPage({
+      content: content({ slug: "bulk-b", lightningAddress: "bulkb@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    const alreadyOff = await createPage({
+      content: content({ slug: "bulk-off", lightningAddress: "bulkoff@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    await deactivatePage(alreadyOff.id, "Spam");
+
+    const result = await bulkDeactivatePages([activeA.id, activeB.id, alreadyOff.id, activeA.id]);
+    expect(result.updatedIds.sort()).toEqual([activeA.id, activeB.id].sort());
+    expect(result.skippedIds).toEqual([alreadyOff.id]);
+
+    expect((await getAdminPage(activeA.id))?.status).toBe("deactivated");
+    expect((await getAdminPage(activeB.id))?.status).toBe("deactivated");
+    const eventsA = (await getAdminPage(activeA.id))?.events.map((event) => event.action);
+    expect(eventsA).toEqual(["deactivated"]);
+    expect((await getAdminPage(alreadyOff.id))?.events.map((event) => event.action)).toEqual([
+      "deactivated",
+    ]);
+  });
+
+  it("bulk reactivates deactivated pages and skips already-active ones", async () => {
+    const offA = await createPage({
+      content: content({ slug: "bulk-on-a", lightningAddress: "bulkonA@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    const offB = await createPage({
+      content: content({ slug: "bulk-on-b", lightningAddress: "bulkonB@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    const alreadyOn = await createPage({
+      content: content({ slug: "bulk-already-on", lightningAddress: "bulkonC@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    await deactivatePage(offA.id, "Spam");
+    await deactivatePage(offB.id, "Spam");
+
+    const result = await bulkReactivatePages([offA.id, offB.id, alreadyOn.id]);
+    expect(result.updatedIds.sort()).toEqual([offA.id, offB.id].sort());
+    expect(result.skippedIds).toEqual([alreadyOn.id]);
+
+    expect((await getAdminPage(offA.id))?.status).toBe("active");
+    expect((await getAdminPage(offB.id))?.status).toBe("active");
+    expect((await getAdminPage(offA.id))?.events.map((event) => event.action)).toEqual([
+      "deactivated",
+      "reactivated",
+    ]);
+  });
+
+  it("rejects bulk moderation when any page id is missing", async () => {
+    const page = await createPage({
+      content: content({ slug: "bulk-missing", lightningAddress: "bulkmissing@wallet.example" }),
+      editKey: generateEditKey(),
+    });
+    await expect(bulkDeactivatePages([page.id, "missing-page-id"])).rejects.toMatchObject({
+      name: "NotFoundError",
+    });
+    expect((await getAdminPage(page.id))?.status).toBe("active");
   });
 });
 
