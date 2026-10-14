@@ -19,10 +19,16 @@ describe("site-url", () => {
     );
   });
 
-  it("ignores vercel.app deployment origins", () => {
+  it("rewrites the official project's obsolete vercel.app host", () => {
     expect(
       resolveSlugPreviewOrigin("https://bitcoindonationpage.vercel.app")
     ).toBe("https://www.bitcoindonationpage.org");
+  });
+
+  it("keeps other self-hosted vercel.app origins", () => {
+    expect(
+      resolveSlugPreviewOrigin("https://my-donations.vercel.app")
+    ).toBe("https://my-donations.vercel.app");
   });
 
   it("builds host label and public URLs with publicCode", () => {

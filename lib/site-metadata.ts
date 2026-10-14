@@ -1,8 +1,21 @@
 import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/constants";
 
+/** Default canonical origin for the upstream Bitcoin Donation Page deployment. */
+export const DEFAULT_CANONICAL_SITE_URL = "https://www.bitcoindonationpage.org";
+
+/**
+ * Canonical origin for metadataBase and absolute SEO/social URLs.
+ * Self-hosted deployments should set `NEXT_PUBLIC_SITE_URL` to their public origin.
+ */
+export function canonicalSiteUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) return configured.replace(/\/$/, "");
+  return DEFAULT_CANONICAL_SITE_URL;
+}
+
 /** Canonical production origin for absolute social and SEO URLs. */
-export const CANONICAL_SITE_URL = "https://www.bitcoindonationpage.org";
+export const CANONICAL_SITE_URL = canonicalSiteUrl();
 
 const OG_IMAGE_PATH = "/opengraph-image";
 const TWITTER_IMAGE_PATH = "/twitter-image";

@@ -1,37 +1,52 @@
-import { CANONICAL_SITE_URL } from "@/lib/site-metadata";
+import {
+  CANONICAL_SITE_URL,
+  canonicalSiteUrl,
+} from "@/lib/site-metadata";
 import { publicPagePath } from "@/lib/page-urls";
 import { PUBLIC_CODE_PREVIEW_PLACEHOLDER } from "@/lib/slugs";
 
-const VERCEL_APP_HOST_SUFFIX = ".vercel.app";
+/**
+ * Legacy Vercel hostnames for the official deployment. Still present in some env
+ * configs; user-facing URLs should use the custom domain instead.
+ */
+const DEPRECATED_PUBLIC_ORIGINS = new Set([
+  "https://bitcoindonationpage.vercel.app",
+]);
 
 export function normalizeSiteOrigin(origin: string): string {
   return origin.replace(/\/$/, "");
 }
 
-/** Vercel deployment hostnames are not public share/preview URLs. */
-export function isVercelAppOrigin(origin: string): boolean {
-  try {
-    const host = new URL(normalizeSiteOrigin(origin)).hostname;
-    return host === "vercel.app" || host.endsWith(VERCEL_APP_HOST_SUFFIX);
-  } catch {
-    return false;
+export function isDeprecatedPublicOrigin(origin: string): boolean {
+  return DEPRECATED_PUBLIC_ORIGINS.has(normalizeSiteOrigin(origin));
+}
+
+function applyPublicOriginOverride(origin: string): string {
+  if (isDeprecatedPublicOrigin(origin)) {
+    return normalizeSiteOrigin(canonicalSiteUrl());
   }
+  return normalizeSiteOrigin(origin);
+}
+
+function originFromConfig(candidate?: string): string | undefined {
+  const trimmed = candidate?.trim();
+  if (!trimmed) return undefined;
+  return applyPublicOriginOverride(trimmed);
 }
 
 /**
  * Origin for user-facing absolute URLs (slug previews, embed copy, share links).
- * Ignores *.vercel.app values from env or server props so production never advertises them.
+ * Honors `baseUrl` and `NEXT_PUBLIC_APP_URL` so self-hosted deployments can use
+ * their own domain or `*.vercel.app` host; only known obsolete official hosts
+ * are rewritten to the canonical site URL.
  */
 export function resolvePublicSiteOrigin(baseUrl?: string): string {
-  const fromProp = baseUrl?.trim();
-  if (fromProp && !isVercelAppOrigin(fromProp)) {
-    return normalizeSiteOrigin(fromProp);
-  }
-  const fromEnv = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (fromEnv && !isVercelAppOrigin(fromEnv)) {
-    return normalizeSiteOrigin(fromEnv);
-  }
-  return normalizeSiteOrigin(CANONICAL_SITE_URL);
+  return (
+    originFromConfig(baseUrl) ||
+    originFromConfig(process.env.NEXT_PUBLIC_APP_URL) ||
+    originFromConfig(process.env.NEXT_PUBLIC_SITE_URL) ||
+    normalizeSiteOrigin(CANONICAL_SITE_URL)
+  );
 }
 
 /** Origin used for public page URL previews in the create/manage flows. */

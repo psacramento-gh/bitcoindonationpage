@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { CANONICAL_SITE_URL, publicPageMetadata } from "@/lib/site-metadata";
+import {
+  CANONICAL_SITE_URL,
+  DEFAULT_CANONICAL_SITE_URL,
+  publicPageMetadata,
+} from "@/lib/site-metadata";
 
 describe("publicPageMetadata", () => {
   it("sets canonical path, og url, and shared image paths", () => {
@@ -45,7 +49,8 @@ describe("publicPageMetadata", () => {
 });
 
 describe("CANONICAL_SITE_URL", () => {
-  it("points at production", () => {
-    expect(CANONICAL_SITE_URL).toBe("https://www.bitcoindonationpage.org");
+  it("defaults to the upstream production host", () => {
+    expect(DEFAULT_CANONICAL_SITE_URL).toBe("https://www.bitcoindonationpage.org");
+    expect(CANONICAL_SITE_URL).toBe(DEFAULT_CANONICAL_SITE_URL);
   });
 });
