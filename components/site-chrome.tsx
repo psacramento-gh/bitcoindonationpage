@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CtaLink } from "@/components/cta-link";
 import { InlineNavLink, NavLink } from "@/components/nav-link";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -11,9 +12,12 @@ export const HOME_SHELL_INNER_CLASS = "mx-auto w-full max-w-3xl px-4";
 export const ADMIN_SHELL_INNER_CLASS = "mx-auto w-full max-w-6xl px-4";
 export const PAGE_TITLE_CLASS = "text-2xl font-medium tracking-tight";
 
+/** Slightly distinct from page `background` for header and footer chrome. */
+export const SITE_CHROME_SURFACE_CLASS = "bg-muted";
+
 export function SiteHeader({ compact = false }: { compact?: boolean }) {
   return (
-    <header className="border-b bg-background/80 backdrop-blur">
+    <header className={cn("border-b", SITE_CHROME_SURFACE_CLASS)}>
       <div
         className={cn(
           compact ? ADMIN_SHELL_INNER_CLASS : HOME_SHELL_INNER_CLASS,
@@ -38,14 +42,6 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
               <NavLink href="/#faq" className="px-2.5">
                 FAQ
               </NavLink>
-              <a
-                href={GITHUB_REPO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-11 items-center px-2.5 text-sm text-muted-foreground hover:text-foreground"
-              >
-                GitHub
-              </a>
             </div>
             <Button
               nativeButton={false}
@@ -73,47 +69,76 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
   );
 }
 
+const FOOTER_EXTERNAL_LINK_CLASS =
+  "inline-flex items-center hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm";
+
+function FooterLinkSeparator() {
+  return (
+    <span className="mx-3 text-foreground/25 select-none" aria-hidden="true">
+      ·
+    </span>
+  );
+}
+
+/** Keeps a trailing separator on the same flex line as its link when the nav wraps. */
+function FooterNavItem({
+  children,
+  showSeparatorAfter = false,
+}: {
+  children: ReactNode;
+  showSeparatorAfter?: boolean;
+}) {
+  return (
+    <span className="inline-flex max-w-full items-center whitespace-nowrap">
+      {children}
+      {showSeparatorAfter ? <FooterLinkSeparator /> : null}
+    </span>
+  );
+}
+
 export function SiteFooter({ compact = false }: { compact?: boolean }) {
   return (
-    <footer className="mt-auto border-t">
+    <footer className={cn("mt-auto border-t", SITE_CHROME_SURFACE_CLASS)}>
       <div
         className={cn(
           compact ? ADMIN_SHELL_INNER_CLASS : HOME_SHELL_INNER_CLASS,
-          "grid gap-6 py-8 text-sm text-muted-foreground"
+          "py-8 text-sm text-muted-foreground"
         )}
       >
         {!compact ? (
-          <>
-            <p>Open-source software for receiving Bitcoin support.</p>
-            <div className="flex flex-wrap gap-x-10 gap-y-6">
-              <div className="grid gap-2">
-                <p className="font-medium text-foreground">Product</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-2">
-                  <InlineNavLink href="/create">Create</InlineNavLink>
-                  <InlineNavLink href="/visit">Edit</InlineNavLink>
-                  <InlineNavLink href="/#example">Example</InlineNavLink>
-                  <InlineNavLink href="/#payment-methods">Payment methods</InlineNavLink>
-                  <InlineNavLink href="/#faq">FAQ</InlineNavLink>
-                </div>
-              </div>
-              <div className="grid gap-2">
-                <p className="font-medium text-foreground">Project</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-2">
-                  <a
-                    href={GITHUB_REPO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center hover:text-foreground"
-                  >
-                    GitHub
-                  </a>
-                  <InlineNavLink href="/privacy">Privacy</InlineNavLink>
-                </div>
-              </div>
-            </div>
-          </>
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap items-center justify-center gap-y-2 text-center"
+          >
+            <FooterNavItem showSeparatorAfter>
+              <a
+                href="https://www.psacramento.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={FOOTER_EXTERNAL_LINK_CLASS}
+              >
+                Built by pSacramento
+              </a>
+            </FooterNavItem>
+            <FooterNavItem showSeparatorAfter>
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={FOOTER_EXTERNAL_LINK_CLASS}
+              >
+                GitHub
+              </a>
+            </FooterNavItem>
+            <FooterNavItem showSeparatorAfter>
+              <InlineNavLink href="/terms">Terms of service</InlineNavLink>
+            </FooterNavItem>
+            <FooterNavItem>
+              <InlineNavLink href="/privacy">Privacy policy</InlineNavLink>
+            </FooterNavItem>
+          </nav>
         ) : (
-          <p>Payments go directly to the recipient wallet.</p>
+          <p className="text-center">Payments go directly to the recipient wallet.</p>
         )}
       </div>
     </footer>
