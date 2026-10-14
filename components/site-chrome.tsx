@@ -73,44 +73,48 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
   );
 }
 
+const FOOTER_EXTERNAL_LINK_CLASS =
+  "inline-flex items-center hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm";
+
 export function SiteFooter({ compact = false }: { compact?: boolean }) {
   return (
     <footer className="mt-auto border-t">
       <div
         className={cn(
           compact ? ADMIN_SHELL_INNER_CLASS : HOME_SHELL_INNER_CLASS,
-          "grid gap-6 py-8 text-sm text-muted-foreground"
+          "flex flex-col gap-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-start sm:justify-between sm:gap-8"
         )}
       >
         {!compact ? (
           <>
-            <p>Open-source software for receiving Bitcoin support.</p>
-            <div className="flex flex-wrap gap-x-10 gap-y-6">
-              <div className="grid gap-2">
-                <p className="font-medium text-foreground">Product</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-2">
-                  <InlineNavLink href="/create">Create</InlineNavLink>
-                  <InlineNavLink href="/visit">Edit</InlineNavLink>
-                  <InlineNavLink href="/#example">Example</InlineNavLink>
-                  <InlineNavLink href="/#payment-methods">Payment methods</InlineNavLink>
-                  <InlineNavLink href="/#faq">FAQ</InlineNavLink>
-                </div>
+            <p className="max-w-xs leading-relaxed">
+              Open-source software for receiving Bitcoin support.
+            </p>
+            <nav
+              aria-label="Footer"
+              className="flex flex-col gap-2 sm:items-end sm:text-right"
+            >
+              <div className="flex flex-wrap gap-x-4 gap-y-2 sm:justify-end">
+                <a
+                  href="https://www.psacramento.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={FOOTER_EXTERNAL_LINK_CLASS}
+                >
+                  Built by pSacramento
+                </a>
+                <a
+                  href={GITHUB_REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={FOOTER_EXTERNAL_LINK_CLASS}
+                >
+                  GitHub
+                </a>
+                <InlineNavLink href="/terms">Terms of service</InlineNavLink>
+                <InlineNavLink href="/privacy">Privacy policy</InlineNavLink>
               </div>
-              <div className="grid gap-2">
-                <p className="font-medium text-foreground">Project</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-2">
-                  <a
-                    href={GITHUB_REPO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center hover:text-foreground"
-                  >
-                    GitHub
-                  </a>
-                  <InlineNavLink href="/privacy">Privacy</InlineNavLink>
-                </div>
-              </div>
-            </div>
+            </nav>
           </>
         ) : (
           <p>Payments go directly to the recipient wallet.</p>
