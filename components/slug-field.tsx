@@ -4,13 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SLUG_MAX } from "@/lib/constants";
-import {
-  publicPageUrlFromOrigin,
-  resolveSlugPreviewOrigin,
-  siteHostLabel,
-} from "@/lib/site-url";
+import { publicPageUrlFromOrigin, resolveSlugPreviewOrigin } from "@/lib/site-url";
 import { normalizeSlugInput, slugFormatError } from "@/lib/slugs";
-import { cn } from "@/lib/utils";
 
 type SlugFieldProps = {
   id: string;
@@ -44,7 +39,6 @@ export function SlugField({
     () => resolveSlugPreviewOrigin(baseUrl),
     [baseUrl]
   );
-  const hostPrefix = `${siteHostLabel(previewOrigin)}/`;
   const normalizedSlug = normalizeSlugInput(value);
   const formatError =
     normalizedSlug.length > 0
@@ -124,63 +118,23 @@ export function SlugField({
         ) : null}
       </Label>
       <p id={structureId} className="text-sm text-muted-foreground">
-        Your site address — type only the part after{" "}
+        Your custom page address — type what you want to have after{" "}
         <span className="font-mono text-foreground/80">/</span>
       </p>
-      <div
-        role="group"
-        aria-labelledby={`${id}-label`}
-        aria-describedby={structureId}
-        className={cn(
-          "flex min-h-11 flex-col overflow-hidden rounded-lg border border-input bg-background transition-colors",
-          "focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50",
-          "sm:flex-row sm:items-stretch",
-          inlineError &&
-            "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
-        )}
-      >
-        <span id={`${id}-label`} className="sr-only">
-          {label}
-        </span>
-        <div
-          aria-hidden="true"
-          className={cn(
-            "flex shrink-0 items-center border-input bg-muted/70 px-3 py-2.5 font-mono text-sm text-muted-foreground",
-            "select-none sm:max-w-[min(100%,14rem)] sm:border-r",
-            "border-b sm:border-b-0"
-          )}
-          title={hostPrefix}
-        >
-          <span className="truncate">{hostPrefix}</span>
-        </div>
-        <div className="relative flex min-w-0 flex-1 cursor-text items-center bg-input/40 dark:bg-input/25">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 text-xs font-medium tracking-wide text-muted-foreground uppercase max-sm:top-2 sm:static sm:shrink-0 sm:px-3 sm:normal-case sm:tracking-normal sm:text-sm sm:font-normal sm:text-muted-foreground"
-          >
-            Slug
-          </span>
-          <Input
-            id={id}
-            value={value}
-            onChange={(event) => onChange(event.target.value.toLowerCase())}
-            placeholder={placeholder}
-            maxLength={SLUG_MAX}
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-invalid={Boolean(inlineError)}
-            aria-describedby={describedBy || undefined}
-            className={cn(
-              "h-11 min-w-0 flex-1 border-0 bg-transparent font-mono shadow-none",
-              "rounded-none px-3 focus-visible:border-transparent focus-visible:ring-0",
-              "placeholder:text-muted-foreground/80",
-              "max-sm:pt-5 max-sm:pb-2 sm:pl-1"
-            )}
-          />
-        </div>
-      </div>
+      <Input
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value.toLowerCase())}
+        placeholder={placeholder}
+        maxLength={SLUG_MAX}
+        autoComplete="off"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        aria-invalid={Boolean(inlineError)}
+        aria-describedby={describedBy || undefined}
+        className="h-11 font-mono"
+      />
       {hint ? (
         <p id={hintId} className="text-sm text-muted-foreground">
           {hint}
