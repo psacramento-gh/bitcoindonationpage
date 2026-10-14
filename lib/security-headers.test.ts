@@ -10,12 +10,14 @@ import {
 
 describe("framing and embed cache policy", () => {
   it("allows framing only on the donation embed document", () => {
+    expect(isDonationEmbedPath("/7k3m2q/creator/embed")).toBe(true);
+    expect(isDonationEmbedPath("/7k3m2q/creator/embed/")).toBe(true);
+    expect(framePolicyForPath("/7k3m2q/creator/embed")).toBe("allow");
     expect(isDonationEmbedPath("/creator/embed")).toBe(true);
-    expect(isDonationEmbedPath("/creator/embed/")).toBe(true);
-    expect(framePolicyForPath("/creator/embed")).toBe("allow");
+    expect(isDonationEmbedPath("/7k3m2q/creator")).toBe(false);
     expect(isDonationEmbedPath("/creator")).toBe(false);
     expect(isDonationEmbedPath("/embed/v1.0.3.js")).toBe(false);
-    expect(framePolicyForPath("/creator")).toBe("deny");
+    expect(framePolicyForPath("/7k3m2q/creator")).toBe("deny");
     expect(framePolicyForPath("/")).toBe("deny");
   });
 
@@ -55,6 +57,6 @@ describe("framing and embed cache policy", () => {
     expect(isMissingEmbedAsset("/embed/v9.9.9.js")).toBe(true);
     expect(isMissingEmbedAsset("/embed/missing.js")).toBe(true);
     expect(isMissingEmbedAsset(`/embed/v${EMBED_RENDERER_VERSION}.js`)).toBe(false);
-    expect(isMissingEmbedAsset("/creator/embed")).toBe(false);
+    expect(isMissingEmbedAsset("/7k3m2q/creator/embed")).toBe(false);
   });
 });

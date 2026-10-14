@@ -3,7 +3,7 @@ import { HallmarkMark } from "@/components/hallmark-mark";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { PaymentIdentifierCard } from "@/components/payment-identifier-card";
 import { formatBip353Display } from "@/lib/bip353";
-import { PRIVACY_DISCLAIMER } from "@/lib/constants";
+import { PAYMENT_INFO_DISCLAIMER, PRIVACY_DISCLAIMER } from "@/lib/constants";
 import type { EmbedVisibility } from "@/lib/embed/visibility";
 import {
   completedLinks,
@@ -199,6 +199,7 @@ export function DonationPageView({
         </p>
       ) : null}
       <p className="text-xs text-muted-foreground">{PRIVACY_DISCLAIMER}</p>
+      <p className="text-xs text-muted-foreground">{PAYMENT_INFO_DISCLAIMER}</p>
     </article>
   );
 }

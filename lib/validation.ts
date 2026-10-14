@@ -391,10 +391,7 @@ export function validateLinks(
   return { linkErrors };
 }
 
-export function validatePageContent(
-  input: PageContent,
-  options?: { currentSlug?: string }
-): FieldErrors {
+export function validatePageContent(input: PageContent): FieldErrors {
   const errors: FieldErrors = {};
   const title = validateTitle(input.title);
   if (!title.ok) errors.title = title.error;
@@ -403,7 +400,7 @@ export function validatePageContent(
   const linkResult = validateLinks(input.links);
   if (linkResult.links) errors.links = linkResult.links;
   if (linkResult.linkErrors) errors.linkErrors = linkResult.linkErrors;
-  const slugError = slugFormatError(input.slug, { currentSlug: options?.currentSlug });
+  const slugError = slugFormatError(input.slug);
   if (slugError) errors.slug = slugError;
   if (input.lightningAddress.trim()) {
     const lightning = validateLightningAddress(input.lightningAddress);

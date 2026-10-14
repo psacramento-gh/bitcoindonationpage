@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SLUG_MAX } from "@/lib/constants";
 import { publicPageUrlFromOrigin, resolveSlugPreviewOrigin } from "@/lib/site-url";
-import { normalizeSlugInput, slugFormatError } from "@/lib/slugs";
+import {
+  normalizeSlugInput,
+  PUBLIC_CODE_PREVIEW_PLACEHOLDER,
+  slugFormatError,
+} from "@/lib/slugs";
 
 type SlugFieldProps = {
   id: string;
@@ -17,9 +21,8 @@ type SlugFieldProps = {
   placeholder?: string;
   required?: boolean;
   baseUrl?: string;
-  /** When set, availability is not checked for this slug (manage flow). */
-  currentSlug?: string;
-  onCheckingChange?: (checking: boolean) => void;
+  /** When set (manage flow), preview uses the real public code. */
+  publicCode?: string;
 };
 
 export function SlugField({
@@ -32,8 +35,7 @@ export function SlugField({
   placeholder,
   required,
   baseUrl,
-  currentSlug,
-  onCheckingChange,
+  publicCode,
 }: SlugFieldProps) {
   const previewOrigin = useMemo(
     () => resolveSlugPreviewOrigin(baseUrl),
@@ -41,72 +43,12 @@ export function SlugField({
   );
   const normalizedSlug = normalizeSlugInput(value);
   const formatError =
-    normalizedSlug.length > 0
-      ? slugFormatError(normalizedSlug, { currentSlug })
-      : null;
-  const [availabilityForSlug, setAvailabilityForSlug] = useState<{
-    slug: string;
-    error: string | null;
-  } | null>(null);
-  const [checkingSlug, setCheckingSlug] = useState<string | null>(null);
-  const shouldCheckAvailability =
-    Boolean(normalizedSlug) &&
-    !formatError &&
-    !(currentSlug && normalizedSlug === currentSlug);
-  const displayedAvailabilityError =
-    shouldCheckAvailability && availabilityForSlug?.slug === normalizedSlug
-      ? availabilityForSlug.error
-      : null;
-  const displayedChecking =
-    shouldCheckAvailability && checkingSlug === normalizedSlug;
+    normalizedSlug.length > 0 ? slugFormatError(normalizedSlug) : null;
 
-  useEffect(() => {
-    onCheckingChange?.(displayedChecking);
-  }, [displayedChecking, onCheckingChange]);
-
-  useEffect(() => {
-    if (!shouldCheckAvailability) return;
-
-    let cancelled = false;
-    const slugToCheck = normalizedSlug;
-    const timer = window.setTimeout(() => {
-      setCheckingSlug(slugToCheck);
-      void fetch(`/api/slugs?slug=${encodeURIComponent(slugToCheck)}`)
-        .then(async (response) => {
-          const data = (await response.json()) as {
-            available?: boolean;
-            error?: string;
-          };
-          if (cancelled) return;
-          if (data.available === false) {
-            setAvailabilityForSlug({
-              slug: slugToCheck,
-              error:
-                data.error || "That URL is already in use. Choose a different slug.",
-            });
-          } else {
-            setAvailabilityForSlug({ slug: slugToCheck, error: null });
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setAvailabilityForSlug({ slug: slugToCheck, error: null });
-        })
-        .finally(() => {
-          if (!cancelled) {
-            setCheckingSlug((current) => (current === slugToCheck ? null : current));
-          }
-        });
-    }, 400);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [normalizedSlug, shouldCheckAvailability]);
-
-  const inlineError = error ?? displayedAvailabilityError ?? formatError;
+  const inlineError = error ?? formatError;
   const previewSlug = normalizedSlug || placeholder || "your-slug";
-  const previewUrl = publicPageUrlFromOrigin(previewOrigin, previewSlug);
+  const previewCode = publicCode?.trim() || PUBLIC_CODE_PREVIEW_PLACEHOLDER;
+  const previewUrl = publicPageUrlFromOrigin(previewOrigin, previewCode, previewSlug);
   const hintId = `${id}-hint`;
   const previewId = `${id}-preview`;
   const errorId = `${id}-error`;
@@ -130,8 +72,8 @@ export function SlugField({
         ) : null}
       </Label>
       <p id={structureId} className="text-sm text-muted-foreground">
-        Your custom page address — type what you want to have after{" "}
-        <span className="font-mono text-foreground/80">/</span>
+        Choose the readable part of your page URL. This is not a unique username —
+        the full address also includes a short public code.
       </p>
       <Input
         id={id}
@@ -161,9 +103,6 @@ export function SlugField({
         <p id={previewId} className="text-sm text-muted-foreground">
           Your page will be at{" "}
           <span className="break-all font-mono text-foreground">{previewUrl}</span>
-          {displayedChecking ? (
-            <span className="text-muted-foreground"> (checking…)</span>
-          ) : null}
         </p>
       )}
     </div>

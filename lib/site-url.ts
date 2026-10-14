@@ -1,4 +1,6 @@
 import { CANONICAL_SITE_URL } from "@/lib/site-metadata";
+import { publicPagePath } from "@/lib/page-urls";
+import { PUBLIC_CODE_PREVIEW_PLACEHOLDER } from "@/lib/slugs";
 
 export function normalizeSiteOrigin(origin: string): string {
   return origin.replace(/\/$/, "");
@@ -22,9 +24,15 @@ export function siteHostLabel(origin: string): string {
   }
 }
 
-export function publicPageUrlFromOrigin(origin: string, slug: string): string {
+export function publicPageUrlFromOrigin(
+  origin: string,
+  publicCode: string,
+  slug: string
+): string {
   const base = origin.includes("://") ? origin : `https://${origin}`;
   const url = new URL(base);
+  const code = publicCode.trim() || PUBLIC_CODE_PREVIEW_PLACEHOLDER;
   const segment = slug.trim();
-  return segment ? `${url.origin}/${segment}` : `${url.origin}/`;
+  if (!segment) return `${url.origin}/`;
+  return `${url.origin}${publicPagePath(code, segment)}`;
 }

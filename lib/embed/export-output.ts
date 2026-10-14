@@ -44,13 +44,15 @@ export function buildExportText(input: {
    * while public links stay on the configured site.
    */
   rendererOrigin?: string;
+  publicCode: string;
   slug: string;
   snapshot: EmbedSnapshot;
   options: EmbedOptions;
 }): string {
-  const pageUrl = publicDonationUrl(input.origin, input.slug);
+  const pageUrl = publicDonationUrl(input.origin, input.publicCode, input.slug);
   const embedUrl = donationEmbedUrl(
     input.origin,
+    input.publicCode,
     input.slug,
     embedVisibilityQuery(input.options)
   );

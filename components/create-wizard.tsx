@@ -16,7 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey, hallmarkIdentityFromEditKey } from "@/lib/crypto";
-import { slugFormatError } from "@/lib/slugs";
+import { generatePublicCode, slugFormatError } from "@/lib/slugs";
 import {
   draftToContent,
   emptyDraft,
@@ -64,7 +64,9 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
   const [acknowledged, setAcknowledged] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
-  const [slugChecking, setSlugChecking] = useState(false);
+  const [publishedPath, setPublishedPath] = useState<string | null>(null);
+  /** Allocated on mount so the Custom URL preview shows the real public code. */
+  const [publicCode] = useState(() => generatePublicCode());
   const [bolt12Resolving, setBolt12Resolving] = useState(false);
   const [bip47Resolving, setBip47Resolving] = useState(false);
   const [renderedStep, setRenderedStep] = useState(step);
@@ -79,28 +81,10 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
     [editKey]
   );
 
-  const continuePending =
-    (step === 0 && slugChecking) ||
-    (step === 1 && (bolt12Resolving || bip47Resolving));
+  const continuePending = step === 1 && (bolt12Resolving || bip47Resolving);
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
-  }
-
-  async function checkSlug(slug: string): Promise<string | null> {
-    const formatError = slugFormatError(slug);
-    if (formatError) return formatError;
-    setSlugChecking(true);
-    try {
-      const response = await fetch(`/api/slugs?slug=${encodeURIComponent(slug)}`);
-      const data = (await response.json()) as { available?: boolean; error?: string };
-      if (data.available === false) {
-        return data.error || "That URL is already in use. Choose a different slug.";
-      }
-      return null;
-    } finally {
-      setSlugChecking(false);
-    }
   }
 
   function showStepErrors(nextErrors: FieldErrors, focusStep: 0 | 1) {
@@ -115,16 +99,17 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
     return false;
   }
 
-  async function goNext() {
+  function goNext() {
     if (continuePending) return;
     setFormError(null);
     if (step === 0) {
       const nextErrors = validateCreateStep0(draft);
-      const slugError = await checkSlug(draft.slug.trim().toLowerCase());
+      const normalized = draft.slug.trim().toLowerCase();
+      const slugError = slugFormatError(normalized);
       if (slugError) nextErrors.slug = slugError;
       if (showStepErrors(nextErrors, 0)) return;
       setErrors({});
-      update("slug", draft.slug.trim().toLowerCase());
+      update("slug", normalized);
       setStep(1);
       return;
     }
@@ -175,9 +160,10 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
       const response = await fetch("/api/pages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draft, editKey, acknowledged: true }),
+        body: JSON.stringify({ draft, editKey, acknowledged: true, publicCode }),
       });
       const data = (await response.json()) as {
+        publicCode?: string;
         slug?: string;
         error?: string;
         errors?: FieldErrors;
@@ -190,8 +176,13 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
         }
         return;
       }
-      const origin = window.location.origin;
-      setPublicUrl(`${origin}/${data.slug}`);
+      if (!data.publicCode || !data.slug) {
+        setFormError("Unable to publish this page. Please try again.");
+        return;
+      }
+      const path = `/${data.publicCode}/${data.slug}`;
+      setPublishedPath(path);
+      setPublicUrl(`${window.location.origin}${path}`);
       setStep(4);
     } catch {
       setFormError("Unable to publish this page. Please try again.");
@@ -270,7 +261,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
             error={errors.slug}
             required
             baseUrl={baseUrl}
-            onCheckingChange={setSlugChecking}
+            publicCode={publicCode}
             hint="Lowercase letters, numbers, and hyphens. 3–48 characters."
             placeholder="bitcoin-research"
           />
@@ -298,8 +289,14 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
           <Alert>
             <AlertTitle>Save your Edit Key</AlertTitle>
             <AlertDescription>
-              This is the only credential required to edit or delete your donation page.
-              Save it in your password manager. We cannot recover it if you lose it.
+              <p>
+                Keep your Edit Key safe. If you lose it, you will no longer be able to
+                update this page.
+              </p>
+              <p className="mt-2">
+                You can always create a new page with current information, but you will
+                need to update or remove any links pointing to the old page yourself.
+              </p>
             </AlertDescription>
           </Alert>
           <div className="grid gap-3 rounded-xl bg-muted/50 p-4">
@@ -323,12 +320,14 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
               onCheckedChange={(checked) => setAcknowledged(checked === true)}
               className="mt-0.5"
             />
-            <span>I understand that this Edit Key cannot be recovered.</span>
+            <span>
+              I understand that losing my Edit Key means I can no longer update this page.
+            </span>
           </label>
         </div>
       ) : null}
 
-      {step === 4 && publicUrl ? (
+      {step === 4 && publicUrl && publishedPath ? (
         <div className="grid gap-5">
           <Alert>
             <AlertTitle>Your donation page is live</AlertTitle>
@@ -347,7 +346,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
           <p className="break-all font-mono text-sm">{publicUrl}</p>
           <div className="flex flex-wrap gap-3">
             <CopyButton value={publicUrl} label="Copy URL" />
-            <Button nativeButton={false} render={<Link href={`/${content.slug}`} />} className="h-11">
+            <Button nativeButton={false} render={<Link href={publishedPath} />} className="h-11">
               Visit page
               <VisitPagePendingDot />
             </Button>
@@ -377,11 +376,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
               </Button>
             ) : null}
             <Button type="submit" className="h-11" disabled={continuePending}>
-              {slugChecking
-                ? "Checking URL…"
-                : bolt12Resolving || bip47Resolving
-                  ? "Resolving…"
-                  : "Continue"}
+              {bolt12Resolving || bip47Resolving ? "Resolving…" : "Continue"}
             </Button>
           </div>
         </form>

@@ -1,6 +1,6 @@
 import { hallmarkSVG, hallmarkWords } from "hallmarks";
 import { copyText } from "../../lib/clipboard";
-import { PRIVACY_DISCLAIMER } from "../../lib/constants";
+import { PAYMENT_INFO_DISCLAIMER, PRIVACY_DISCLAIMER } from "../../lib/constants";
 import { decodeEmbedSnapshot } from "../../lib/embed/encode";
 import type {
   EmbedPaymentMethod,
@@ -201,6 +201,11 @@ export class BitcoinDonationPageElement extends HTMLElement {
     disclaimer.className = "bdp-disclaimer";
     disclaimer.textContent = PRIVACY_DISCLAIMER;
     root.append(disclaimer);
+
+    const paymentDisclaimer = document.createElement("p");
+    paymentDisclaimer.className = "bdp-disclaimer";
+    paymentDisclaimer.textContent = PAYMENT_INFO_DISCLAIMER;
+    root.append(paymentDisclaimer);
 
     if (snapshot.viewFullPageUrl) {
       const full = document.createElement("p");

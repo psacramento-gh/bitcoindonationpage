@@ -21,7 +21,6 @@ CREATE TABLE IF NOT EXISTS pages (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE UNIQUE INDEX IF NOT EXISTS pages_slug_unique ON pages (slug);
 CREATE UNIQUE INDEX IF NOT EXISTS pages_edit_key_verifier_unique ON pages (edit_key_verifier);
 
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'active';
@@ -30,6 +29,8 @@ ALTER TABLE pages ADD COLUMN IF NOT EXISTS moderation_reason text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS links jsonb NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS bolt12_bip353_address text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS bip47_paynym text;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS public_code text;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS legacy_slug text;
 
 UPDATE pages
 SET
@@ -51,6 +52,10 @@ SET
 WHERE external_url IS NOT NULL
   OR external_link_label IS NOT NULL;
 
+DROP INDEX IF EXISTS pages_slug_unique;
+CREATE UNIQUE INDEX IF NOT EXISTS pages_public_code_unique ON pages (public_code);
+CREATE UNIQUE INDEX IF NOT EXISTS pages_legacy_slug_unique ON pages (legacy_slug);
+
 CREATE INDEX IF NOT EXISTS pages_status_idx ON pages (status);
 CREATE INDEX IF NOT EXISTS pages_created_at_idx ON pages (created_at);
 
@@ -64,12 +69,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE UNIQUE INDEX IF NOT EXISTS sessions_token_hash_unique ON sessions (session_token_hash);
 CREATE INDEX IF NOT EXISTS sessions_page_id_idx ON sessions (page_id);
 
-CREATE TABLE IF NOT EXISTS slug_reservations (
-  slug text PRIMARY KEY,
-  page_id text NOT NULL,
-  reserved_until timestamptz NOT NULL
-);
-CREATE INDEX IF NOT EXISTS slug_reservations_until_idx ON slug_reservations (reserved_until);
+DROP TABLE IF EXISTS slug_reservations;
 
 CREATE TABLE IF NOT EXISTS rate_limits (
   key text PRIMARY KEY,

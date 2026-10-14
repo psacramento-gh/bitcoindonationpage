@@ -46,6 +46,7 @@ import { cn } from "@/lib/utils";
 type ExportDrawerProps = {
   page: PageContent;
   pageId: string;
+  publicCode: string;
   publicSlug: string;
   hasUnsavedChanges: boolean;
   hallmarkIdentity: string;
@@ -107,6 +108,7 @@ function canonicalOrigin(fallback: string): string {
 export function ExportDrawer({
   page,
   pageId,
+  publicCode,
   publicSlug,
   hasUnsavedChanges,
   hallmarkIdentity,
@@ -164,18 +166,30 @@ export function ExportDrawer({
         : "code";
   const presentation = effectiveFormat === "link" ? linkPresentation : "url";
   const snippet = useMemo(() => {
-    if (!resolved || !siteOrigin || !slug) return "";
+    if (!resolved || !siteOrigin || !publicCode || !slug) return "";
     return buildExportText({
       format: effectiveFormat,
       outputKind,
       linkPresentation: presentation,
       origin: siteOrigin,
       rendererOrigin,
+      publicCode,
       slug,
       snapshot,
       options,
     });
-  }, [resolved, siteOrigin, rendererOrigin, slug, effectiveFormat, outputKind, presentation, snapshot, options]);
+  }, [
+    resolved,
+    siteOrigin,
+    rendererOrigin,
+    publicCode,
+    slug,
+    effectiveFormat,
+    outputKind,
+    presentation,
+    snapshot,
+    options,
+  ]);
   const copyLabel = exportCopyLabel({
     format: effectiveFormat,
     outputKind,
@@ -185,9 +199,14 @@ export function ExportDrawer({
   const instruction =
     resolved && usingRecommendation ? resolved.instruction : behavior.overrideInstruction;
   const visibilityQuery = embedVisibilityQuery(options);
-  const embedUrl = siteOrigin && slug ? donationEmbedUrl(siteOrigin, slug, visibilityQuery) : "";
+  const embedUrl =
+    siteOrigin && publicCode && slug
+      ? donationEmbedUrl(siteOrigin, publicCode, slug, visibilityQuery)
+      : "";
   const previewEmbedUrl =
-    rendererOrigin && slug ? donationEmbedUrl(rendererOrigin, slug, visibilityQuery) : embedUrl;
+    rendererOrigin && publicCode && slug
+      ? donationEmbedUrl(rendererOrigin, publicCode, slug, visibilityQuery)
+      : embedUrl;
   const stale =
     effectiveFormat === "web-component" &&
     copiedFingerprint !== null &&

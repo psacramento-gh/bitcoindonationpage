@@ -37,7 +37,7 @@ export function buildWebComponentElementSnippet(input: {
 }
 
 /**
- * Live iframe. The framed document is /<slug>/embed, so later edits to the
+ * Live iframe. The framed document is /<publicCode>/<slug>/embed, so later edits to the
  * donation page show up without regenerating this snippet. No parent-page
  * script: hosts that strip scripts still keep a usable height.
  */

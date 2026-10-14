@@ -116,4 +116,27 @@ describe("schema bootstrap", () => {
     );
     expect(result.rows[0]?.column_name).toBe("bip47_paynym");
   });
+
+  it("adds public_code and legacy_slug and drops slug uniqueness", async () => {
+    const client = new PGlite();
+    await client.exec(LEGACY_PAGES_SQL);
+    await client.exec(`CREATE UNIQUE INDEX pages_slug_unique ON pages (slug)`);
+    await client.exec(SCHEMA_SQL);
+    const columns = await client.query<{ column_name: string }>(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_name = 'pages' AND column_name IN ('public_code', 'legacy_slug')
+       ORDER BY column_name`
+    );
+    expect(columns.rows.map((row) => row.column_name)).toEqual([
+      "legacy_slug",
+      "public_code",
+    ]);
+    const indexes = await client.query<{ indexname: string }>(
+      `SELECT indexname FROM pg_indexes WHERE tablename = 'pages'`
+    );
+    const names = indexes.rows.map((row) => row.indexname);
+    expect(names).toContain("pages_public_code_unique");
+    expect(names).toContain("pages_legacy_slug_unique");
+    expect(names).not.toContain("pages_slug_unique");
+  });
 });

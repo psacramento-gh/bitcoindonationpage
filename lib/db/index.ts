@@ -1,4 +1,5 @@
 import { drizzle as drizzlePg } from "drizzle-orm/postgres-js";
+import { backfillPublicCodes } from "@/lib/db/backfill-public-codes";
 import { schema } from "@/lib/db/schema";
 import { SCHEMA_SQL } from "@/lib/db/sql";
 
@@ -35,7 +36,9 @@ async function createPostgresDb(url: string) {
   for (const statement of splitSql(SCHEMA_SQL)) {
     await client.unsafe(statement);
   }
-  return drizzlePg(client, { schema });
+  const db = drizzlePg(client, { schema });
+  await backfillPublicCodes(db);
+  return db;
 }
 
 async function createPgliteDb(): Promise<AppDb> {
@@ -49,7 +52,9 @@ async function createPgliteDb(): Promise<AppDb> {
   mkdirSync(dataDir, { recursive: true });
   const client = new PGlite(dataDir);
   await client.exec(SCHEMA_SQL);
-  return drizzle(client, { schema }) as unknown as AppDb;
+  const db = drizzle(client, { schema }) as unknown as AppDb;
+  await backfillPublicCodes(db);
+  return db;
 }
 
 export function resetDbCacheForTests(): void {

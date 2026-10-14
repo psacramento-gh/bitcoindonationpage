@@ -38,6 +38,7 @@ describe("embed frame height", () => {
 
 describe("export output", () => {
   const origin = "https://bitcoindonationpage.example";
+  const publicCode = "7k3m2q";
 
   it("builds a live iframe without a parent script or min-height", () => {
     const text = buildExportText({
@@ -45,13 +46,14 @@ describe("export output", () => {
       outputKind: "code",
       linkPresentation: "url",
       origin,
+      publicCode,
       slug: "creator",
       snapshot,
       options: DEFAULT_EMBED_OPTIONS,
     });
     expect(text).toContain("<iframe");
     expect(text).toContain(
-      'src="https://bitcoindonationpage.example/creator/embed?avatar=0&amp;title=0&amp;description=0&amp;links=0"'
+      'src="https://bitcoindonationpage.example/7k3m2q/creator/embed?avatar=0&amp;title=0&amp;description=0&amp;links=0"'
     );
     expect(text).toContain('allow="clipboard-write"');
     expect(text).not.toContain("min-height");
@@ -69,6 +71,7 @@ describe("export output", () => {
       outputKind: "embed-url",
       linkPresentation: "url",
       origin,
+      publicCode,
       slug: "creator",
       snapshot,
       options: {
@@ -79,7 +82,7 @@ describe("export output", () => {
         includeLinks: true,
       },
     });
-    expect(text).toBe("https://bitcoindonationpage.example/creator/embed");
+    expect(text).toBe("https://bitcoindonationpage.example/7k3m2q/creator/embed");
     expect(exportCopyLabel({ format: "iframe", outputKind: "embed-url", linkPresentation: "url" })).toBe(
       "Copy link"
     );
@@ -90,21 +93,22 @@ describe("export output", () => {
       format: "link" as const,
       outputKind: "link" as const,
       origin,
+      publicCode,
       slug: "creator",
       snapshot,
       options: DEFAULT_EMBED_OPTIONS,
     };
     expect(buildExportText({ ...shared, linkPresentation: "url" })).toBe(
-      "https://bitcoindonationpage.example/creator"
+      "https://bitcoindonationpage.example/7k3m2q/creator"
     );
     expect(buildExportText({ ...shared, linkPresentation: "html" })).toContain(
-      'href="https://bitcoindonationpage.example/creator"'
+      'href="https://bitcoindonationpage.example/7k3m2q/creator"'
     );
     expect(buildExportText({ ...shared, linkPresentation: "html" })).toContain(
       'src="https://bitcoindonationpage.example/badges/donate.svg"'
     );
     expect(buildExportText({ ...shared, linkPresentation: "markdown" })).toBe(
-      "[![Bitcoin donations](https://bitcoindonationpage.example/badges/donate.svg)](https://bitcoindonationpage.example/creator)"
+      "[![Bitcoin donations](https://bitcoindonationpage.example/badges/donate.svg)](https://bitcoindonationpage.example/7k3m2q/creator)"
     );
   });
 
@@ -115,22 +119,23 @@ describe("export output", () => {
       linkPresentation: "url" as const,
       origin: canonical,
       rendererOrigin: preview,
+      publicCode,
       slug: "creator",
       snapshot,
       options: DEFAULT_EMBED_OPTIONS,
     };
 
     const iframe = buildExportText({ ...shared, format: "iframe", outputKind: "code" });
-    expect(iframe).toContain(`src="${canonical}/creator/embed`);
+    expect(iframe).toContain(`src="${canonical}/7k3m2q/creator/embed`);
     expect(iframe).not.toContain(preview);
 
     const link = buildExportText({ ...shared, format: "link", outputKind: "link", linkPresentation: "markdown" });
-    expect(link).toContain(`${canonical}/creator`);
+    expect(link).toContain(`${canonical}/7k3m2q/creator`);
     expect(link).toContain(`${canonical}/badges/donate.svg`);
     expect(link).not.toContain(preview);
 
     const snapshotCode = buildExportText({ ...shared, format: "web-component", outputKind: "code" });
     expect(snapshotCode).toContain(`src="${preview}/embed/v`);
-    expect(snapshotCode).not.toContain(`${preview}/creator`);
+    expect(snapshotCode).not.toContain(`${preview}/7k3m2q/creator`);
   });
 });

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { assertHumanRequest } from "@/lib/bot-protection";
-import { createPage, isSlugAvailable, SlugTakenError } from "@/lib/db/queries";
+import { createPage } from "@/lib/db/queries";
 import { isAllowedOrigin } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { requestIp } from "@/lib/http";
@@ -12,6 +12,7 @@ import {
   validatePageContent,
 } from "@/lib/validation";
 import { looksLikeEditKey } from "@/lib/crypto";
+import { isValidPublicCodeFormat } from "@/lib/slugs";
 
 export async function POST(request: Request) {
   try {
@@ -25,10 +26,14 @@ export async function POST(request: Request) {
       draft?: PageDraft;
       editKey?: string;
       acknowledged?: boolean;
+      publicCode?: string;
     };
     if (!body.acknowledged) {
       return NextResponse.json(
-        { error: "Confirm that you understand the Edit Key cannot be recovered." },
+        {
+          error:
+            "Confirm that you understand that losing your Edit Key means you can no longer update this page.",
+        },
         { status: 400 }
       );
     }
@@ -47,23 +52,24 @@ export async function POST(request: Request) {
     if (message) {
       return NextResponse.json({ error: message, errors }, { status: 400 });
     }
-    if (!(await isSlugAvailable(content.slug))) {
-      return NextResponse.json(
-        { error: "That URL is already in use. Choose a different slug.", errors: { slug: "That URL is already in use. Choose a different slug." } },
-        { status: 409 }
-      );
+    const preferredCode =
+      typeof body.publicCode === "string" ? body.publicCode.trim().toLowerCase() : "";
+    if (preferredCode && !isValidPublicCodeFormat(preferredCode)) {
+      return NextResponse.json({ error: "Invalid public page code." }, { status: 400 });
     }
-    const page = await createPage({ content, editKey: body.editKey });
+    const page = await createPage({
+      content,
+      editKey: body.editKey,
+      publicCode: preferredCode || undefined,
+    });
     return NextResponse.json({
+      publicCode: page.publicCode,
       slug: page.slug,
       hallmarkIdentity: page.hallmarkIdentity,
     });
   } catch (error) {
     if (error instanceof RateLimitError) {
       return NextResponse.json({ error: error.message }, { status: 429 });
-    }
-    if (error instanceof SlugTakenError) {
-      return NextResponse.json({ error: error.message }, { status: 409 });
     }
     if (error instanceof Error && error.name === "BotDeniedError") {
       return NextResponse.json({ error: "Access denied." }, { status: 403 });
