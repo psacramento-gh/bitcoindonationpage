@@ -7,7 +7,7 @@ import { publicEmbedPath } from "@/lib/page-urls";
 export const dynamic = "force-dynamic";
 
 type Props = {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ publicCode: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
@@ -20,8 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LegacyEmbedRedirect({ params, searchParams }: Props) {
-  const { slug } = await params;
-  const page = await getPageByLegacySlug(slug);
+  const { publicCode: legacySlug } = await params;
+  const page = await getPageByLegacySlug(legacySlug);
   if (!page) notFound();
   const query = await searchParams;
   const target = publicEmbedPath(page.publicCode, page.slug);

@@ -7,7 +7,7 @@ import { publicPagePath } from "@/lib/page-urls";
 export const dynamic = "force-dynamic";
 
 type Props = {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ publicCode: string }>;
 };
 
 /** Legacy root-level `/{slug}` URLs redirect to `/{publicCode}/{currentSlug}`. */
@@ -19,8 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LegacySlugRedirect({ params }: Props) {
-  const { slug } = await params;
-  const page = await getPageByLegacySlug(slug);
+  const { publicCode: legacySlug } = await params;
+  const page = await getPageByLegacySlug(legacySlug);
   if (!page) notFound();
   redirect(publicPagePath(page.publicCode, page.slug));
 }
