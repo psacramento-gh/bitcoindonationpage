@@ -9,6 +9,7 @@ export const PUBLISHED_EMBED_FILES = [
   "v1.0.6.js",
   "v1.0.7.js",
   "v1.0.8.js",
+  "v1.0.9.js",
 ] as const;
 
 export function publishedEmbedAssetPath(file: (typeof PUBLISHED_EMBED_FILES)[number]): string {
