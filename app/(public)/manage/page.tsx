@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { ManageForm } from "@/components/manage-form";
 import { SHELL_INNER_CLASS } from "@/components/site-chrome";
-import { appBaseUrl } from "@/lib/http";
+import { currentAppBaseUrl } from "@/lib/http";
 import { publicPageMetadata } from "@/lib/site-metadata";
 import { getAuthenticatedPage } from "@/lib/session";
 
@@ -16,9 +16,10 @@ export const dynamic = "force-dynamic";
 export default async function ManagePage() {
   const page = await getAuthenticatedPage();
   if (!page) redirect("/visit");
+  const baseUrl = await currentAppBaseUrl();
   return (
     <div className={SHELL_INNER_CLASS}>
-      <ManageForm page={page} baseUrl={appBaseUrl()} />
+      <ManageForm page={page} baseUrl={baseUrl} />
     </div>
   );
 }

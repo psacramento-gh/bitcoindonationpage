@@ -40,6 +40,11 @@ export function appBaseUrl(request?: Request): string {
   return "";
 }
 
+export async function currentAppBaseUrl(): Promise<string> {
+  const headerList = await headers();
+  return appBaseUrl(new Request("https://localhost", { headers: headerList }));
+}
+
 export function publicPageUrl(slug: string, request?: Request): string {
   const base = appBaseUrl(request);
   return base ? `${base}/${slug}` : `/${slug}`;
