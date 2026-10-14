@@ -11,9 +11,12 @@ export const HOME_SHELL_INNER_CLASS = "mx-auto w-full max-w-3xl px-4";
 export const ADMIN_SHELL_INNER_CLASS = "mx-auto w-full max-w-6xl px-4";
 export const PAGE_TITLE_CLASS = "text-2xl font-medium tracking-tight";
 
+/** Slightly distinct from page `background` for header and footer chrome. */
+export const SITE_CHROME_SURFACE_CLASS = "bg-muted";
+
 export function SiteHeader({ compact = false }: { compact?: boolean }) {
   return (
-    <header className="border-b bg-background/80 backdrop-blur">
+    <header className={cn("border-b", SITE_CHROME_SURFACE_CLASS)}>
       <div
         className={cn(
           compact ? ADMIN_SHELL_INNER_CLASS : HOME_SHELL_INNER_CLASS,
@@ -86,7 +89,7 @@ function FooterLinkSeparator() {
 
 export function SiteFooter({ compact = false }: { compact?: boolean }) {
   return (
-    <footer className="mt-auto border-t">
+    <footer className={cn("mt-auto border-t", SITE_CHROME_SURFACE_CLASS)}>
       <div
         className={cn(
           compact ? ADMIN_SHELL_INNER_CLASS : HOME_SHELL_INNER_CLASS,
