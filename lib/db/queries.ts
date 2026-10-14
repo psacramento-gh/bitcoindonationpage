@@ -107,6 +107,8 @@ function adminSearchCondition(query: string) {
 export async function createPage(input: {
   content: PageContent;
   editKey: string;
+  /** Optional client-chosen code (must already be format-valid). */
+  publicCode?: string;
 }): Promise<PublicPage> {
   const db = await getDb();
   const now = new Date();
@@ -134,7 +136,8 @@ export async function createPage(input: {
 
   let lastError: unknown;
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const publicCode = generatePublicCode();
+    const publicCode =
+      attempt === 0 && input.publicCode ? input.publicCode : generatePublicCode();
     const row = { ...base, publicCode };
     try {
       await db.insert(pages).values(row);

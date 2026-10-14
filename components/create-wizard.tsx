@@ -16,7 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey, hallmarkIdentityFromEditKey } from "@/lib/crypto";
-import { slugFormatError } from "@/lib/slugs";
+import { generatePublicCode, slugFormatError } from "@/lib/slugs";
 import {
   draftToContent,
   emptyDraft,
@@ -65,6 +65,8 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
   const [publishing, setPublishing] = useState(false);
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
   const [publishedPath, setPublishedPath] = useState<string | null>(null);
+  /** Allocated on mount so the Custom URL preview shows the real public code. */
+  const [publicCode] = useState(() => generatePublicCode());
   const [bolt12Resolving, setBolt12Resolving] = useState(false);
   const [bip47Resolving, setBip47Resolving] = useState(false);
   const [renderedStep, setRenderedStep] = useState(step);
@@ -158,7 +160,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
       const response = await fetch("/api/pages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draft, editKey, acknowledged: true }),
+        body: JSON.stringify({ draft, editKey, acknowledged: true, publicCode }),
       });
       const data = (await response.json()) as {
         publicCode?: string;
@@ -259,6 +261,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
             error={errors.slug}
             required
             baseUrl={baseUrl}
+            publicCode={publicCode}
             hint="Lowercase letters, numbers, and hyphens. 3–48 characters."
             placeholder="bitcoin-research"
           />

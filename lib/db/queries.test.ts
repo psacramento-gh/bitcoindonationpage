@@ -143,4 +143,14 @@ describe("public codes and reusable slugs", () => {
     expect(updated.slug).toBe("new-name");
     expect((await getPageByPublicCode(page.publicCode))?.slug).toBe("new-name");
   });
+
+  it("uses a client-provided publicCode when available", async () => {
+    const page = await createPage({
+      content: content({ slug: "prefcode", lightningAddress: "pref@wallet.example" }),
+      editKey: generateEditKey(),
+      publicCode: "abc123",
+    });
+    expect(page.publicCode).toBe("abc123");
+    expect((await getPageByPublicCode("abc123"))?.slug).toBe("prefcode");
+  });
 });

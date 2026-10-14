@@ -12,6 +12,7 @@ import {
   validatePageContent,
 } from "@/lib/validation";
 import { looksLikeEditKey } from "@/lib/crypto";
+import { isValidPublicCodeFormat } from "@/lib/slugs";
 
 export async function POST(request: Request) {
   try {
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
       draft?: PageDraft;
       editKey?: string;
       acknowledged?: boolean;
+      publicCode?: string;
     };
     if (!body.acknowledged) {
       return NextResponse.json(
@@ -50,7 +52,16 @@ export async function POST(request: Request) {
     if (message) {
       return NextResponse.json({ error: message, errors }, { status: 400 });
     }
-    const page = await createPage({ content, editKey: body.editKey });
+    const preferredCode =
+      typeof body.publicCode === "string" ? body.publicCode.trim().toLowerCase() : "";
+    if (preferredCode && !isValidPublicCodeFormat(preferredCode)) {
+      return NextResponse.json({ error: "Invalid public page code." }, { status: 400 });
+    }
+    const page = await createPage({
+      content,
+      editKey: body.editKey,
+      publicCode: preferredCode || undefined,
+    });
     return NextResponse.json({
       publicCode: page.publicCode,
       slug: page.slug,
