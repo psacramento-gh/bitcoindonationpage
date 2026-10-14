@@ -41,14 +41,6 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
               <NavLink href="/#faq" className="px-2.5">
                 FAQ
               </NavLink>
-              <a
-                href={GITHUB_REPO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-11 items-center px-2.5 text-sm text-muted-foreground hover:text-foreground"
-              >
-                GitHub
-              </a>
             </div>
             <Button
               nativeButton={false}
