@@ -206,9 +206,16 @@ export const EMBED_STYLES = `
 .bdp-paynym-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-width: 0;
   width: 100%;
+}
+
+.bdp-value-field {
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  background: color-mix(in srgb, currentColor 6%, transparent);
 }
 
 .bdp-paynym-row .bdp-value {
@@ -233,8 +240,8 @@ export const EMBED_STYLES = `
 
 .bdp-paynym-avatar {
   display: block;
-  width: 64px;
-  height: 64px;
+  width: 40px;
+  height: 40px;
   border-radius: 9999px;
   object-fit: cover;
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);

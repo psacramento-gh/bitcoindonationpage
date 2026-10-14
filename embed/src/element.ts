@@ -35,15 +35,16 @@ function escapeHtml(value: string): string {
 function paynymAvatarElement(
   src: string,
   alt: string,
-  href?: string | null
+  href?: string | null,
+  size = 40
 ): HTMLElement {
   const avatar = document.createElement("img");
   avatar.className = "bdp-paynym-avatar";
   // Set before src so the request never sends the embedding page as Referer.
   avatar.referrerPolicy = "no-referrer";
   avatar.alt = alt;
-  avatar.width = 64;
-  avatar.height = 64;
+  avatar.width = size;
+  avatar.height = size;
   avatar.decoding = "async";
   avatar.src = src;
 
@@ -278,8 +279,9 @@ export class BitcoinDonationPageElement extends HTMLElement {
       parent.append(tabs);
     };
 
-    // BOLT12: tabs above the QR/value panel (QR follows the selected tab).
-    if (showRaw && !bip47Dual) {
+    // BOLT12: tabs above the panel; QR follows the selected tab.
+    // BIP47 dual: tabs above; QR always shows the payment code.
+    if (showRaw) {
       appendTabs(card);
     }
 
@@ -378,13 +380,12 @@ export class BitcoinDonationPageElement extends HTMLElement {
 
       const textColumn = document.createElement("div");
       textColumn.className = "bdp-text-column";
-      appendTabs(textColumn);
       if (selected === "primary" && method.rawOffer) {
         const avatarSrc = paynymAvatarUrl(method.rawOffer, DEFAULT_PAYNYM_API_BASE);
         const profileHref = paynymProfileUrl(method.value, DEFAULT_PAYNYM_API_BASE);
         if (avatarSrc) {
           const row = document.createElement("div");
-          row.className = "bdp-paynym-row";
+          row.className = "bdp-paynym-row bdp-value-field";
           row.append(
             paynymAvatarElement(
               avatarSrc,
@@ -410,7 +411,7 @@ export class BitcoinDonationPageElement extends HTMLElement {
       const profileHref = paynymProfileUrl(method.value, DEFAULT_PAYNYM_API_BASE);
       if (avatarSrc) {
         const row = document.createElement("div");
-        row.className = "bdp-paynym-row";
+        row.className = "bdp-paynym-row bdp-value-field";
         row.append(
           paynymAvatarElement(
             avatarSrc,

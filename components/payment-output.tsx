@@ -168,12 +168,21 @@ function PaymentValuePanel({
   }, [value]);
 
   const showToggle = truncated;
+  const avatarSize = compact ? 36 : 40;
   const valueField = (
     <div
       ref={rowRef}
-      className="min-w-0 flex-1 rounded-lg border border-border bg-muted/30 px-3 py-2.5 font-mono text-[13px] leading-5 font-normal text-foreground"
+      className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-muted/30 px-2.5 py-2 font-mono text-[13px] leading-5 font-normal text-foreground sm:gap-2.5 sm:px-3 sm:py-2.5"
     >
-      <div ref={clipRef} className="overflow-hidden">
+      {avatarUrl ? (
+        <PaynymAvatar
+          src={avatarUrl}
+          alt={avatarAlt}
+          size={avatarSize}
+          href={avatarHref}
+        />
+      ) : null}
+      <div ref={clipRef} className="min-w-0 flex-1 overflow-hidden">
         <p id={valueId} className={revealed ? EXPANDED_TEXT_CLASS : COLLAPSED_TEXT_CLASS}>
           {truncated && !revealed ? (
             <>
@@ -189,19 +198,7 @@ function PaymentValuePanel({
   );
   const textColumn = (
     <div className="grid min-w-0 gap-4">
-      {avatarUrl ? (
-        <div className="flex min-w-0 items-center gap-3">
-          <PaynymAvatar
-            src={avatarUrl}
-            alt={avatarAlt}
-            size={compact ? 56 : 64}
-            href={avatarHref}
-          />
-          {valueField}
-        </div>
-      ) : (
-        valueField
-      )}
+      {valueField}
       <div className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
         <CopyButton value={value} variant="default" showCheck resetMs={2000} />
         {actions}
@@ -291,47 +288,49 @@ export function PaymentOutput({
     const avatarSrc = paynymAvatarUrl(paymentCode);
     const avatarAlt = `PayNym avatar for ${value}`;
     return (
-      <div
-        className={
-          compact
-            ? "grid min-w-0 gap-3 @min-[16rem]:grid-cols-[168px_minmax(0,1fr)] @min-[16rem]:items-start"
-            : "grid min-w-0 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-start md:gap-6"
-        }
-      >
-        <div className="grid gap-2">
-          <PaymentQr value={paymentCode} label={`${label} payment code`} compact={compact} />
-          <p className="text-center text-xs text-muted-foreground md:text-left">
-            QR uses BIP47 payment code
-          </p>
+      <Tabs defaultValue="paynym" className="grid min-w-0 gap-4">
+        <TabsList className="w-full max-w-md">
+          <TabsTrigger value="paynym">PayNym</TabsTrigger>
+          <TabsTrigger value="code">Payment code</TabsTrigger>
+        </TabsList>
+        <div
+          className={
+            compact
+              ? "grid min-w-0 gap-3 @min-[16rem]:grid-cols-[168px_minmax(0,1fr)] @min-[16rem]:items-start"
+              : "grid min-w-0 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-start md:gap-6"
+          }
+        >
+          <div className="grid gap-2">
+            <PaymentQr value={paymentCode} label={`${label} payment code`} compact={compact} />
+            <p className="text-center text-xs text-muted-foreground md:text-left">
+              QR uses BIP47 payment code
+            </p>
+          </div>
+          <div className="grid min-w-0">
+            <TabsContent value="paynym" className="min-w-0 outline-none">
+              <PaymentValuePanel
+                value={value}
+                label={label}
+                actions={actions}
+                compact={compact}
+                showQr={false}
+                avatarUrl={avatarSrc}
+                avatarAlt={avatarAlt}
+                avatarHref={paynymProfileUrl(value)}
+              />
+            </TabsContent>
+            <TabsContent value="code" className="min-w-0 outline-none">
+              <PaymentValuePanel
+                value={paymentCode}
+                label={label}
+                actions={actions}
+                compact={compact}
+                showQr={false}
+              />
+            </TabsContent>
+          </div>
         </div>
-        <Tabs defaultValue="paynym" className="grid min-w-0 gap-4">
-          <TabsList className="w-full max-w-md">
-            <TabsTrigger value="paynym">PayNym</TabsTrigger>
-            <TabsTrigger value="code">Payment code</TabsTrigger>
-          </TabsList>
-          <TabsContent value="paynym" className="min-w-0 outline-none">
-            <PaymentValuePanel
-              value={value}
-              label={label}
-              actions={actions}
-              compact={compact}
-              showQr={false}
-              avatarUrl={avatarSrc}
-              avatarAlt={avatarAlt}
-              avatarHref={paynymProfileUrl(value)}
-            />
-          </TabsContent>
-          <TabsContent value="code" className="min-w-0 outline-none">
-            <PaymentValuePanel
-              value={paymentCode}
-              label={label}
-              actions={actions}
-              compact={compact}
-              showQr={false}
-            />
-          </TabsContent>
-        </Tabs>
-      </div>
+      </Tabs>
     );
   }
 
