@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { resolvePublicSiteOrigin } from "@/lib/site-url";
+import { CANONICAL_SITE_URL } from "@/lib/site-metadata";
 
 const PUBLIC_CRAWL_DISALLOW = [
   "/manage",
@@ -30,24 +30,27 @@ const AI_CRAWLER_USER_AGENTS = [
 const PUBLIC_CRAWL_ALLOW = "/";
 const PUBLIC_CRAWL_DISALLOW_PATHS = [...PUBLIC_CRAWL_DISALLOW];
 
+/** Per-group directive: specific user agents do not inherit from `*`. */
+const CONTENT_SIGNAL_PREFERENCES = {
+  "Content-Signal": "search=yes, ai-input=yes, ai-train=no",
+} as const;
+
 export default function robots(): MetadataRoute.Robots {
-  const origin = resolvePublicSiteOrigin();
   return {
     rules: [
       {
         userAgent: "*",
         allow: PUBLIC_CRAWL_ALLOW,
         disallow: PUBLIC_CRAWL_DISALLOW_PATHS,
-        other: {
-          "Content-Signal": "search=yes, ai-input=yes, ai-train=no",
-        },
+        other: CONTENT_SIGNAL_PREFERENCES,
       },
       ...AI_CRAWLER_USER_AGENTS.map((userAgent) => ({
         userAgent,
         allow: PUBLIC_CRAWL_ALLOW,
         disallow: PUBLIC_CRAWL_DISALLOW_PATHS,
+        other: CONTENT_SIGNAL_PREFERENCES,
       })),
     ],
-    sitemap: `${origin}/sitemap.xml`,
+    sitemap: `${CANONICAL_SITE_URL}/sitemap.xml`,
   };
 }
