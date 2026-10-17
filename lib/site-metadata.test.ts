@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CANONICAL_SITE_URL,
   DEFAULT_CANONICAL_SITE_URL,
+  canonicalSiteUrl,
   publicPageMetadata,
 } from "@/lib/site-metadata";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("publicPageMetadata", () => {
   it("sets canonical path, og url, and shared image paths", () => {
@@ -52,5 +57,23 @@ describe("CANONICAL_SITE_URL", () => {
   it("defaults to the upstream production host", () => {
     expect(DEFAULT_CANONICAL_SITE_URL).toBe("https://www.bitcoindonationpage.org");
     expect(CANONICAL_SITE_URL).toBe(DEFAULT_CANONICAL_SITE_URL);
+  });
+
+  it("prefers NEXT_PUBLIC_SITE_URL over NEXT_PUBLIC_APP_URL", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://donations.example.com");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://preview.example.com");
+    expect(canonicalSiteUrl()).toBe("https://donations.example.com");
+  });
+
+  it("falls back to NEXT_PUBLIC_APP_URL when SITE_URL is unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://donations.example.com");
+    expect(canonicalSiteUrl()).toBe("https://donations.example.com");
+  });
+
+  it("rewrites the obsolete official vercel.app APP_URL to www", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://bitcoindonationpage.vercel.app");
+    expect(canonicalSiteUrl()).toBe(DEFAULT_CANONICAL_SITE_URL);
   });
 });

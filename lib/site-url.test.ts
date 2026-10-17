@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { publicPageUrl } from "@/lib/http";
 import {
   publicPageUrlFromOrigin,
   resolveSlugPreviewOrigin,
@@ -16,6 +17,12 @@ describe("site-url", () => {
   it("falls back to canonical production origin", () => {
     expect(resolveSlugPreviewOrigin("")).toBe(
       "https://www.bitcoindonationpage.org"
+    );
+  });
+
+  it("publicPageUrl matches metadataBase canonical origin", () => {
+    expect(publicPageUrl("7k3m2q", "my-page")).toBe(
+      "https://www.bitcoindonationpage.org/7k3m2q/my-page"
     );
   });
 

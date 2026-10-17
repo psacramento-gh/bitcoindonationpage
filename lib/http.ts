@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
-import { publicPagePath } from "@/lib/page-urls";
-import { resolvePublicSiteOrigin } from "@/lib/site-url";
+import { CANONICAL_SITE_URL } from "@/lib/site-metadata";
+import { publicPageUrlFromOrigin } from "@/lib/site-url";
 
 export function requestIp(headerList: Headers): string {
   const forwarded = headerList.get("x-forwarded-for");
@@ -47,11 +47,7 @@ export async function currentAppBaseUrl(): Promise<string> {
   return appBaseUrl(new Request("https://localhost", { headers: headerList }));
 }
 
-export function publicPageUrl(
-  publicCode: string,
-  slug: string,
-  request?: Request
-): string {
-  const origin = resolvePublicSiteOrigin(appBaseUrl(request));
-  return `${origin}${publicPagePath(publicCode, slug)}`;
+/** Absolute public page URL on the same origin as `metadataBase` / canonical tags. */
+export function publicPageUrl(publicCode: string, slug: string): string {
+  return publicPageUrlFromOrigin(CANONICAL_SITE_URL, publicCode, slug);
 }
