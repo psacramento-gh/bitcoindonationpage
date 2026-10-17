@@ -54,7 +54,6 @@ export default async function DonationEmbedPage({ params, searchParams }: Props)
     <DonationPageView
       variant="embed"
       page={page}
-      hallmarkIdentity={page.hallmarkIdentity}
       visibility={visibility}
       viewFullPageUrl={publicPagePath(page.publicCode, page.slug)}
     />

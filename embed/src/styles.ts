@@ -36,20 +36,6 @@ export const EMBED_STYLES = `
   gap: 0.75rem;
 }
 
-.bdp-hallmark {
-  display: inline-flex;
-  overflow: hidden;
-  border-radius: 0.375rem;
-  width: 32px;
-  height: 42px;
-}
-
-.bdp-hallmark svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
 .bdp-title {
   margin: 0;
   font-size: 1.5rem;

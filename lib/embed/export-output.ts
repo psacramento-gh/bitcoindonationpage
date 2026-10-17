@@ -14,7 +14,6 @@ import type { EmbedFormat, EmbedOptions, EmbedSnapshot } from "@/lib/embed/types
 export function frameHeightForSnapshot(snapshot: EmbedSnapshot): number {
   return embedFrameHeightPx({
     methodCount: snapshot.methods.length,
-    includeAvatar: Boolean(snapshot.hallmarkIdentity),
     includeTitle: Boolean(snapshot.title),
     descriptionLength: snapshot.description?.length ?? 0,
     linkCount: snapshot.links?.length ?? 0,

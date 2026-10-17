@@ -9,7 +9,6 @@ import type { PageContent } from "@/lib/types";
 
 export async function ExampleDonationPage() {
   let page: PageContent = EXAMPLE_PAGE_PREVIEW;
-  let hallmarkIdentity = EXAMPLE_PAGE_SLUG;
   let liveHref: string | null = null;
   let addressBar = `${APP_NAME.toLowerCase().replaceAll(" ", "")}.org/${EXAMPLE_PAGE_SLUG}`;
 
@@ -17,7 +16,6 @@ export async function ExampleDonationPage() {
     const live = await getPageByLegacySlug(EXAMPLE_PAGE_SLUG);
     if (live && !isPageDeactivated(live.status)) {
       page = live;
-      hallmarkIdentity = live.hallmarkIdentity;
       liveHref = publicPagePath(live.publicCode, live.slug);
       addressBar = `${APP_NAME.toLowerCase().replaceAll(" ", "")}.org${liveHref}`;
     }
@@ -50,11 +48,9 @@ export async function ExampleDonationPage() {
         <div className="max-h-[28rem] overflow-auto p-4 sm:p-6">
           <DonationPageView
             page={page}
-            hallmarkIdentity={hallmarkIdentity}
             headingLevel="none"
             variant="embed"
             visibility={{
-              avatar: true,
               title: true,
               description: true,
               links: false,

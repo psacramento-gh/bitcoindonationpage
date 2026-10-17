@@ -174,7 +174,6 @@ export function ManageForm({
             publicCode={page.publicCode}
             publicSlug={page.slug}
             hasUnsavedChanges={isDirty}
-            hallmarkIdentity={page.hallmarkIdentity}
             viewFullPageUrl={viewFullPageUrl}
             baseUrl={baseUrl}
           />
@@ -203,7 +202,7 @@ export function ManageForm({
       ) : null}
 
       {preview ? (
-        <DonationPageView page={{ ...page, ...draftToContent(draft) }} hallmarkIdentity={page.hallmarkIdentity} />
+        <DonationPageView page={{ ...page, ...draftToContent(draft) }} />
       ) : (
         <div className="grid gap-5">
           <TextField id="title" label="Page title" value={draft.title} onChange={(value) => update("title", value)} error={errors.title} maxLength={TITLE_MAX} />

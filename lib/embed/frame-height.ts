@@ -6,7 +6,6 @@
  */
 export function embedFrameHeightPx(input: {
   methodCount: number;
-  includeAvatar: boolean;
   includeTitle: boolean;
   descriptionLength: number;
   linkCount: number;
@@ -18,7 +17,6 @@ export function embedFrameHeightPx(input: {
   // row, so the total is a little taller than a wide frame; the extra space
   // on a wide frame is smaller than the old 520px minimum.
   let height = 128;
-  if (input.includeAvatar) height += 48;
   if (input.includeTitle) height += 44;
   if (input.descriptionLength > 0) {
     const lines = Math.min(10, Math.max(1, Math.ceil(input.descriptionLength / 42)));

@@ -12,7 +12,6 @@ describe("embed frame height", () => {
   it("sizes a payments-only embed near the content instead of 520px", () => {
     const height = embedFrameHeightPx({
       methodCount: 1,
-      includeAvatar: false,
       includeTitle: false,
       descriptionLength: 0,
       linkCount: 0,
@@ -53,7 +52,7 @@ describe("export output", () => {
     });
     expect(text).toContain("<iframe");
     expect(text).toContain(
-      'src="https://bitcoindonationpage.example/7k3m2q/creator/embed?avatar=0&amp;title=0&amp;description=0&amp;links=0"'
+      'src="https://bitcoindonationpage.example/7k3m2q/creator/embed?title=0&amp;description=0&amp;links=0"'
     );
     expect(text).toContain('allow="clipboard-write"');
     expect(text).not.toContain("min-height");
@@ -77,7 +76,6 @@ describe("export output", () => {
       options: {
         ...DEFAULT_EMBED_OPTIONS,
         includeTitle: true,
-        includeAvatar: true,
         includeDescription: true,
         includeLinks: true,
       },

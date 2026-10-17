@@ -50,7 +50,6 @@ type ExportDrawerProps = {
   publicCode: string;
   publicSlug: string;
   hasUnsavedChanges: boolean;
-  hallmarkIdentity: string;
   viewFullPageUrl: string;
   baseUrl: string;
 };
@@ -60,11 +59,6 @@ const CONTENT_OPTIONS: {
   label: string;
   hint: string;
 }[] = [
-  {
-    key: "includeAvatar",
-    label: "Avatar",
-    hint: "Include the page hallmark",
-  },
   {
     key: "includeTitle",
     label: "Title",
@@ -106,7 +100,6 @@ export function ExportDrawer({
   publicCode,
   publicSlug,
   hasUnsavedChanges,
-  hallmarkIdentity,
   viewFullPageUrl,
   baseUrl,
 }: ExportDrawerProps) {
@@ -142,11 +135,10 @@ export function ExportDrawer({
     () =>
       buildEmbedSnapshot({
         page,
-        hallmarkIdentity,
         viewFullPageUrl: absoluteViewFullPageUrl,
         options,
       }),
-    [page, hallmarkIdentity, absoluteViewFullPageUrl, options]
+    [page, absoluteViewFullPageUrl, options]
   );
   const encodedData = useMemo(() => encodeEmbedSnapshot(snapshot), [snapshot]);
   const fingerprint = useMemo(() => snapshotFingerprint(encodedData), [encodedData]);
