@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLinkStatus } from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { DonationPageView } from "@/components/donation-page-view";
 import { AreaField, TextField } from "@/components/form-fields";
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
-import { generateEditKey, hallmarkIdentityFromEditKey } from "@/lib/crypto";
+import { generateEditKey } from "@/lib/crypto";
 import { generatePublicCode, slugFormatError } from "@/lib/slugs";
 import {
   draftToContent,
@@ -90,11 +90,6 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
     window.scrollTo({ top: 0, left: 0, behavior: reduceMotion ? "instant" : "smooth" });
     headingRef.current?.focus({ preventScroll: true });
   }, [step]);
-
-  const hallmarkIdentity = useMemo(
-    () => (editKey ? hallmarkIdentityFromEditKey(editKey) : "preview"),
-    [editKey]
-  );
 
   const continuePending = step === 1 && (bolt12Resolving || bip47Resolving);
 
@@ -298,7 +293,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
       ) : null}
 
       {step === 2 ? (
-        <DonationPageView page={content} hallmarkIdentity={hallmarkIdentity} />
+        <DonationPageView page={content} />
       ) : null}
 
       {step === 3 && editKey ? (

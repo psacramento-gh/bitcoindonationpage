@@ -62,7 +62,6 @@ export function paymentMethodsFromContent(
 
 export function buildEmbedSnapshot(input: {
   page: PageContent;
-  hallmarkIdentity: string;
   viewFullPageUrl: string;
   options?: Partial<EmbedOptions>;
 }): EmbedSnapshot {
@@ -75,10 +74,6 @@ export function buildEmbedSnapshot(input: {
     v: 1,
     methods: paymentMethodsFromContent(input.page),
   };
-
-  if (options.includeAvatar && input.hallmarkIdentity) {
-    snapshot.hallmarkIdentity = input.hallmarkIdentity;
-  }
 
   if (options.includeTitle && input.page.title.trim()) {
     snapshot.title = input.page.title.trim();

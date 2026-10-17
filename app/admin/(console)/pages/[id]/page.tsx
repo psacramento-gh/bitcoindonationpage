@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminModerationActions } from "@/components/admin-moderation-actions";
-import { HallmarkMark } from "@/components/hallmark-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,10 +95,6 @@ export default async function AdminPageDetailPage({ params }: Props) {
           <CardTitle>Page</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <div className="grid gap-2">
-            <p className="text-xs font-medium text-muted-foreground uppercase">Avatar</p>
-            <HallmarkMark identity={page.hallmarkIdentity} size={32} />
-          </div>
           <div className="grid gap-1">
             <p className="text-xs font-medium text-muted-foreground uppercase">Introduction</p>
             <p className="whitespace-pre-wrap text-sm">{page.intro}</p>

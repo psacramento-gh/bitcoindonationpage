@@ -1,5 +1,4 @@
 export type EmbedVisibility = {
-  avatar: boolean;
   title: boolean;
   description: boolean;
   links: boolean;
@@ -8,7 +7,6 @@ export type EmbedVisibility = {
 
 /** Bare /embed URLs show the full donation interface. */
 export const FULL_EMBED_VISIBILITY: EmbedVisibility = {
-  avatar: true,
   title: true,
   description: true,
   links: true,
@@ -31,7 +29,6 @@ export function embedVisibilityFromSearchParams(
   params: Record<string, SearchParamValue>
 ): EmbedVisibility {
   return {
-    avatar: flag(first(params.avatar), true),
     title: flag(first(params.title), true),
     description: flag(first(params.description), true),
     links: flag(first(params.links), true),
