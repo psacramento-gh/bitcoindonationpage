@@ -19,7 +19,7 @@ import { INTRO_MAX, SESSION_TTL_DAYS, TITLE_MAX } from "@/lib/constants";
 import { draftToContent, pageToDraft, type PageDraft } from "@/lib/types";
 import type { PublicPage } from "@/lib/types";
 import { publicPageUrlFromOrigin, resolvePublicSiteOrigin } from "@/lib/site-url";
-import { type FieldErrors } from "@/lib/validation";
+import { clearFieldErrorsForDraftKey, type FieldErrors } from "@/lib/validation";
 
 function draftsEqual(a: PageDraft, b: PageDraft): boolean {
   if (a.links.length !== b.links.length) return false;
@@ -63,6 +63,8 @@ export function ManageForm({
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
+    setErrors((current) => clearFieldErrorsForDraftKey(current, key));
+    setFormError(null);
   }
 
   async function save() {

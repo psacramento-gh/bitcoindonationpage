@@ -3,6 +3,7 @@ import { bech32m } from "@scure/base";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import {
   canAdvanceCreateStep,
+  clearFieldErrorsForDraftKey,
   isBip47SetupComplete,
   validateBip353Address,
   validateBip47PaymentCode,
@@ -209,6 +210,50 @@ describe("validateDraftPaymentMethods", () => {
     draft.bolt12Offer = BOLT12_EXAMPLE;
     const errors = validateDraftPaymentMethods(draft);
     expect(errors.lightningAddress).toBeTruthy();
+  });
+});
+
+describe("clearFieldErrorsForDraftKey", () => {
+  it("clears the Lightning Address error when that field is edited", () => {
+    const errors = {
+      lightningAddress: "Enter a Lightning Address like you@example.com.",
+      silentPaymentAddress: "Enter a Silent Payment address.",
+    };
+    expect(clearFieldErrorsForDraftKey(errors, "lightningAddress")).toEqual({
+      silentPaymentAddress: "Enter a Silent Payment address.",
+    });
+  });
+
+  it("clears payment-method section errors when a method is enabled", () => {
+    const errors = {
+      paymentMethods: "Add at least one payment method before continuing.",
+      lightningAddress: "Enter a Lightning Address like you@example.com.",
+    };
+    expect(clearFieldErrorsForDraftKey(errors, "lightningEnabled")).toEqual({});
+  });
+
+  it("clears BOLT12 and BIP47 field errors for their matching inputs", () => {
+    const errors = {
+      bolt12Bip353Address: "Enter a human-readable address.",
+      bolt12Offer: "Paste a BOLT12 offer.",
+      bip47Paynym: "Enter a PayNym.",
+      bip47PaymentCode: "Paste a payment code.",
+    };
+    expect(clearFieldErrorsForDraftKey(errors, "bolt12Bip353Address")).toEqual({
+      bolt12Offer: "Paste a BOLT12 offer.",
+      bip47Paynym: "Enter a PayNym.",
+      bip47PaymentCode: "Paste a payment code.",
+    });
+    expect(clearFieldErrorsForDraftKey(errors, "bip47PaymentCode")).toEqual({
+      bolt12Bip353Address: "Enter a human-readable address.",
+      bolt12Offer: "Paste a BOLT12 offer.",
+      bip47Paynym: "Enter a PayNym.",
+    });
+  });
+
+  it("returns the same object when nothing to clear", () => {
+    const errors = { title: "Add a page title." };
+    expect(clearFieldErrorsForDraftKey(errors, "lightningAddress")).toBe(errors);
   });
 });
 

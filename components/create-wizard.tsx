@@ -23,6 +23,7 @@ import {
   type PageDraft,
 } from "@/lib/types";
 import {
+  clearFieldErrorsForDraftKey,
   firstError,
   firstInvalidCreateFieldId,
   focusFieldById,
@@ -95,6 +96,8 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
+    setErrors((current) => clearFieldErrorsForDraftKey(current, key));
+    setFormError(null);
   }
 
   function showStepErrors(nextErrors: FieldErrors, focusStep: 0 | 1) {

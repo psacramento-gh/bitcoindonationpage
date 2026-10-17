@@ -509,6 +509,56 @@ export function mergeFieldErrors(...parts: FieldErrors[]): FieldErrors {
   return Object.assign({}, ...parts);
 }
 
+/** Draft keys whose edits should clear the matching field / section errors. */
+const DRAFT_KEY_FIELD_ERRORS: {
+  [K in keyof PageDraft]?: readonly (keyof FieldErrors)[];
+} = {
+  title: ["title"],
+  intro: ["intro"],
+  links: ["links", "linkErrors"],
+  slug: ["slug"],
+  lightningEnabled: ["lightningAddress", "paymentMethods"],
+  lightningAddress: ["lightningAddress"],
+  bolt12Enabled: ["bolt12Bip353Address", "bolt12Offer", "paymentMethods"],
+  bolt12Bip353Address: ["bolt12Bip353Address"],
+  bolt12Offer: ["bolt12Offer"],
+  silentEnabled: ["silentPaymentAddress", "paymentMethods"],
+  silentPaymentAddress: ["silentPaymentAddress"],
+  bip47Enabled: ["bip47Paynym", "bip47PaymentCode", "paymentMethods"],
+  bip47Paynym: ["bip47Paynym"],
+  bip47ResolvedPaynym: ["bip47Paynym"],
+  bip47PaymentCode: ["bip47PaymentCode"],
+};
+
+/**
+ * Drop field errors tied to a draft key the user just edited, so stale
+ * messages do not linger until the next Continue / Save.
+ */
+export function clearFieldErrorsForDraftKey(
+  errors: FieldErrors,
+  key: keyof PageDraft
+): FieldErrors {
+  const keys = DRAFT_KEY_FIELD_ERRORS[key];
+  if (!keys?.length) return errors;
+
+  let changed = false;
+  const next: FieldErrors = { ...errors };
+  for (const errorKey of keys) {
+    if (errorKey === "linkErrors") {
+      if (next.linkErrors) {
+        delete next.linkErrors;
+        changed = true;
+      }
+      continue;
+    }
+    if (next[errorKey] !== undefined) {
+      delete next[errorKey];
+      changed = true;
+    }
+  }
+  return changed ? next : errors;
+}
+
 export function firstInvalidCreateFieldId(
   step: 0 | 1,
   errors: FieldErrors,
