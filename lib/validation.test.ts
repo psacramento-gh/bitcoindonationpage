@@ -3,6 +3,7 @@ import { bech32m } from "@scure/base";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import {
   canAdvanceCreateStep,
+  clearFieldErrorsForDraftKey,
   isBip47SetupComplete,
   validateBip353Address,
   validateBip47PaymentCode,
@@ -209,6 +210,78 @@ describe("validateDraftPaymentMethods", () => {
     draft.bolt12Offer = BOLT12_EXAMPLE;
     const errors = validateDraftPaymentMethods(draft);
     expect(errors.lightningAddress).toBeTruthy();
+  });
+});
+
+describe("clearFieldErrorsForDraftKey", () => {
+  it("clears the Lightning Address error when that field is edited", () => {
+    const errors = {
+      lightningAddress: "Enter a Lightning Address like you@example.com.",
+      silentPaymentAddress: "Enter a Silent Payment address.",
+    };
+    expect(clearFieldErrorsForDraftKey(errors, "lightningAddress")).toEqual({
+      silentPaymentAddress: "Enter a Silent Payment address.",
+    });
+  });
+
+  it("clears payment-method section errors when a method is enabled", () => {
+    const errors = {
+      paymentMethods: "Add at least one payment method before continuing.",
+      lightningAddress: "Enter a Lightning Address like you@example.com.",
+    };
+    expect(clearFieldErrorsForDraftKey(errors, "lightningEnabled")).toEqual({});
+  });
+
+  it("clears coupled BOLT12 address and offer errors together", () => {
+    const errors = {
+      bolt12Bip353Address: "Enter a human-readable address.",
+      bolt12Offer: "Paste a BOLT12 offer.",
+      bip47Paynym: "Enter a PayNym.",
+    };
+    expect(clearFieldErrorsForDraftKey(errors, "bolt12Offer")).toEqual({
+      bip47Paynym: "Enter a PayNym.",
+    });
+    expect(clearFieldErrorsForDraftKey(errors, "bolt12Bip353Address")).toEqual({
+      bip47Paynym: "Enter a PayNym.",
+    });
+  });
+
+  it("clears coupled BIP47 paynym and payment-code errors together", () => {
+    const errors = {
+      bip47Paynym: "Enter a PayNym.",
+      bip47PaymentCode: "Paste a payment code.",
+      lightningAddress: "Enter a Lightning Address.",
+    };
+    expect(clearFieldErrorsForDraftKey(errors, "bip47PaymentCode")).toEqual({
+      lightningAddress: "Enter a Lightning Address.",
+    });
+  });
+
+  it("clears only the edited link row field and keeps other row errors", () => {
+    const previous = [
+      { id: "a", label: "One", url: "bad" },
+      { id: "b", label: "Two", url: "also-bad" },
+    ];
+    const next = [
+      { ...previous[0], url: "https://example.com" },
+      previous[1],
+    ];
+    const errors = {
+      linkErrors: [
+        { label: "Label one", url: "URL one" },
+        { label: "Label two", url: "URL two" },
+      ],
+    };
+    expect(
+      clearFieldErrorsForDraftKey(errors, "links", previous, next)
+    ).toEqual({
+      linkErrors: [{ label: "Label one" }, { label: "Label two", url: "URL two" }],
+    });
+  });
+
+  it("returns the same object when nothing to clear", () => {
+    const errors = { title: "Add a page title." };
+    expect(clearFieldErrorsForDraftKey(errors, "lightningAddress")).toBe(errors);
   });
 });
 
