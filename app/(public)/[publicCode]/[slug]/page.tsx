@@ -59,11 +59,7 @@ export default async function PublicDonationPage({ params }: Props) {
   return (
     <div className={SHELL_INNER_CLASS}>
       <div className="grid gap-8">
-        <DonationPageView
-          page={page}
-          hallmarkIdentity={page.hallmarkIdentity}
-          sharePageUrl={sharePageUrl}
-        />
+        <DonationPageView page={page} sharePageUrl={sharePageUrl} />
         <p className="text-xs text-muted-foreground">
           {APP_NAME} does not process, track, or confirm payments.
         </p>

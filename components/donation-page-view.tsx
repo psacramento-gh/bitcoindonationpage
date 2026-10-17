@@ -1,5 +1,4 @@
 import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
-import { HallmarkMark } from "@/components/hallmark-mark";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { PaymentIdentifierCard } from "@/components/payment-identifier-card";
 import { SharePageButton } from "@/components/share-page-button";
@@ -24,7 +23,6 @@ type PaymentMethodEntry = {
 
 export function DonationPageView({
   page,
-  hallmarkIdentity,
   headingLevel = 1,
   variant = "page",
   visibility,
@@ -32,7 +30,6 @@ export function DonationPageView({
   sharePageUrl,
 }: {
   page: PageContent;
-  hallmarkIdentity: string;
   headingLevel?: 1 | 2 | "none";
   variant?: "page" | "embed";
   visibility?: EmbedVisibility;
@@ -43,14 +40,12 @@ export function DonationPageView({
   const embed = variant === "embed";
   const show = embed
     ? (visibility ?? {
-        avatar: true,
         title: true,
         description: true,
         links: true,
         viewFullPage: false,
       })
     : {
-        avatar: true,
         title: true,
         description: true,
         links: true,
@@ -60,9 +55,7 @@ export function DonationPageView({
   const SectionTag = headingLevel === 1 ? "h2" : headingLevel === 2 ? "h3" : "p";
   const links = show.links ? completedLinks(page.links) : [];
   const showHeader =
-    (show.avatar && Boolean(hallmarkIdentity)) ||
-    (show.title && page.title.trim()) ||
-    (show.description && page.intro.trim());
+    (show.title && page.title.trim()) || (show.description && page.intro.trim());
   const methods: PaymentMethodEntry[] = [];
 
   if (page.lightningAddress.trim()) {
@@ -113,9 +106,6 @@ export function DonationPageView({
     <article className={embed ? "@container grid gap-4" : "grid gap-8"}>
       {showHeader ? (
         <header className={embed ? "grid gap-3" : "grid gap-4"}>
-          {show.avatar && hallmarkIdentity ? (
-            <HallmarkMark identity={hallmarkIdentity} size={32} />
-          ) : null}
           {show.title || show.description ? (
             <div className="grid gap-3">
               {show.title && page.title.trim() ? (

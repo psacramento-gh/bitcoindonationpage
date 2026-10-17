@@ -23,7 +23,6 @@ describe("buildEmbedSnapshot", () => {
   it("defaults to payments only", () => {
     const snapshot = buildEmbedSnapshot({
       page,
-      hallmarkIdentity: "abc123",
       viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
       options: DEFAULT_EMBED_OPTIONS,
     });
@@ -41,7 +40,6 @@ describe("buildEmbedSnapshot", () => {
         { id: "bip47", value: "PM8Ttest" },
       ],
     });
-    expect(snapshot.hallmarkIdentity).toBeUndefined();
     expect(snapshot.title).toBeUndefined();
     expect(snapshot.description).toBeUndefined();
     expect(snapshot.links).toBeUndefined();
@@ -51,10 +49,8 @@ describe("buildEmbedSnapshot", () => {
   it("includes optional fields when enabled", () => {
     const snapshot = buildEmbedSnapshot({
       page,
-      hallmarkIdentity: "abc123",
       viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
       options: {
-        includeAvatar: true,
         includeTitle: true,
         includeDescription: true,
         includeLinks: true,
@@ -62,7 +58,6 @@ describe("buildEmbedSnapshot", () => {
       },
     });
 
-    expect(snapshot.hallmarkIdentity).toBe("abc123");
     expect(snapshot.title).toBe("Support Creator");
     expect(snapshot.description).toBe("Thanks for donating.");
     expect(snapshot.links).toEqual([{ label: "Site", url: "https://example.com" }]);
@@ -80,10 +75,8 @@ describe("buildEmbedSnapshot", () => {
         intro: "",
         links: [],
       },
-      hallmarkIdentity: "",
       viewFullPageUrl: "",
       options: {
-        includeAvatar: true,
         includeTitle: true,
         includeDescription: true,
         includeLinks: true,
@@ -91,7 +84,6 @@ describe("buildEmbedSnapshot", () => {
       },
     });
 
-    expect(snapshot.hallmarkIdentity).toBeUndefined();
     expect(snapshot.title).toBeUndefined();
     expect(snapshot.description).toBeUndefined();
     expect(snapshot.links).toBeUndefined();
@@ -105,7 +97,6 @@ describe("buildEmbedSnapshot", () => {
         bip47Paynym: "+example123",
         bip47PaymentCode: "PM8Ttest",
       },
-      hallmarkIdentity: "abc123",
       viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
     });
 

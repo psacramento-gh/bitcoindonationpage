@@ -25,7 +25,6 @@ export function publicDonationUrl(
 
 export function embedVisibilityQuery(options: EmbedOptions): string {
   const params = new URLSearchParams();
-  if (!options.includeAvatar) params.set("avatar", "0");
   if (!options.includeTitle) params.set("title", "0");
   if (!options.includeDescription) params.set("description", "0");
   if (!options.includeLinks) params.set("links", "0");

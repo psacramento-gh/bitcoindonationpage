@@ -1,4 +1,3 @@
-import { hallmarkSVG, hallmarkWords } from "hallmarks";
 import { copyText } from "../../lib/clipboard";
 import { PAYMENT_INFO_DISCLAIMER, PRIVACY_DISCLAIMER } from "../../lib/constants";
 import { decodeEmbedSnapshot } from "../../lib/embed/encode";
@@ -140,21 +139,9 @@ export class BitcoinDonationPageElement extends HTMLElement {
       return;
     }
 
-    if (snapshot.hallmarkIdentity || snapshot.title || snapshot.description) {
+    if (snapshot.title || snapshot.description) {
       const header = document.createElement("header");
       header.className = "bdp-header";
-      if (snapshot.hallmarkIdentity) {
-        const mark = document.createElement("span");
-        mark.className = "bdp-hallmark";
-        mark.setAttribute("role", "img");
-        const words = hallmarkWords(snapshot.hallmarkIdentity).join(" ");
-        mark.setAttribute("aria-label", `Page hallmark: ${words}`);
-        mark.title = words;
-        mark.innerHTML = hallmarkSVG(snapshot.hallmarkIdentity, {
-          style: "standard",
-        });
-        header.append(mark);
-      }
       if (snapshot.title) {
         const title = document.createElement("h2");
         title.className = "bdp-title";
