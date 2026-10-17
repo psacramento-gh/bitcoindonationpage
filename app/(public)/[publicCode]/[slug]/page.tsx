@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { DeactivatedPageNotice } from "@/components/deactivated-page-notice";
 import { DonationPageView } from "@/components/donation-page-view";
@@ -56,12 +55,7 @@ export default async function PublicDonationPage({ params }: Props) {
       </div>
     );
   }
-  const headerList = await headers();
-  const sharePageUrl = publicPageUrl(
-    page.publicCode,
-    page.slug,
-    new Request("https://localhost", { headers: headerList })
-  );
+  const sharePageUrl = publicPageUrl(page.publicCode, page.slug);
   return (
     <div className={SHELL_INNER_CLASS}>
       <div className="grid gap-8">
