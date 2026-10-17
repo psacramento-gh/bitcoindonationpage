@@ -46,22 +46,23 @@ export function SharePageButton({
   return (
     <Button
       type="button"
-      variant="outline"
-      className="h-11 min-w-24 gap-2 px-3"
+      variant="ghost"
+      size="sm"
+      className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
       onClick={onShare}
       aria-label={ariaLabel}
       aria-live="polite"
     >
       {copied ? (
-        "Link copied"
+        "Copied"
       ) : (
         <>
           {webShare ? (
-            <Share2Icon aria-hidden="true" />
+            <Share2Icon className="size-3.5" aria-hidden="true" />
           ) : (
-            <Link2Icon aria-hidden="true" />
+            <Link2Icon className="size-3.5" aria-hidden="true" />
           )}
-          {idleLabel}
+          <span className="sr-only sm:not-sr-only">{idleLabel}</span>
         </>
       )}
     </Button>

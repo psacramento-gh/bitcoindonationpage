@@ -118,19 +118,7 @@ export function DonationPageView({
               ) : null}
             </div>
           ) : null}
-          {!embed && sharePageUrl ? (
-            <SharePageButton
-              url={sharePageUrl}
-              title={page.title.trim() || undefined}
-            />
-          ) : null}
         </header>
-      ) : null}
-      {!embed && sharePageUrl && !showHeader ? (
-        <SharePageButton
-          url={sharePageUrl}
-          title={page.title.trim() || undefined}
-        />
       ) : null}
       {links.length > 0 ? (
         <section className="grid gap-3" aria-labelledby="elsewhere-heading">
@@ -206,6 +194,14 @@ export function DonationPageView({
       ) : null}
       <p className="text-xs text-muted-foreground">{PRIVACY_DISCLAIMER}</p>
       <p className="text-xs text-muted-foreground">{PAYMENT_INFO_DISCLAIMER}</p>
+      {!embed && sharePageUrl ? (
+        <div className="flex justify-end pt-1">
+          <SharePageButton
+            url={sharePageUrl}
+            title={page.title.trim() || undefined}
+          />
+        </div>
+      ) : null}
     </article>
   );
 }
