@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { DeactivatedPageNotice } from "@/components/deactivated-page-notice";
 import { DonationPageView } from "@/components/donation-page-view";
@@ -7,6 +8,7 @@ import { APP_NAME } from "@/lib/constants";
 import { getPageByPublicCode } from "@/lib/db/queries";
 import { donationPageDocumentTitle, isPageDeactivated } from "@/lib/moderation";
 import { publicPagePath } from "@/lib/page-urls";
+import { publicPageUrl } from "@/lib/http";
 import { publicPageMetadata } from "@/lib/site-metadata";
 import { isValidPublicCodeFormat } from "@/lib/slugs";
 
@@ -54,10 +56,20 @@ export default async function PublicDonationPage({ params }: Props) {
       </div>
     );
   }
+  const headerList = await headers();
+  const sharePageUrl = publicPageUrl(
+    page.publicCode,
+    page.slug,
+    new Request("https://localhost", { headers: headerList })
+  );
   return (
     <div className={SHELL_INNER_CLASS}>
       <div className="grid gap-8">
-        <DonationPageView page={page} hallmarkIdentity={page.hallmarkIdentity} />
+        <DonationPageView
+          page={page}
+          hallmarkIdentity={page.hallmarkIdentity}
+          sharePageUrl={sharePageUrl}
+        />
         <p className="text-xs text-muted-foreground">
           {APP_NAME} does not process, track, or confirm payments.
         </p>

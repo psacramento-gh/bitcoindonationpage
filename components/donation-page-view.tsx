@@ -2,6 +2,7 @@ import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { HallmarkMark } from "@/components/hallmark-mark";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { PaymentIdentifierCard } from "@/components/payment-identifier-card";
+import { SharePageButton } from "@/components/share-page-button";
 import { formatBip353Display } from "@/lib/bip353";
 import { PAYMENT_INFO_DISCLAIMER, PRIVACY_DISCLAIMER } from "@/lib/constants";
 import type { EmbedVisibility } from "@/lib/embed/visibility";
@@ -28,6 +29,7 @@ export function DonationPageView({
   variant = "page",
   visibility,
   viewFullPageUrl,
+  sharePageUrl,
 }: {
   page: PageContent;
   hallmarkIdentity: string;
@@ -35,6 +37,8 @@ export function DonationPageView({
   variant?: "page" | "embed";
   visibility?: EmbedVisibility;
   viewFullPageUrl?: string;
+  /** Canonical public page URL; shown only on full pages (not embeds). */
+  sharePageUrl?: string;
 }) {
   const embed = variant === "embed";
   const show = embed
@@ -124,7 +128,19 @@ export function DonationPageView({
               ) : null}
             </div>
           ) : null}
+          {!embed && sharePageUrl ? (
+            <SharePageButton
+              url={sharePageUrl}
+              title={page.title.trim() || undefined}
+            />
+          ) : null}
         </header>
+      ) : null}
+      {!embed && sharePageUrl && !showHeader ? (
+        <SharePageButton
+          url={sharePageUrl}
+          title={page.title.trim() || undefined}
+        />
       ) : null}
       {links.length > 0 ? (
         <section className="grid gap-3" aria-labelledby="elsewhere-heading">
