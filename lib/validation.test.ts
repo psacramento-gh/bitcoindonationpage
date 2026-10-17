@@ -232,22 +232,50 @@ describe("clearFieldErrorsForDraftKey", () => {
     expect(clearFieldErrorsForDraftKey(errors, "lightningEnabled")).toEqual({});
   });
 
-  it("clears BOLT12 and BIP47 field errors for their matching inputs", () => {
+  it("clears coupled BOLT12 address and offer errors together", () => {
     const errors = {
       bolt12Bip353Address: "Enter a human-readable address.",
       bolt12Offer: "Paste a BOLT12 offer.",
       bip47Paynym: "Enter a PayNym.",
-      bip47PaymentCode: "Paste a payment code.",
     };
+    expect(clearFieldErrorsForDraftKey(errors, "bolt12Offer")).toEqual({
+      bip47Paynym: "Enter a PayNym.",
+    });
     expect(clearFieldErrorsForDraftKey(errors, "bolt12Bip353Address")).toEqual({
-      bolt12Offer: "Paste a BOLT12 offer.",
+      bip47Paynym: "Enter a PayNym.",
+    });
+  });
+
+  it("clears coupled BIP47 paynym and payment-code errors together", () => {
+    const errors = {
       bip47Paynym: "Enter a PayNym.",
       bip47PaymentCode: "Paste a payment code.",
-    });
+      lightningAddress: "Enter a Lightning Address.",
+    };
     expect(clearFieldErrorsForDraftKey(errors, "bip47PaymentCode")).toEqual({
-      bolt12Bip353Address: "Enter a human-readable address.",
-      bolt12Offer: "Paste a BOLT12 offer.",
-      bip47Paynym: "Enter a PayNym.",
+      lightningAddress: "Enter a Lightning Address.",
+    });
+  });
+
+  it("clears only the edited link row field and keeps other row errors", () => {
+    const previous = [
+      { id: "a", label: "One", url: "bad" },
+      { id: "b", label: "Two", url: "also-bad" },
+    ];
+    const next = [
+      { ...previous[0], url: "https://example.com" },
+      previous[1],
+    ];
+    const errors = {
+      linkErrors: [
+        { label: "Label one", url: "URL one" },
+        { label: "Label two", url: "URL two" },
+      ],
+    };
+    expect(
+      clearFieldErrorsForDraftKey(errors, "links", previous, next)
+    ).toEqual({
+      linkErrors: [{ label: "Label one" }, { label: "Label two", url: "URL two" }],
     });
   });
 

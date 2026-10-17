@@ -62,8 +62,11 @@ export function ManageForm({
   );
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
+    const previous = draft[key];
     setDraft((current) => ({ ...current, [key]: value }));
-    setErrors((current) => clearFieldErrorsForDraftKey(current, key));
+    setErrors((current) =>
+      clearFieldErrorsForDraftKey(current, key, previous, value)
+    );
     setFormError(null);
   }
 

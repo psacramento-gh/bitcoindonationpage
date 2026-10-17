@@ -95,8 +95,11 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
   const continuePending = step === 1 && (bolt12Resolving || bip47Resolving);
 
   function update<K extends keyof PageDraft>(key: K, value: PageDraft[K]) {
+    const previous = draft[key];
     setDraft((current) => ({ ...current, [key]: value }));
-    setErrors((current) => clearFieldErrorsForDraftKey(current, key));
+    setErrors((current) =>
+      clearFieldErrorsForDraftKey(current, key, previous, value)
+    );
     setFormError(null);
   }
 

@@ -13,7 +13,13 @@ import {
 import { isBlankLink } from "@/lib/external-links";
 import { parsePaynym } from "@/lib/paynym";
 import { normalizeSlugInput, slugFormatError } from "@/lib/slugs";
-import { isLightningEnabled, type ExternalLink, type PageContent, type PageDraft } from "@/lib/types";
+import {
+  isLightningEnabled,
+  type DraftLink,
+  type ExternalLink,
+  type PageContent,
+  type PageDraft,
+} from "@/lib/types";
 
 export type LinkFieldErrors = {
   label?: string;
@@ -515,42 +521,112 @@ const DRAFT_KEY_FIELD_ERRORS: {
 } = {
   title: ["title"],
   intro: ["intro"],
-  links: ["links", "linkErrors"],
+  // links: handled specially so untouched rows keep their errors
   slug: ["slug"],
   lightningEnabled: ["lightningAddress", "paymentMethods"],
   lightningAddress: ["lightningAddress"],
   bolt12Enabled: ["bolt12Bip353Address", "bolt12Offer", "paymentMethods"],
-  bolt12Bip353Address: ["bolt12Bip353Address"],
-  bolt12Offer: ["bolt12Offer"],
+  // BIP353 + offer are coupled: resolving an address fills the offer and can
+  // clear a prior "enter address or paste offer" address error.
+  bolt12Bip353Address: ["bolt12Bip353Address", "bolt12Offer"],
+  bolt12Offer: ["bolt12Offer", "bolt12Bip353Address"],
   silentEnabled: ["silentPaymentAddress", "paymentMethods"],
   silentPaymentAddress: ["silentPaymentAddress"],
   bip47Enabled: ["bip47Paynym", "bip47PaymentCode", "paymentMethods"],
-  bip47Paynym: ["bip47Paynym"],
+  bip47Paynym: ["bip47Paynym", "bip47PaymentCode"],
   bip47ResolvedPaynym: ["bip47Paynym"],
-  bip47PaymentCode: ["bip47PaymentCode"],
+  bip47PaymentCode: ["bip47PaymentCode", "bip47Paynym"],
 };
+
+function isDraftLinkArray(value: unknown): value is DraftLink[] {
+  return Array.isArray(value);
+}
+
+/**
+ * Remap link row errors by id and drop only errors for fields that changed.
+ * Untouched invalid rows keep their messages until Continue / Save.
+ */
+function clearChangedLinkRowErrors(
+  linkErrors: LinkFieldErrors[] | undefined,
+  previous: DraftLink[],
+  next: DraftLink[]
+): { linkErrors?: LinkFieldErrors[]; changed: boolean } {
+  if (!linkErrors?.length) {
+    return { linkErrors, changed: false };
+  }
+
+  const previousById = new Map(
+    previous.map((link, index) => [link.id, { link, index }] as const)
+  );
+  const remapped: LinkFieldErrors[] = next.map((link) => {
+    const prior = previousById.get(link.id);
+    if (!prior) return {};
+    const priorErrors = linkErrors[prior.index] ?? {};
+    const row: LinkFieldErrors = {};
+    if (priorErrors.label && prior.link.label === link.label) {
+      row.label = priorErrors.label;
+    }
+    if (priorErrors.url && prior.link.url === link.url) {
+      row.url = priorErrors.url;
+    }
+    return row;
+  });
+
+  const hasAny = remapped.some((row) => Boolean(row.label || row.url));
+  const nextLinkErrors = hasAny ? remapped : undefined;
+  const sameLength = (nextLinkErrors?.length ?? 0) === linkErrors.length;
+  const unchanged =
+    Boolean(nextLinkErrors) === true &&
+    sameLength &&
+    (nextLinkErrors as LinkFieldErrors[]).every((row, index) => {
+      const prior = linkErrors[index] ?? {};
+      return row.label === prior.label && row.url === prior.url;
+    });
+  return { linkErrors: nextLinkErrors, changed: !unchanged };
+}
 
 /**
  * Drop field errors tied to a draft key the user just edited, so stale
  * messages do not linger until the next Continue / Save.
+ *
+ * For `links`, pass previous/next arrays so only edited rows (and fields)
+ * lose their errors; other invalid rows stay marked.
  */
 export function clearFieldErrorsForDraftKey(
   errors: FieldErrors,
-  key: keyof PageDraft
+  key: keyof PageDraft,
+  previousValue?: PageDraft[keyof PageDraft],
+  nextValue?: PageDraft[keyof PageDraft]
 ): FieldErrors {
+  if (key === "links") {
+    if (!isDraftLinkArray(previousValue) || !isDraftLinkArray(nextValue)) {
+      return errors;
+    }
+    let changed = false;
+    const next: FieldErrors = { ...errors };
+    const linkResult = clearChangedLinkRowErrors(
+      errors.linkErrors,
+      previousValue,
+      nextValue
+    );
+    if (linkResult.changed) {
+      if (linkResult.linkErrors) next.linkErrors = linkResult.linkErrors;
+      else delete next.linkErrors;
+      changed = true;
+    }
+    if (next.links && nextValue.length <= LINKS_MAX) {
+      delete next.links;
+      changed = true;
+    }
+    return changed ? next : errors;
+  }
+
   const keys = DRAFT_KEY_FIELD_ERRORS[key];
   if (!keys?.length) return errors;
 
   let changed = false;
   const next: FieldErrors = { ...errors };
   for (const errorKey of keys) {
-    if (errorKey === "linkErrors") {
-      if (next.linkErrors) {
-        delete next.linkErrors;
-        changed = true;
-      }
-      continue;
-    }
     if (next[errorKey] !== undefined) {
       delete next[errorKey];
       changed = true;
