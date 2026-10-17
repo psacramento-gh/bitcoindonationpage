@@ -4,13 +4,29 @@ import { APP_NAME } from "@/lib/constants";
 /** Default canonical origin for the upstream Bitcoin Donation Page deployment. */
 export const DEFAULT_CANONICAL_SITE_URL = "https://www.bitcoindonationpage.org";
 
+/** Legacy Vercel hostname; still referenced in some env configs. */
+const DEPRECATED_PUBLIC_ORIGIN = "https://bitcoindonationpage.vercel.app";
+
+function normalizeOrigin(origin: string): string {
+  return origin.replace(/\/$/, "");
+}
+
 /**
- * Canonical origin for metadataBase and absolute SEO/social URLs.
- * Self-hosted deployments should set `NEXT_PUBLIC_SITE_URL` to their public origin.
+ * Canonical origin for metadataBase, absolute SEO/social URLs, and shared page links.
+ * Prefers `NEXT_PUBLIC_SITE_URL`, then `NEXT_PUBLIC_APP_URL` (per `.env.example`),
+ * then the upstream default. Obsolete official Vercel hosts map to the default www URL.
  */
 export function canonicalSiteUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) return configured.replace(/\/$/, "");
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl) return normalizeOrigin(siteUrl);
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (appUrl) {
+    const normalized = normalizeOrigin(appUrl);
+    if (normalized === DEPRECATED_PUBLIC_ORIGIN) {
+      return DEFAULT_CANONICAL_SITE_URL;
+    }
+    return normalized;
+  }
   return DEFAULT_CANONICAL_SITE_URL;
 }
 
