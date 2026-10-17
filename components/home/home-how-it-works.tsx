@@ -1,5 +1,3 @@
-import { KeyRoundIcon } from "lucide-react";
-
 type Step = {
   step: string;
   title: string;
@@ -11,19 +9,25 @@ type Step = {
 const steps: Step[] = [
   {
     step: "1",
-    title: "Add your payment methods",
+    title: "Page information",
+    body: "Add a title, introduction, links, and a custom URL for your page.",
+    detail: "No email address or personal-data registration is required.",
+  },
+  {
+    step: "2",
+    title: "Payment methods",
     body: "Add one or more Bitcoin payment methods from wallets you already use.",
     detail: "No traditional reusable Bitcoin address.",
     methods: ["Lightning Address", "BOLT12", "Silent Payments", "BIP47"],
   },
   {
-    step: "2",
-    title: "Make the page yours",
-    body: "Add a title, short description, image and links if you want.",
-    detail: "No email address or personal-data registration is required.",
+    step: "3",
+    title: "Save Edit Key",
+    body: "Copy and store your Edit Key before you publish.",
+    detail: "You need it to update this page later. If you lose it, you cannot edit the page.",
   },
   {
-    step: "3",
+    step: "4",
     title: "Share your page",
     body: "Publish one link wherever people already find your work.",
     detail: "When someone supports you, the payment goes from their wallet directly to yours.",
@@ -57,12 +61,6 @@ export function HomeHowItWorks() {
           </li>
         ))}
       </ol>
-      <div className="flex items-start gap-3 rounded-xl bg-muted/60 px-4 py-4">
-        <KeyRoundIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm font-medium text-foreground">
-          Your Edit Key gives you access to the page later. Keep it safe.
-        </p>
-      </div>
     </section>
   );
 }
