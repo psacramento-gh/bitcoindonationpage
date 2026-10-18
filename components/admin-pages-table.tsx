@@ -16,8 +16,20 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatModerationDate } from "@/lib/moderation";
+import { adminAvailabilityLabel } from "@/lib/page-lifecycle";
 import type { AdminPageSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+function statusBadge(page: AdminPageSummary) {
+  const label = adminAvailabilityLabel(page);
+  if (label === "deactivated") {
+    return <Badge variant="destructive">Deactivated</Badge>;
+  }
+  if (label === "expired") {
+    return <Badge variant="outline">Expired</Badge>;
+  }
+  return <Badge variant="secondary">Active</Badge>;
+}
 
 export function AdminPagesTable({ pages }: { pages: AdminPageSummary[] }) {
   const router = useRouter();
@@ -169,11 +181,7 @@ export function AdminPagesTable({ pages }: { pages: AdminPageSummary[] }) {
                 <TableCell className="text-muted-foreground">
                   {formatModerationDate(page.updatedAt)}
                 </TableCell>
-                <TableCell>
-                  <Badge variant={page.status === "deactivated" ? "destructive" : "secondary"}>
-                    {page.status === "deactivated" ? "Deactivated" : "Active"}
-                  </Badge>
-                </TableCell>
+                <TableCell>{statusBadge(page)}</TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-2">
                     <Button

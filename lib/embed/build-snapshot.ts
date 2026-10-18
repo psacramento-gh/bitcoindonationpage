@@ -64,6 +64,8 @@ export function buildEmbedSnapshot(input: {
   page: PageContent;
   viewFullPageUrl: string;
   options?: Partial<EmbedOptions>;
+  paymentDetailsConfirmedAt?: Date | null;
+  confirmationDueAt?: Date | null;
 }): EmbedSnapshot {
   const options: EmbedOptions = {
     ...DEFAULT_EMBED_OPTIONS,
@@ -95,6 +97,13 @@ export function buildEmbedSnapshot(input: {
 
   if (options.includeViewFullPage && input.viewFullPageUrl) {
     snapshot.viewFullPageUrl = input.viewFullPageUrl;
+  }
+
+  if (input.paymentDetailsConfirmedAt) {
+    snapshot.paymentDetailsConfirmedAt = input.paymentDetailsConfirmedAt.toISOString();
+  }
+  if (input.confirmationDueAt) {
+    snapshot.confirmationDueAt = input.confirmationDueAt.toISOString();
   }
 
   return snapshot;

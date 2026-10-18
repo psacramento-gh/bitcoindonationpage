@@ -41,4 +41,11 @@ export type EmbedSnapshot = {
   links?: EmbedLink[];
   viewFullPageUrl?: string;
   methods: EmbedPaymentMethod[];
+  /** ISO timestamp of the creator's last explicit payment-details confirmation. */
+  paymentDetailsConfirmedAt?: string;
+  /**
+   * ISO timestamp after which this static embed should hide payment identifiers.
+   * Older snapshots without this field keep showing payments (cannot be recalled).
+   */
+  confirmationDueAt?: string;
 };

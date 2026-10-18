@@ -32,6 +32,10 @@ export type PublicPage = PageContent & {
   createdAt: Date;
   updatedAt: Date;
   status: PageStatus;
+  /** Null for legacy pages that have not yet confirmed under the lifecycle system. */
+  paymentDetailsConfirmedAt: Date | null;
+  confirmationDueAt: Date | null;
+  deleteAfterAt: Date | null;
 };
 
 export type ModerationAction = "deactivated" | "reactivated";
@@ -51,6 +55,9 @@ export type AdminPageSummary = {
   createdAt: Date;
   updatedAt: Date;
   status: PageStatus;
+  paymentDetailsConfirmedAt: Date | null;
+  confirmationDueAt: Date | null;
+  deleteAfterAt: Date | null;
 };
 
 export type AdminPageDetail = PublicPage & {
@@ -59,7 +66,7 @@ export type AdminPageDetail = PublicPage & {
   events: ModerationEvent[];
 };
 
-export type AdminStatusFilter = "all" | PageStatus;
+export type AdminStatusFilter = "all" | PageStatus | "expired";
 
 export type PageDraft = {
   title: string;

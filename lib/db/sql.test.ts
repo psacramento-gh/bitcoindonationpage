@@ -139,4 +139,50 @@ describe("schema bootstrap", () => {
     expect(names).toContain("pages_legacy_slug_unique");
     expect(names).not.toContain("pages_slug_unique");
   });
+
+  it("backfills lifecycle deadlines without fabricating confirmation timestamps", async () => {
+    const client = new PGlite();
+    await client.exec(LEGACY_PAGES_SQL);
+    await client.exec(`
+      INSERT INTO pages (
+        id, slug, title, intro, lightning_address, edit_key_verifier, hallmark_identity, created_at, updated_at
+      ) VALUES (
+        'page-life', 'legacy-life', 'Legacy', 'Intro', 'a@b.example', 'verifier-life', 'hallmark-life', now(), now()
+      );
+    `);
+    await client.exec(SCHEMA_SQL);
+    const first = await client.query<{
+      payment_details_confirmed_at: string | null;
+      confirmation_due_at: string | null;
+      delete_after_at: string | null;
+    }>(
+      `SELECT payment_details_confirmed_at, confirmation_due_at, delete_after_at
+       FROM pages WHERE id = 'page-life'`
+    );
+    expect(first.rows[0]?.payment_details_confirmed_at).toBeNull();
+    expect(first.rows[0]?.confirmation_due_at).toBeTruthy();
+    expect(first.rows[0]?.delete_after_at).toBeTruthy();
+
+    const dueBefore = first.rows[0]?.confirmation_due_at;
+    const deleteBefore = first.rows[0]?.delete_after_at;
+    await client.exec(SCHEMA_SQL);
+    const second = await client.query<{
+      payment_details_confirmed_at: string | null;
+      confirmation_due_at: string | null;
+      delete_after_at: string | null;
+    }>(
+      `SELECT payment_details_confirmed_at, confirmation_due_at, delete_after_at
+       FROM pages WHERE id = 'page-life'`
+    );
+    expect(second.rows[0]?.payment_details_confirmed_at).toBeNull();
+    expect(String(second.rows[0]?.confirmation_due_at)).toBe(String(dueBefore));
+    expect(String(second.rows[0]?.delete_after_at)).toBe(String(deleteBefore));
+
+    const indexes = await client.query<{ indexname: string }>(
+      `SELECT indexname FROM pg_indexes WHERE tablename = 'pages'`
+    );
+    const names = indexes.rows.map((row) => row.indexname);
+    expect(names).toContain("pages_confirmation_due_at_idx");
+    expect(names).toContain("pages_delete_after_at_idx");
+  });
 });

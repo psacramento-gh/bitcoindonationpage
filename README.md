@@ -43,17 +43,23 @@ This project needs a PostgreSQL-compatible `DATABASE_URL` on Vercel. Preview and
 2. Install **Neon** from the Vercel Marketplace and connect it to this project for Production, Preview, and Development.
 3. Confirm Vercel created `DATABASE_URL` (Neon may also set `DATABASE_URL_UNPOOLED`; this app uses `DATABASE_URL`).
 4. Add `NEXT_PUBLIC_APP_URL` for Production and Preview, for example `https://bitcoindonationpage.vercel.app`.
-5. Redeploy the latest preview or production deployment.
+5. Add `CRON_SECRET` (a long random value) for Production and Preview. Vercel Cron calls `/api/cron/cleanup-pages` daily with `Authorization: Bearer <CRON_SECRET>`. Without this secret, cleanup requests fail closed and abandoned pages are not deleted.
+6. Redeploy the latest preview or production deployment.
 
 CLI equivalent after `vercel login` and `vercel link`:
 
 ```bash
 npx vercel integration add neon --name bitcoindonationpage-db -e production -e preview -e development
 npx vercel env add NEXT_PUBLIC_APP_URL
+npx vercel env add CRON_SECRET
 npx vercel env pull .env.local
 ```
 
-Tables (`pages`, `sessions`, `slug_reservations`, `rate_limits`, `moderation_events`, `admin_sessions`) are created automatically the first time the app connects.
+Tables (`pages`, `sessions`, `rate_limits`, `moderation_events`, `admin_sessions`) are created automatically the first time the app connects.
+
+### Page lifecycle cleanup
+
+Donation pages require explicit payment-details confirmation every 12 months. Unconfirmed pages become inactive, then eligible for permanent deletion after 18 months. The daily Vercel Cron job at `/api/cron/cleanup-pages` (see `vercel.json`) performs that deletion. Configure `CRON_SECRET` as above before relying on automatic cleanup.
 
 Protect write routes with Vercel WAF rate limits and BotID Deep Analysis in the project Firewall settings. Application-level rate limits are also configurable through environment variables.
 

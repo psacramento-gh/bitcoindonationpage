@@ -52,6 +52,8 @@ type ExportDrawerProps = {
   hasUnsavedChanges: boolean;
   viewFullPageUrl: string;
   baseUrl: string;
+  paymentDetailsConfirmedAt?: Date | null;
+  confirmationDueAt?: Date | null;
 };
 
 const CONTENT_OPTIONS: {
@@ -102,6 +104,8 @@ export function ExportDrawer({
   hasUnsavedChanges,
   viewFullPageUrl,
   baseUrl,
+  paymentDetailsConfirmedAt = null,
+  confirmationDueAt = null,
 }: ExportDrawerProps) {
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState<"platforms" | "variants" | "result">("platforms");
@@ -137,8 +141,16 @@ export function ExportDrawer({
         page,
         viewFullPageUrl: absoluteViewFullPageUrl,
         options,
+        paymentDetailsConfirmedAt,
+        confirmationDueAt,
       }),
-    [page, absoluteViewFullPageUrl, options]
+    [
+      page,
+      absoluteViewFullPageUrl,
+      options,
+      paymentDetailsConfirmedAt,
+      confirmationDueAt,
+    ]
   );
   const encodedData = useMemo(() => encodeEmbedSnapshot(snapshot), [snapshot]);
   const fingerprint = useMemo(() => snapshotFingerprint(encodedData), [encodedData]);
@@ -399,6 +411,7 @@ export function ExportDrawer({
               encodedData={encodedData}
               previewHeight={frameHeightForSnapshot(snapshot)}
               hasUnsavedChanges={hasUnsavedChanges && effectiveFormat === "iframe"}
+              showStaticLifecycleNote={effectiveFormat === "web-component"}
               onBack={() => {
                 const nextStep = platform?.variants ? "variants" : "platforms";
                 animateTo(nextStep, nextStep === "platforms" ? clearSelection : undefined);
@@ -438,6 +451,7 @@ function ResultScreen({
   encodedData,
   previewHeight,
   hasUnsavedChanges,
+  showStaticLifecycleNote,
   onBack,
 }: {
   resolved: ResolvedPlatform;
@@ -465,6 +479,7 @@ function ResultScreen({
   encodedData: string;
   previewHeight: number;
   hasUnsavedChanges: boolean;
+  showStaticLifecycleNote: boolean;
   onBack: () => void;
 }) {
   const heading = resolved.variantLabel
@@ -495,6 +510,18 @@ function ResultScreen({
         <h3 className="text-sm font-medium">{behaviorTitle}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{behaviorSummary}</p>
       </section>
+
+      {showStaticLifecycleNote ? (
+        <section className="rounded-xl border border-border px-3 py-3">
+          <p className="text-sm font-medium">Static embeds are independent copies</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            This snippet includes your confirmation deadline and can stop showing payment
+            identifiers after that date when the current renderer runs. It cannot be remotely
+            revoked. Previously exported snippets may keep displaying payment information until
+            you replace them.
+          </p>
+        </section>
+      ) : null}
 
       {stale ? (
         <section className="rounded-xl border border-border px-3 py-3">

@@ -65,6 +65,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [editKey, setEditKey] = useState<string | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [paymentDetailsAcknowledged, setPaymentDetailsAcknowledged] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
   const [publishedPath, setPublishedPath] = useState<string | null>(null);
@@ -169,14 +170,20 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
   }
 
   async function publish() {
-    if (!editKey || !acknowledged) return;
+    if (!editKey || !acknowledged || !paymentDetailsAcknowledged) return;
     setPublishing(true);
     setFormError(null);
     try {
       const response = await fetch("/api/pages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draft, editKey, acknowledged: true, publicCode }),
+        body: JSON.stringify({
+          draft,
+          editKey,
+          acknowledged: true,
+          paymentDetailsAcknowledged: true,
+          publicCode,
+        }),
       });
       const data = (await response.json()) as {
         publicCode?: string;
@@ -317,6 +324,20 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
               </p>
             </AlertDescription>
           </Alert>
+          <Alert>
+            <AlertTitle>Confirm payment details every 12 months</AlertTitle>
+            <AlertDescription>
+              <p>
+                Because this service does not collect contact information, it cannot send
+                reminders. You must confirm that your payment information remains accurate at
+                least once every 12 months.
+              </p>
+              <p className="mt-2">
+                Unconfirmed pages become inactive after 12 months. Pages that remain
+                unconfirmed are permanently deleted after 18 months.
+              </p>
+            </AlertDescription>
+          </Alert>
           <div className="grid gap-3 rounded-xl bg-muted/50 p-4">
             <label htmlFor="edit-key-value" className="text-sm font-medium">
               Edit Key
@@ -332,6 +353,19 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
             />
             <CopyButton value={editKey} label="Copy Edit Key" />
           </div>
+          <label className="flex items-start gap-3 text-sm">
+            <Checkbox
+              checked={paymentDetailsAcknowledged}
+              onCheckedChange={(checked) =>
+                setPaymentDetailsAcknowledged(checked === true)
+              }
+              className="mt-0.5"
+            />
+            <span>
+              I confirm that the payment information I submitted is correct and that I will
+              confirm it again within 12 months.
+            </span>
+          </label>
           <label className="flex items-start gap-3 text-sm">
             <Checkbox
               checked={acknowledged}
@@ -415,7 +449,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
             type="button"
             className="h-11"
             onClick={publish}
-            disabled={!acknowledged || publishing}
+            disabled={!acknowledged || !paymentDetailsAcknowledged || publishing}
           >
             {publishing ? "Publishing…" : "Continue"}
           </Button>

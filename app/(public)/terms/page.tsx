@@ -122,6 +122,8 @@ export default function TermsPage() {
         </p>
         <p>
           Creators must ensure that their information is lawful, accurate, and reasonably up to date.
+          Creators are responsible for periodically confirming that published payment identifiers
+          remain correct.
         </p>
         <p>{APP_NAME} does not verify:</p>
         <ul className={LIST_CLASS}>
@@ -176,8 +178,13 @@ export default function TermsPage() {
           or preserve a snapshot of its information at the time of export.
         </p>
         <p>
+          Live iframe embeds follow the same availability rules as the hosted page, including
+          expiration and reactivation.
+        </p>
+        <p>
           Static snapshots do not automatically update when the original page changes. Creators must
-          regenerate and replace outdated exports when necessary.
+          regenerate and replace outdated exports when necessary. Static embeds cannot be reliably
+          recalled from independently hosted websites.
         </p>
         <p>
           Some embedded components depend on resources hosted by {APP_NAME} and may stop functioning
@@ -211,8 +218,26 @@ export default function TermsPage() {
 
       <section className="grid gap-3">
         <h2 className={SECTION_TITLE_CLASS}>9. Page Availability and Deletion</h2>
-        <p>Donation pages have no predefined expiration date.</p>
-        <p>Creators may delete their pages using their Edit Keys.</p>
+        <p>
+          Donation pages remain publicly available while their creators periodically confirm that
+          payment information is still accurate.
+        </p>
+        <p>
+          Creating a page counts as the initial confirmation when the creator explicitly acknowledges
+          that the submitted payment information is correct. Logging in, visiting the management
+          dashboard, or editing unrelated page content does not count as confirmation.
+        </p>
+        <p>
+          If payment details are not confirmed within 12 months, the page expires: public payment
+          information is hidden. During the following six months, a creator who still has the Edit
+          Key may confirm and reactivate the page.
+        </p>
+        <p>
+          After 18 months without confirmation, the page becomes permanently ineligible for recovery
+          and associated application records become eligible for automated deletion, even if the
+          scheduled cleanup job has not yet run.
+        </p>
+        <p>Creators may delete their pages earlier using their Edit Keys.</p>
         <p>However, {APP_NAME} does not guarantee permanent storage or availability.</p>
         <p>
           The operator may modify, suspend, or permanently discontinue the service, without
@@ -220,8 +245,11 @@ export default function TermsPage() {
         </p>
         <p>Users are responsible for maintaining their own copies of important information.</p>
         <p>
-          Deleting or deactivating a hosted page does not automatically remove copies, snapshots, or
-          embeds previously published on external websites.
+          Deleting, expiring, or deactivating a hosted page does not automatically remove copies,
+          snapshots, or static embeds previously published on external websites. Newly generated
+          static embeds may include a confirmation deadline and stop displaying payment identifiers
+          after that date when executed with a current renderer, but this does not provide guaranteed
+          remote revocation of earlier exports.
         </p>
       </section>
 

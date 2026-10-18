@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 const FILTERS: { id: AdminStatusFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "active", label: "Active" },
+  { id: "expired", label: "Expired" },
   { id: "deactivated", label: "Deactivated" },
 ];
 

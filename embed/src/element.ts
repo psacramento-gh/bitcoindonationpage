@@ -7,6 +7,10 @@ import type {
 } from "../../lib/embed/types";
 import { EMBED_ELEMENT_NAME } from "../../lib/embed/version";
 import {
+  formatLifecycleDate,
+  paymentConfirmationDisclaimer,
+} from "../../lib/page-lifecycle";
+import {
   PAYMENT_METHODS,
   type PaymentMethodCopy,
 } from "../../lib/payment-methods";
@@ -20,6 +24,24 @@ import { getWebLnProvider } from "../../lib/webln";
 import { qrSvg } from "./qr";
 import { EMBED_STYLES } from "./styles";
 import { truncateMiddle } from "./truncate";
+
+function isSnapshotExpired(snapshot: EmbedSnapshot, now = Date.now()): boolean {
+  if (!snapshot.confirmationDueAt) return false;
+  const due = Date.parse(snapshot.confirmationDueAt);
+  if (!Number.isFinite(due)) return false;
+  return due <= now;
+}
+
+function confirmationDisclaimerText(snapshot: EmbedSnapshot): string {
+  if (!snapshot.paymentDetailsConfirmedAt) {
+    return paymentConfirmationDisclaimer(null);
+  }
+  const confirmed = new Date(snapshot.paymentDetailsConfirmedAt);
+  if (Number.isNaN(confirmed.getTime())) {
+    return paymentConfirmationDisclaimer(null);
+  }
+  return paymentConfirmationDisclaimer(confirmed);
+}
 
 const COLLAPSED_CHARS = 28;
 
@@ -139,6 +161,38 @@ export class BitcoinDonationPageElement extends HTMLElement {
       return;
     }
 
+    if (isSnapshotExpired(snapshot)) {
+      const unavailable = document.createElement("div");
+      unavailable.className = "bdp-header";
+      const title = document.createElement("h2");
+      title.className = "bdp-title";
+      title.textContent = "Payment information unavailable";
+      const body = document.createElement("p");
+      body.className = "bdp-description";
+      body.textContent =
+        "The creator has not confirmed their payment details within the required 12-month period. This embed no longer displays payment identifiers.";
+      unavailable.append(title, body);
+      root.append(unavailable);
+
+      const confirmation = document.createElement("p");
+      confirmation.className = "bdp-disclaimer";
+      confirmation.textContent = confirmationDisclaimerText(snapshot);
+      root.append(confirmation);
+
+      if (snapshot.confirmationDueAt) {
+        const due = new Date(snapshot.confirmationDueAt);
+        if (!Number.isNaN(due.getTime())) {
+          const dueLine = document.createElement("p");
+          dueLine.className = "bdp-disclaimer";
+          dueLine.textContent = `Confirmation was required by ${formatLifecycleDate(due)}.`;
+          root.append(dueLine);
+        }
+      }
+
+      this.#shadow.append(root);
+      return;
+    }
+
     if (snapshot.title || snapshot.description) {
       const header = document.createElement("header");
       header.className = "bdp-header";
@@ -194,6 +248,11 @@ export class BitcoinDonationPageElement extends HTMLElement {
     paymentDisclaimer.className = "bdp-disclaimer";
     paymentDisclaimer.textContent = PAYMENT_INFO_DISCLAIMER;
     root.append(paymentDisclaimer);
+
+    const confirmation = document.createElement("p");
+    confirmation.className = "bdp-disclaimer";
+    confirmation.textContent = confirmationDisclaimerText(snapshot);
+    root.append(confirmation);
 
     if (snapshot.viewFullPageUrl) {
       const full = document.createElement("p");

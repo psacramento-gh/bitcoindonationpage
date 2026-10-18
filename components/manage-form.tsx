@@ -11,11 +11,27 @@ import { SlugField } from "@/components/slug-field";
 import { LinksEditor } from "@/components/links-editor";
 import { PaymentMethodsEditor } from "@/components/payment-methods-editor";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { INTRO_MAX, SESSION_TTL_DAYS, TITLE_MAX } from "@/lib/constants";
+import {
+  formatLifecycleDate,
+  isPageConfirmationExpired,
+  isPagePastDeletionDeadline,
+} from "@/lib/page-lifecycle";
 import { draftToContent, pageToDraft, type PageDraft } from "@/lib/types";
 import type { PublicPage } from "@/lib/types";
 import { publicPageUrlFromOrigin, resolvePublicSiteOrigin } from "@/lib/site-url";
@@ -46,13 +62,22 @@ export function ManageForm({
   const [isNavigating, startTransition] = useTransition();
   const [savedDraft, setSavedDraft] = useState<PageDraft>(() => pageToDraft(page));
   const [draft, setDraft] = useState<PageDraft>(() => pageToDraft(page));
+  const [lifecycle, setLifecycle] = useState({
+    paymentDetailsConfirmedAt: page.paymentDetailsConfirmedAt,
+    confirmationDueAt: page.confirmationDueAt,
+    deleteAfterAt: page.deleteAfterAt,
+  });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [preview, setPreview] = useState(false);
   const [deleteSlug, setDeleteSlug] = useState("");
   const [deleting, setDeleting] = useState(false);
   const isDirty = !draftsEqual(draft, savedDraft);
+  const pastDeletion = isPagePastDeletionDeadline(lifecycle);
+  const expired = !pastDeletion && isPageConfirmationExpired(lifecycle);
+  const mutationsBlocked = pastDeletion;
   const exportContent = draftToContent(draft);
   const pathSlug = exportContent.slug || page.slug;
   const viewFullPageUrl = publicPageUrlFromOrigin(
@@ -70,7 +95,46 @@ export function ManageForm({
     setFormError(null);
   }
 
+  async function confirmPaymentDetails() {
+    setConfirming(true);
+    setFormError(null);
+    try {
+      const response = await fetch("/api/manage/confirm-payment-details", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        paymentDetailsConfirmedAt?: string | null;
+        confirmationDueAt?: string | null;
+        deleteAfterAt?: string | null;
+      };
+      if (!response.ok) {
+        setFormError(data.error || "Unable to confirm payment details.");
+        return;
+      }
+      setLifecycle({
+        paymentDetailsConfirmedAt: data.paymentDetailsConfirmedAt
+          ? new Date(data.paymentDetailsConfirmedAt)
+          : null,
+        confirmationDueAt: data.confirmationDueAt
+          ? new Date(data.confirmationDueAt)
+          : null,
+        deleteAfterAt: data.deleteAfterAt ? new Date(data.deleteAfterAt) : null,
+      });
+      toast.success("Payment details confirmed", {
+        description: "Your donation page is active again with a new confirmation deadline.",
+      });
+      router.refresh();
+    } catch {
+      setFormError("Unable to confirm payment details. Please try again.");
+    } finally {
+      setConfirming(false);
+    }
+  }
+
   async function save() {
+    if (mutationsBlocked) return;
     const submitted = draft;
     setSaving(true);
     setFormError(null);
@@ -181,6 +245,8 @@ export function ManageForm({
             hasUnsavedChanges={isDirty}
             viewFullPageUrl={viewFullPageUrl}
             baseUrl={baseUrl}
+            paymentDetailsConfirmedAt={lifecycle.paymentDetailsConfirmedAt}
+            confirmationDueAt={lifecycle.confirmationDueAt}
           />
           <Button type="button" variant="outline" className="h-11" onClick={logout} disabled={isNavigating}>
             {isNavigating ? "Logging out…" : "Log out"}
@@ -199,6 +265,104 @@ export function ManageForm({
         </Alert>
       ) : null}
 
+      {pastDeletion ? (
+        <Alert variant="destructive">
+          <AlertTitle>This page can no longer be recovered</AlertTitle>
+          <AlertDescription>
+            The permanent deletion deadline has passed
+            {lifecycle.deleteAfterAt
+              ? ` (${formatLifecycleDate(lifecycle.deleteAfterAt)})`
+              : ""}
+            . Confirmation and edits are no longer available. The page will be removed
+            automatically.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {expired ? (
+        <Alert>
+          <AlertTitle>Your donation page has expired</AlertTitle>
+          <AlertDescription>
+            <p>
+              Your payment information has not been confirmed within the required 12 months.
+            </p>
+            <p className="mt-2">Your page is currently unavailable to visitors.</p>
+            <p className="mt-2">
+              Confirm that your payment information is still correct to reactivate it.
+            </p>
+            {lifecycle.deleteAfterAt ? (
+              <p className="mt-2">
+                Permanent deletion is scheduled for{" "}
+                {formatLifecycleDate(lifecycle.deleteAfterAt)}.
+              </p>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {!pastDeletion ? (
+        <section className="grid gap-3 rounded-xl ring-1 ring-border p-4">
+          <h2 className="font-medium">Payment information</h2>
+          <p className="text-sm text-muted-foreground">
+            Last confirmed:{" "}
+            {lifecycle.paymentDetailsConfirmedAt
+              ? formatLifecycleDate(lifecycle.paymentDetailsConfirmedAt)
+              : "Not yet recorded"}
+          </p>
+          {lifecycle.confirmationDueAt ? (
+            <p className="text-sm text-muted-foreground">
+              Next confirmation required:{" "}
+              {formatLifecycleDate(lifecycle.confirmationDueAt)}
+            </p>
+          ) : null}
+          {isDirty ? (
+            <p className="text-sm text-muted-foreground">
+              Save your changes before confirming payment details. Confirmation applies to
+              the currently published payment information.
+            </p>
+          ) : null}
+          <AlertDialog>
+            <AlertDialogTrigger
+              render={
+                <Button
+                  type="button"
+                  variant={expired ? "default" : "outline"}
+                  className="h-11 w-fit"
+                  disabled={confirming || isDirty}
+                />
+              }
+            >
+              {confirming
+                ? "Confirming…"
+                : expired
+                  ? "Confirm and reactivate"
+                  : "Confirm payment details are correct"}
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirm payment details?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Confirm that the payment information on this page is still accurate. This
+                  resets the 12-month confirmation deadline and the 18-month deletion
+                  deadline.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => {
+                    void confirmPaymentDetails();
+                  }}
+                  disabled={isDirty}
+                >
+                  Confirm
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </section>
+      ) : null}
+
       {formError ? (
         <Alert variant="destructive">
           <AlertTitle>Could not save</AlertTitle>
@@ -206,66 +370,108 @@ export function ManageForm({
         </Alert>
       ) : null}
 
-      {preview ? (
-        <DonationPageView page={{ ...page, ...draftToContent(draft) }} />
-      ) : (
-        <div className="grid gap-5">
-          <TextField id="title" label="Page title" value={draft.title} onChange={(value) => update("title", value)} error={errors.title} maxLength={TITLE_MAX} />
-          <AreaField id="intro" label="Introduction" value={draft.intro} onChange={(value) => update("intro", value)} error={errors.intro} maxLength={INTRO_MAX} />
-          <LinksEditor
-            links={draft.links}
-            onChange={(links) => update("links", links)}
-            linkErrors={errors.linkErrors}
-            sectionError={errors.links}
-          />
-          <SlugField
-            id="slug"
-            label="Custom URL"
-            value={draft.slug}
-            onChange={(value) => update("slug", value)}
-            error={errors.slug}
-            baseUrl={baseUrl}
-            publicCode={page.publicCode}
-            hint="Changing the readable slug keeps the same public code. Update any links you control if you change it."
-            placeholder={savedDraft.slug}
-          />
-          <PaymentMethodsEditor
-            draft={draft}
-            update={update}
-            errors={errors}
-            idPrefix="manage"
-          />
-        </div>
-      )}
+      {!pastDeletion ? (
+        <>
+          {preview ? (
+            <DonationPageView
+              page={{
+                ...page,
+                ...draftToContent(draft),
+                paymentDetailsConfirmedAt: lifecycle.paymentDetailsConfirmedAt,
+              }}
+            />
+          ) : (
+            <div className="grid gap-5">
+              <TextField
+                id="title"
+                label="Page title"
+                value={draft.title}
+                onChange={(value) => update("title", value)}
+                error={errors.title}
+                maxLength={TITLE_MAX}
+              />
+              <AreaField
+                id="intro"
+                label="Introduction"
+                value={draft.intro}
+                onChange={(value) => update("intro", value)}
+                error={errors.intro}
+                maxLength={INTRO_MAX}
+              />
+              <LinksEditor
+                links={draft.links}
+                onChange={(links) => update("links", links)}
+                linkErrors={errors.linkErrors}
+                sectionError={errors.links}
+              />
+              <SlugField
+                id="slug"
+                label="Custom URL"
+                value={draft.slug}
+                onChange={(value) => update("slug", value)}
+                error={errors.slug}
+                baseUrl={baseUrl}
+                publicCode={page.publicCode}
+                hint="Changing the readable slug keeps the same public code. Update any links you control if you change it."
+                placeholder={savedDraft.slug}
+              />
+              <PaymentMethodsEditor
+                draft={draft}
+                update={update}
+                errors={errors}
+                idPrefix="manage"
+              />
+            </div>
+          )}
 
-      <div className="flex flex-wrap gap-3">
-        <Button type="button" variant="outline" className="h-11" onClick={() => setPreview((value) => !value)}>
-          {preview ? "Edit" : "Preview"}
-        </Button>
-        <Button type="button" className="h-11" onClick={save} disabled={saving || !isDirty}>
-          {saving ? "Saving…" : isDirty ? "Save changes" : "Saved"}
-        </Button>
-      </div>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={() => setPreview((value) => !value)}
+            >
+              {preview ? "Edit" : "Preview"}
+            </Button>
+            <Button
+              type="button"
+              className="h-11"
+              onClick={save}
+              disabled={saving || !isDirty || mutationsBlocked}
+            >
+              {saving ? "Saving…" : isDirty ? "Save changes" : "Saved"}
+            </Button>
+          </div>
+        </>
+      ) : null}
 
-      <section className="grid gap-4 rounded-xl ring-1 ring-destructive/30 p-4">
-        <h2 className="font-medium">Delete this donation page permanently?</h2>
-        <p className="text-sm text-muted-foreground">
-          Type the current slug <span className="font-mono">{savedDraft.slug}</span> to confirm. This cannot be undone.
-        </p>
-        <div className="grid gap-2">
-          <Label htmlFor="delete-slug">Current slug</Label>
-          <Input id="delete-slug" value={deleteSlug} onChange={(event) => setDeleteSlug(event.target.value)} className="h-11" />
-        </div>
-        <Button
-          type="button"
-          variant="destructive"
-          className="h-11 w-fit"
-          onClick={remove}
-          disabled={deleting || isNavigating || deleteSlug !== savedDraft.slug}
-        >
-          {deleting || isNavigating ? "Deleting…" : "Delete page"}
-        </Button>
-      </section>
+      {!pastDeletion ? (
+        <section className="grid gap-4 rounded-xl ring-1 ring-destructive/30 p-4">
+          <h2 className="font-medium">Delete this donation page permanently?</h2>
+          <p className="text-sm text-muted-foreground">
+            Type the current slug <span className="font-mono">{savedDraft.slug}</span> to
+            confirm. This cannot be undone.
+          </p>
+          <div className="grid gap-2">
+            <Label htmlFor="delete-slug">Current slug</Label>
+            <Input
+              id="delete-slug"
+              value={deleteSlug}
+              onChange={(event) => setDeleteSlug(event.target.value)}
+              className="h-11"
+            />
+          </div>
+          <Button
+            type="button"
+            variant="destructive"
+            className="h-11 w-fit"
+            onClick={remove}
+            disabled={deleting || isNavigating || deleteSlug !== savedDraft.slug}
+          >
+            {deleting || isNavigating ? "Deleting…" : "Delete page"}
+          </Button>
+        </section>
+      ) : null}
     </div>
   );
 }

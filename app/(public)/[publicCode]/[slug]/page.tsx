@@ -2,10 +2,19 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DeactivatedPageNotice } from "@/components/deactivated-page-notice";
 import { DonationPageView } from "@/components/donation-page-view";
+import { ExpiredPageNotice } from "@/components/expired-page-notice";
 import { SHELL_INNER_CLASS } from "@/components/site-chrome";
 import { APP_NAME } from "@/lib/constants";
 import { getPageByPublicCode } from "@/lib/db/queries";
-import { donationPageDocumentTitle, isPageDeactivated } from "@/lib/moderation";
+import {
+  donationPageDocumentTitle,
+  isPageDeactivated,
+  unavailableDonationPageDocumentTitle,
+} from "@/lib/moderation";
+import {
+  isPagePastDeletionDeadline,
+  isPagePubliclyAvailable,
+} from "@/lib/page-lifecycle";
 import { publicPagePath } from "@/lib/page-urls";
 import { publicPageUrl } from "@/lib/http";
 import { publicPageMetadata } from "@/lib/site-metadata";
@@ -18,7 +27,7 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { publicCode, slug } = await params;
+  const { publicCode } = await params;
   if (!isValidPublicCodeFormat(publicCode)) {
     return {
       title: donationPageDocumentTitle(null),
@@ -26,9 +35,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
   const page = await getPageByPublicCode(publicCode);
-  if (!page || isPageDeactivated(page.status)) {
+  if (!page || isPagePastDeletionDeadline(page)) {
     return {
-      title: donationPageDocumentTitle(page),
+      title: donationPageDocumentTitle(null),
+      robots: { index: false, follow: false },
+    };
+  }
+  if (isPageDeactivated(page.status) || !isPagePubliclyAvailable(page)) {
+    return {
+      title: unavailableDonationPageDocumentTitle(),
       robots: { index: false, follow: false },
     };
   }
@@ -45,6 +60,7 @@ export default async function PublicDonationPage({ params }: Props) {
   if (!isValidPublicCodeFormat(publicCode)) notFound();
   const page = await getPageByPublicCode(publicCode);
   if (!page) notFound();
+  if (isPagePastDeletionDeadline(page)) notFound();
   if (slug !== page.slug) {
     redirect(publicPagePath(page.publicCode, page.slug));
   }
@@ -52,6 +68,13 @@ export default async function PublicDonationPage({ params }: Props) {
     return (
       <div className={SHELL_INNER_CLASS}>
         <DeactivatedPageNotice />
+      </div>
+    );
+  }
+  if (!isPagePubliclyAvailable(page)) {
+    return (
+      <div className={SHELL_INNER_CLASS}>
+        <ExpiredPageNotice />
       </div>
     );
   }

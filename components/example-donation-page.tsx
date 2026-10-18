@@ -3,18 +3,19 @@ import { DonationPageView } from "@/components/donation-page-view";
 import { APP_NAME, EXAMPLE_PAGE_SLUG } from "@/lib/constants";
 import { getPageByLegacySlug } from "@/lib/db/queries";
 import { EXAMPLE_PAGE_PREVIEW } from "@/lib/example-page";
-import { isPageDeactivated } from "@/lib/moderation";
+import { isPagePubliclyAvailable } from "@/lib/page-lifecycle";
 import { publicPagePath } from "@/lib/page-urls";
 import type { PageContent } from "@/lib/types";
 
 export async function ExampleDonationPage() {
-  let page: PageContent = EXAMPLE_PAGE_PREVIEW;
+  let page: PageContent & { paymentDetailsConfirmedAt?: Date | null } =
+    EXAMPLE_PAGE_PREVIEW;
   let liveHref: string | null = null;
   let addressBar = `${APP_NAME.toLowerCase().replaceAll(" ", "")}.org/${EXAMPLE_PAGE_SLUG}`;
 
   try {
     const live = await getPageByLegacySlug(EXAMPLE_PAGE_SLUG);
-    if (live && !isPageDeactivated(live.status)) {
+    if (live && isPagePubliclyAvailable(live)) {
       page = live;
       liveHref = publicPagePath(live.publicCode, live.slug);
       addressBar = `${APP_NAME.toLowerCase().replaceAll(" ", "")}.org${liveHref}`;

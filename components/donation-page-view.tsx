@@ -10,8 +10,13 @@ import {
   linkDomainLabel,
   linkSiteFromUrl,
 } from "@/lib/external-links";
+import { paymentConfirmationDisclaimer } from "@/lib/page-lifecycle";
 import { PAYMENT_METHODS, type PaymentMethodCopy } from "@/lib/payment-methods";
 import type { PageContent } from "@/lib/types";
+
+type DonationPageViewPage = PageContent & {
+  paymentDetailsConfirmedAt?: Date | null;
+};
 
 type PaymentMethodEntry = {
   method: PaymentMethodCopy;
@@ -29,7 +34,7 @@ export function DonationPageView({
   viewFullPageUrl,
   sharePageUrl,
 }: {
-  page: PageContent;
+  page: DonationPageViewPage;
   headingLevel?: 1 | 2 | "none";
   variant?: "page" | "embed";
   visibility?: EmbedVisibility;
@@ -194,6 +199,9 @@ export function DonationPageView({
       ) : null}
       <p className="text-xs text-muted-foreground">{PRIVACY_DISCLAIMER}</p>
       <p className="text-xs text-muted-foreground">{PAYMENT_INFO_DISCLAIMER}</p>
+      <p className="text-xs text-muted-foreground">
+        {paymentConfirmationDisclaimer(page.paymentDetailsConfirmedAt)}
+      </p>
       {!embed && sharePageUrl ? (
         <div className="flex justify-end pt-1">
           <SharePageButton

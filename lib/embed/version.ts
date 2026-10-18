@@ -1,5 +1,5 @@
 /** Pinned embed renderer version. Never overwrite a published file; bump this instead. */
-export const EMBED_RENDERER_VERSION = "1.0.10";
+export const EMBED_RENDERER_VERSION = "1.0.11";
 
 /**
  * Tag used by renderers v1.0.0–v1.0.3. Those published files all call
@@ -12,7 +12,7 @@ export const EMBED_CUSTOM_ELEMENT = "bitcoin-donation-page";
  * the name even after minification. Must match {@link embedElementName} for
  * {@link EMBED_RENDERER_VERSION}.
  */
-export const EMBED_ELEMENT_NAME = "bitcoin-donation-page-v1-0-10";
+export const EMBED_ELEMENT_NAME = "bitcoin-donation-page-v1-0-11";
 
 /** Versions whose shipped bundles register {@link EMBED_CUSTOM_ELEMENT}. */
 const SHARED_ELEMENT_VERSIONS = new Set(["1.0.0", "1.0.1", "1.0.2", "1.0.3"]);
