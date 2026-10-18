@@ -315,6 +315,12 @@ export function ManageForm({
               {formatLifecycleDate(lifecycle.confirmationDueAt)}
             </p>
           ) : null}
+          {isDirty ? (
+            <p className="text-sm text-muted-foreground">
+              Save your changes before confirming payment details. Confirmation applies to
+              the currently published payment information.
+            </p>
+          ) : null}
           <AlertDialog>
             <AlertDialogTrigger
               render={
@@ -322,7 +328,7 @@ export function ManageForm({
                   type="button"
                   variant={expired ? "default" : "outline"}
                   className="h-11 w-fit"
-                  disabled={confirming}
+                  disabled={confirming || isDirty}
                 />
               }
             >
@@ -347,6 +353,7 @@ export function ManageForm({
                   onClick={() => {
                     void confirmPaymentDetails();
                   }}
+                  disabled={isDirty}
                 >
                   Confirm
                 </AlertDialogAction>

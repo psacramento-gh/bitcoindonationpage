@@ -17,6 +17,8 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+    // Confirmation always applies to the persisted page. Clients must save
+    // unsaved draft edits before calling this endpoint.
     const updated = await confirmPaymentDetails(page.id);
     return NextResponse.json({
       paymentDetailsConfirmedAt: updated.paymentDetailsConfirmedAt?.toISOString() ?? null,
