@@ -31,6 +31,15 @@ ALTER TABLE pages ADD COLUMN IF NOT EXISTS bolt12_bip353_address text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS bip47_paynym text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS public_code text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS legacy_slug text;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS payment_details_confirmed_at timestamptz;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS confirmation_due_at timestamptz;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS delete_after_at timestamptz;
+
+UPDATE pages
+SET
+  confirmation_due_at = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') + INTERVAL '12 months',
+  delete_after_at = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') + INTERVAL '18 months'
+WHERE confirmation_due_at IS NULL;
 
 UPDATE pages
 SET
@@ -58,6 +67,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS pages_legacy_slug_unique ON pages (legacy_slug
 
 CREATE INDEX IF NOT EXISTS pages_status_idx ON pages (status);
 CREATE INDEX IF NOT EXISTS pages_created_at_idx ON pages (created_at);
+CREATE INDEX IF NOT EXISTS pages_confirmation_due_at_idx ON pages (confirmation_due_at);
+CREATE INDEX IF NOT EXISTS pages_delete_after_at_idx ON pages (delete_after_at);
 
 CREATE TABLE IF NOT EXISTS sessions (
   id text PRIMARY KEY,

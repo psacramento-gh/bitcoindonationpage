@@ -28,6 +28,7 @@ const frozen = new Set([
   "1.0.7",
   "1.0.8",
   "1.0.9",
+  "1.0.10",
 ]);
 if (frozen.has(version)) {
   throw new Error(

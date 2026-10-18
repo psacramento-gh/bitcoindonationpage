@@ -11,6 +11,10 @@ import { requireAdminSession } from "@/lib/admin-session";
 import { getAdminPage } from "@/lib/db/queries";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { formatModerationDate, formatModerationHistoryLine } from "@/lib/moderation";
+import {
+  adminAvailabilityLabel,
+  formatLifecycleDate,
+} from "@/lib/page-lifecycle";
 
 export const metadata: Metadata = {
   title: "Inspect page",
@@ -63,9 +67,16 @@ export default async function AdminPageDetailPage({ params }: Props) {
           </Button>
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-xl font-medium tracking-tight">{page.title}</h2>
-            <Badge variant={page.status === "deactivated" ? "destructive" : "secondary"}>
-              {page.status === "deactivated" ? "Deactivated" : "Active"}
-            </Badge>
+            {(() => {
+              const label = adminAvailabilityLabel(page);
+              if (label === "deactivated") {
+                return <Badge variant="destructive">Deactivated</Badge>;
+              }
+              if (label === "expired") {
+                return <Badge variant="outline">Expired</Badge>;
+              }
+              return <Badge variant="secondary">Active</Badge>;
+            })()}
           </div>
           <p className="font-mono text-sm text-muted-foreground">
             /{page.publicCode}/{page.slug}
@@ -128,6 +139,28 @@ export default async function AdminPageDetailPage({ params }: Props) {
             <div>
               <dt className="text-muted-foreground">Last updated</dt>
               <dd>{formatModerationDate(page.updatedAt)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Payment details confirmed</dt>
+              <dd>
+                {page.paymentDetailsConfirmedAt
+                  ? formatLifecycleDate(page.paymentDetailsConfirmedAt)
+                  : "Not recorded"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Confirmation due</dt>
+              <dd>
+                {page.confirmationDueAt
+                  ? formatLifecycleDate(page.confirmationDueAt)
+                  : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Permanent deletion</dt>
+              <dd>
+                {page.deleteAfterAt ? formatLifecycleDate(page.deleteAfterAt) : "—"}
+              </dd>
             </div>
           </dl>
         </CardContent>

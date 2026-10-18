@@ -17,7 +17,9 @@ type Props = {
 };
 
 function parseStatus(value: string | undefined): AdminStatusFilter {
-  if (value === "active" || value === "deactivated") return value;
+  if (value === "active" || value === "deactivated" || value === "expired") {
+    return value;
+  }
   return "all";
 }
 

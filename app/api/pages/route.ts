@@ -26,6 +26,7 @@ export async function POST(request: Request) {
       draft?: PageDraft;
       editKey?: string;
       acknowledged?: boolean;
+      paymentDetailsAcknowledged?: boolean;
       publicCode?: string;
     };
     if (!body.acknowledged) {
@@ -33,6 +34,15 @@ export async function POST(request: Request) {
         {
           error:
             "Confirm that you understand that losing your Edit Key means you can no longer update this page.",
+        },
+        { status: 400 }
+      );
+    }
+    if (!body.paymentDetailsAcknowledged) {
+      return NextResponse.json(
+        {
+          error:
+            "Confirm that the payment information you submitted is correct before publishing.",
         },
         { status: 400 }
       );

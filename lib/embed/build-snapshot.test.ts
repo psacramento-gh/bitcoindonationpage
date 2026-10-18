@@ -46,6 +46,22 @@ describe("buildEmbedSnapshot", () => {
     expect(snapshot.viewFullPageUrl).toBeUndefined();
   });
 
+  it("includes confirmation lifecycle timestamps when provided", () => {
+    const confirmedAt = new Date(Date.UTC(2026, 9, 18, 12, 0, 0));
+    const dueAt = new Date(Date.UTC(2027, 9, 18, 12, 0, 0));
+    const snapshot = buildEmbedSnapshot({
+      page,
+      viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
+      options: DEFAULT_EMBED_OPTIONS,
+      paymentDetailsConfirmedAt: confirmedAt,
+      confirmationDueAt: dueAt,
+    });
+
+    expect(snapshot.paymentDetailsConfirmedAt).toBe(confirmedAt.toISOString());
+    expect(snapshot.confirmationDueAt).toBe(dueAt.toISOString());
+    expect(snapshot.methods.length).toBeGreaterThan(0);
+  });
+
   it("includes optional fields when enabled", () => {
     const snapshot = buildEmbedSnapshot({
       page,

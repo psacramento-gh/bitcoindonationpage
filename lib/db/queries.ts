@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
 import {
   editKeyVerifier,
   hallmarkIdentityFromEditKey,
@@ -11,6 +11,7 @@ import {
   sessions,
 } from "@/lib/db/schema";
 import { escapeLikePattern, normalizePageStatus, PAGE_STATUS } from "@/lib/moderation";
+import { lifecycleDeadlinesFrom } from "@/lib/page-lifecycle";
 import { generatePublicCode } from "@/lib/slugs";
 import type {
   AdminPageDetail,
@@ -57,6 +58,9 @@ function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     status: normalizePageStatus(row.status),
+    paymentDetailsConfirmedAt: row.paymentDetailsConfirmedAt ?? null,
+    confirmationDueAt: row.confirmationDueAt ?? null,
+    deleteAfterAt: row.deleteAfterAt ?? null,
   };
 }
 
@@ -68,6 +72,9 @@ function toAdminSummary(row: {
   createdAt: Date;
   updatedAt: Date;
   status: string;
+  paymentDetailsConfirmedAt: Date | null;
+  confirmationDueAt: Date | null;
+  deleteAfterAt: Date | null;
 }): AdminPageSummary {
   return {
     id: row.id,
@@ -77,6 +84,9 @@ function toAdminSummary(row: {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     status: normalizePageStatus(row.status),
+    paymentDetailsConfirmedAt: row.paymentDetailsConfirmedAt ?? null,
+    confirmationDueAt: row.confirmationDueAt ?? null,
+    deleteAfterAt: row.deleteAfterAt ?? null,
   };
 }
 
@@ -112,6 +122,7 @@ export async function createPage(input: {
 }): Promise<PublicPage> {
   const db = await getDb();
   const now = new Date();
+  const lifecycle = lifecycleDeadlinesFrom(now);
   const base = {
     id: crypto.randomUUID(),
     legacySlug: null as string | null,
@@ -130,6 +141,9 @@ export async function createPage(input: {
     status: PAGE_STATUS.active,
     deactivatedAt: null,
     moderationReason: null,
+    paymentDetailsConfirmedAt: lifecycle.paymentDetailsConfirmedAt,
+    confirmationDueAt: lifecycle.confirmationDueAt,
+    deleteAfterAt: lifecycle.deleteAfterAt,
     createdAt: now,
     updatedAt: now,
   };
@@ -241,14 +255,101 @@ export async function deletePage(pageId: string): Promise<void> {
   await db.delete(pages).where(eq(pages.id, pageId));
 }
 
+export class PageLifecycleError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PageLifecycleError";
+  }
+}
+
+/**
+ * Explicit payment-details confirmation. Rejects pages whose permanent deletion
+ * deadline has already passed (even if cleanup has not run yet).
+ */
+export async function confirmPaymentDetails(pageId: string): Promise<PublicPage> {
+  const db = await getDb();
+  const now = new Date();
+  const lifecycle = lifecycleDeadlinesFrom(now);
+  const updated = await db
+    .update(pages)
+    .set({
+      paymentDetailsConfirmedAt: lifecycle.paymentDetailsConfirmedAt,
+      confirmationDueAt: lifecycle.confirmationDueAt,
+      deleteAfterAt: lifecycle.deleteAfterAt,
+    })
+    .where(and(eq(pages.id, pageId), gt(pages.deleteAfterAt, now)))
+    .returning();
+  if (updated[0]) {
+    return toPublicPage(updated[0]);
+  }
+  const existing = await getPageById(pageId);
+  if (!existing) {
+    const error = new Error("Page not found.");
+    error.name = "NotFoundError";
+    throw error;
+  }
+  throw new PageLifecycleError(
+    "This page can no longer be reactivated. The permanent deletion deadline has passed."
+  );
+}
+
+export type CleanupPagesResult = {
+  deleted: number;
+  attempted: number;
+};
+
+/**
+ * Permanently delete pages whose delete_after_at deadline has passed.
+ * Each delete is conditioned on delete_after_at <= now so a concurrent
+ * confirmation that moved the deadline forward is preserved.
+ */
+export async function deletePagesPastDeletionDeadline(input?: {
+  now?: Date;
+  limit?: number;
+}): Promise<CleanupPagesResult> {
+  const now = input?.now ?? new Date();
+  const limit = input?.limit ?? 100;
+  const db = await getDb();
+
+  const eligible = await db
+    .select({ id: pages.id })
+    .from(pages)
+    .where(and(isNotNull(pages.deleteAfterAt), lte(pages.deleteAfterAt, now)))
+    .limit(limit);
+
+  let deleted = 0;
+  for (const row of eligible) {
+    const removed = await db
+      .delete(pages)
+      .where(and(eq(pages.id, row.id), lte(pages.deleteAfterAt, now)))
+      .returning({ id: pages.id });
+    if (removed.length > 0) {
+      deleted += 1;
+    }
+  }
+
+  return { deleted, attempted: eligible.length };
+}
+
 export async function listPagesForAdmin(input: {
   q?: string;
   status?: AdminStatusFilter;
 }): Promise<AdminPageSummary[]> {
   const db = await getDb();
   const filters = [];
-  if (input.status === PAGE_STATUS.active || input.status === PAGE_STATUS.deactivated) {
-    filters.push(eq(pages.status, input.status));
+  const now = new Date();
+  if (input.status === PAGE_STATUS.deactivated) {
+    filters.push(eq(pages.status, PAGE_STATUS.deactivated));
+  } else if (input.status === PAGE_STATUS.active) {
+    filters.push(eq(pages.status, PAGE_STATUS.active));
+    filters.push(
+      and(isNotNull(pages.confirmationDueAt), gt(pages.confirmationDueAt, now))
+    );
+  } else if (input.status === "expired") {
+    filters.push(eq(pages.status, PAGE_STATUS.active));
+    filters.push(
+      and(isNotNull(pages.confirmationDueAt), lte(pages.confirmationDueAt, now))
+    );
   }
   const query = input.q?.trim();
   if (query) {
@@ -263,6 +364,9 @@ export async function listPagesForAdmin(input: {
       createdAt: pages.createdAt,
       updatedAt: pages.updatedAt,
       status: pages.status,
+      paymentDetailsConfirmedAt: pages.paymentDetailsConfirmedAt,
+      confirmationDueAt: pages.confirmationDueAt,
+      deleteAfterAt: pages.deleteAfterAt,
     })
     .from(pages)
     .where(filters.length ? and(...filters) : undefined)

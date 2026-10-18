@@ -30,6 +30,11 @@ export const pages = pgTable(
     status: text("status").notNull().default("active"),
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     moderationReason: text("moderation_reason"),
+    paymentDetailsConfirmedAt: timestamp("payment_details_confirmed_at", {
+      withTimezone: true,
+    }),
+    confirmationDueAt: timestamp("confirmation_due_at", { withTimezone: true }),
+    deleteAfterAt: timestamp("delete_after_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   },
@@ -39,6 +44,8 @@ export const pages = pgTable(
     uniqueIndex("pages_edit_key_verifier_unique").on(table.editKeyVerifier),
     index("pages_status_idx").on(table.status),
     index("pages_created_at_idx").on(table.createdAt),
+    index("pages_confirmation_due_at_idx").on(table.confirmationDueAt),
+    index("pages_delete_after_at_idx").on(table.deleteAfterAt),
   ]
 );
 

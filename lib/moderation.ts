@@ -25,13 +25,18 @@ export function isPageDeactivated(status: PageStatus): boolean {
   return status === PAGE_STATUS.deactivated;
 }
 
-/** Document title for a public page or its embed. Deactivated pages stay unlabeled. */
+/** Document title for a public page or its embed. Unavailable pages stay unlabeled. */
 export function donationPageDocumentTitle(
   page: { title: string; status: PageStatus } | null | undefined
 ): string {
   if (!page) return "Page not found";
   if (isPageDeactivated(page.status)) return "Page unavailable";
   return page.title;
+}
+
+/** Title used when a page exists but must not expose content (expired or deactivated). */
+export function unavailableDonationPageDocumentTitle(): string {
+  return "Page unavailable";
 }
 
 export function normalizePageStatus(value: string | null | undefined): PageStatus {
