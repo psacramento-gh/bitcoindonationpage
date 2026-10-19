@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     if (!isAllowedOrigin(request)) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
-    await assertHumanRequest();
+    await assertHumanRequest(request);
     await enforceRateLimit("visit", requestIp(request.headers));
     const body = (await request.json()) as { editKey?: string };
     const editKey = body.editKey?.trim() ?? "";
