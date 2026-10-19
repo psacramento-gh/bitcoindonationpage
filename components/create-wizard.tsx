@@ -477,7 +477,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
         ) : null}
         {step === 2 ? (
           <Button type="button" className="h-11" onClick={goNext}>
-            Publish
+            Continue
           </Button>
         ) : null}
         {step === 3 ? (
@@ -492,7 +492,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
               publishing
             }
           >
-            {publishing ? "Publishing…" : "Continue"}
+            {publishing ? "Publishing…" : "Publish"}
           </Button>
         ) : null}
       </div>
