@@ -1,5 +1,9 @@
+import http from "node:http";
+import https from "node:https";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { Readable } from "node:stream";
+import type { RequestOptions } from "node:http";
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 const DEFAULT_MAX_BYTES = 8_192;
@@ -99,14 +103,19 @@ export type SafeFetchResult =
     };
 
 /**
- * Fetch a URL for proof checking with SSRF guards: public DNS only, no
- * redirects, timeout, and a hard response size cap.
+ * Fetch a URL for proof checking with SSRF guards: public DNS only, pinned
+ * connect address (no DNS rebinding), no redirects, timeout, and a hard
+ * streamed response size cap.
  */
 export async function safeFetchText(input: {
   url: string;
   timeoutMs?: number;
   maxBytes?: number;
   resolveHostname?: ResolveHostnameAddresses;
+  /**
+   * Test seam. When omitted, the default fetcher connects to a validated IP
+   * while preserving Host / TLS SNI for the original hostname.
+   */
   fetchImpl?: typeof fetch;
 }): Promise<SafeFetchResult> {
   let parsed: URL;
@@ -133,21 +142,28 @@ export async function safeFetchText(input: {
 
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxBytes = input.maxBytes ?? DEFAULT_MAX_BYTES;
-  const fetchImpl = input.fetchImpl ?? fetch;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const headers: Record<string, string> = {
+    Accept: "text/plain, */*",
+    "User-Agent": "BitcoinDonationPage-DomainVerify/1.0",
+  };
 
   try {
-    const response = await fetchImpl(parsed.href, {
-      method: "GET",
-      redirect: "manual",
-      cache: "no-store",
-      signal: controller.signal,
-      headers: {
-        Accept: "text/plain, */*",
-        "User-Agent": "BitcoinDonationPage-DomainVerify/1.0",
-      },
-    });
+    const response = input.fetchImpl
+      ? await input.fetchImpl(parsed.href, {
+          method: "GET",
+          redirect: "manual",
+          cache: "no-store",
+          signal: controller.signal,
+          headers,
+        })
+      : await fetchPinnedToAddress({
+          url: parsed,
+          address: resolved.addresses[0],
+          headers,
+          signal: controller.signal,
+        });
 
     if (response.status >= 300 && response.status < 400) {
       return {
@@ -205,6 +221,68 @@ export async function safeFetchText(input: {
   }
 }
 
+/**
+ * Connect to a previously validated address while keeping Host / SNI as the
+ * original hostname so DNS cannot rebind between resolve and connect.
+ */
+export function fetchPinnedToAddress(input: {
+  url: URL;
+  address: string;
+  headers: Record<string, string>;
+  signal?: AbortSignal;
+}): Promise<Response> {
+  const { url, address, headers, signal } = input;
+  const isHttps = url.protocol === "https:";
+  const transport = isHttps ? https : http;
+  const port = url.port
+    ? Number.parseInt(url.port, 10)
+    : isHttps
+      ? 443
+      : 80;
+  const path = `${url.pathname}${url.search}`;
+  const hostHeader = url.host;
+
+  const options: RequestOptions = {
+    protocol: url.protocol,
+    hostname: address,
+    port,
+    path,
+    method: "GET",
+    headers: {
+      ...headers,
+      Host: hostHeader,
+    },
+    // Prefer the address family that matches the pinned IP.
+    family: address.includes(":") ? 6 : 4,
+    // AbortSignal is supported on Node 18+ ClientRequest options.
+    signal,
+  };
+  if (isHttps) {
+    (options as https.RequestOptions).servername = url.hostname;
+  }
+
+  return new Promise((resolve, reject) => {
+    const req = transport.request(options, (res) => {
+      const status = res.statusCode ?? 0;
+      const headerEntries: [string, string][] = [];
+      for (const [key, value] of Object.entries(res.headers)) {
+        if (typeof value === "string") headerEntries.push([key, value]);
+        else if (Array.isArray(value)) {
+          for (const item of value) headerEntries.push([key, item]);
+        }
+      }
+      resolve(
+        new Response(Readable.toWeb(res) as ReadableStream, {
+          status,
+          headers: headerEntries,
+        })
+      );
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
 async function readBodyLimited(
   response: Response,
   maxBytes: number
@@ -214,7 +292,36 @@ async function readBodyLimited(
     const length = Number.parseInt(lengthHeader, 10);
     if (Number.isFinite(length) && length > maxBytes) return null;
   }
-  const buffer = await response.arrayBuffer();
-  if (buffer.byteLength > maxBytes) return null;
-  return new TextDecoder("utf-8", { fatal: false }).decode(buffer);
+
+  if (!response.body) {
+    return "";
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    await reader.cancel().catch(() => undefined);
+    throw new Error("Failed to read proof file body.");
+  }
+
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(merged);
 }

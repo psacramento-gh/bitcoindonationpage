@@ -86,4 +86,22 @@ describe("checkDomainProof", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.conclusive).toBe(true);
   });
+
+  it("treats DNS lookup errors as inconclusive even when well-known is missing", async () => {
+    const result = await checkDomainProof({
+      url: "https://example.com",
+      proofToken: token,
+      fetchTxt: async () => {
+        throw new Error("DNS lookup returned status 2.");
+      },
+      resolveHostname: async () => ["93.184.216.34"],
+      fetchImpl: (async () =>
+        new Response(null, { status: 404 })) as typeof fetch,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.conclusive).toBe(false);
+      expect(result.error).toMatch(/Could not look up the DNS TXT/i);
+    }
+  });
 });

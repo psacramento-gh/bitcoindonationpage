@@ -180,15 +180,32 @@ export async function recheckDueLinkVerifications(input?: {
   limit?: number;
 }): Promise<RecheckLinkVerificationsResult> {
   const limit = input?.limit ?? 40;
-  // Split the batch budget so one provider cannot starve the other.
+  // Give each provider half up front, then reallocate unused capacity so a
+  // single-provider backlog still fills the full batch (and cron keep-going).
   const perProvider = Math.max(1, Math.floor(limit / 2));
-  const github = await recheckDueGithubLinkVerifications({
+  const githubFirst = await recheckDueGithubLinkVerifications({
     now: input?.now,
     limit: perProvider,
   });
-  const domain = await recheckDueDomainLinkVerifications({
+  const domainFirst = await recheckDueDomainLinkVerifications({
     now: input?.now,
     limit: perProvider,
   });
-  return mergeResults(github, domain);
+  const unusedFromGithub = Math.max(0, perProvider - githubFirst.attempted);
+  const unusedFromDomain = Math.max(0, perProvider - domainFirst.attempted);
+  const githubExtra =
+    unusedFromDomain > 0
+      ? await recheckDueGithubLinkVerifications({
+          now: input?.now,
+          limit: unusedFromDomain,
+        })
+      : emptyResult();
+  const domainExtra =
+    unusedFromGithub > 0
+      ? await recheckDueDomainLinkVerifications({
+          now: input?.now,
+          limit: unusedFromGithub,
+        })
+      : emptyResult();
+  return mergeResults(githubFirst, domainFirst, githubExtra, domainExtra);
 }

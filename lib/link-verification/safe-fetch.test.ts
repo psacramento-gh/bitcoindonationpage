@@ -64,4 +64,28 @@ describe("SSRF helpers", () => {
       body: "bdp-verify=abc-token",
     });
   });
+
+  it("cancels while streaming once the body exceeds maxBytes", async () => {
+    const encoder = new TextEncoder();
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode("12345678"));
+        controller.enqueue(encoder.encode("9extra"));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const result = await safeFetchText({
+      url: "https://example.com/.well-known/bitcoindonationpage.txt",
+      maxBytes: 8,
+      resolveHostname: async () => ["93.184.216.34"],
+      fetchImpl: (async () =>
+        new Response(stream, { status: 200 })) as typeof fetch,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/too large/i);
+    expect(cancelled).toBe(true);
+  });
 });

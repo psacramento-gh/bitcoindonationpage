@@ -15,6 +15,13 @@ import { haystackContainsProofToken } from "@/lib/link-verification/tokens";
 import type { DomainProofCheckResult } from "@/lib/link-verification/types";
 
 const DOH_ENDPOINT = "https://cloudflare-dns.com/dns-query";
+const DOH_TIMEOUT_MS = 8_000;
+
+/** DNS RCODE values that mean “name has no TXT here” (conclusive empty). */
+const DOH_CONCLUSIVE_EMPTY_STATUSES = new Set([
+  0, // NOERROR (including NODATA)
+  3, // NXDOMAIN
+]);
 
 type DohTxtAnswer = {
   name?: string;
@@ -34,15 +41,32 @@ async function fetchTxtViaCloudflareDoh(dnsName: string): Promise<{
   const url = new URL(DOH_ENDPOINT);
   url.searchParams.set("name", dnsName);
   url.searchParams.set("type", "TXT");
-  const response = await fetch(url, {
-    headers: { Accept: "application/dns-json" },
-    cache: "no-store",
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DOH_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Accept: "application/dns-json" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("DNS lookup timed out.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
   if (!response.ok) {
     throw new Error("DNS lookup failed.");
   }
   const body = (await response.json()) as DohTxtResponse;
-  // NXDOMAIN / NODATA are conclusive empty results (Status 3 = NXDOMAIN).
+  const status = typeof body.Status === "number" ? body.Status : null;
+  if (status === null || !DOH_CONCLUSIVE_EMPTY_STATUSES.has(status)) {
+    // SERVFAIL / REFUSED / etc. — incomplete, must not downgrade badges.
+    throw new Error(`DNS lookup returned status ${status ?? "unknown"}.`);
+  }
   const answers = (body.Answer ?? []).filter((answer) => answer.type === 16);
   const records = answers
     .map((answer) => answer.data ?? "")

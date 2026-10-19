@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CircleCheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
 import {
+  canonicalDomainLinkUrl,
   dnsNameForDomainProof,
   parseDomainLinkUrl,
   wellKnownProofUrl,
@@ -25,6 +26,20 @@ type DomainInstructions = {
   steps: string[];
 };
 
+function instructionsFor(
+  hostname: string,
+  proofToken: string
+): DomainInstructions {
+  return {
+    kind: "domain",
+    hostname,
+    dnsName: dnsNameForDomainProof(hostname),
+    wellKnownUrl: wellKnownProofUrl(hostname),
+    proofToken,
+    steps: [],
+  };
+}
+
 export function DomainLinkVerifyPanel({
   url,
   savedUrlMatches,
@@ -40,6 +55,7 @@ export function DomainLinkVerifyPanel({
   disabled?: boolean;
 }) {
   const parsed = parseDomainLinkUrl(url);
+  const canonicalUrl = canonicalDomainLinkUrl(url);
   const [open, setOpen] = useState(
     () => verification?.status === "verified" || Boolean(verification)
   );
@@ -48,26 +64,38 @@ export function DomainLinkVerifyPanel({
   const [instructions, setInstructions] = useState<DomainInstructions | null>(
     () => {
       if (!parsed || !verification?.proofToken) return null;
-      return {
-        kind: "domain",
-        hostname: parsed.hostname,
-        dnsName: dnsNameForDomainProof(parsed.hostname),
-        wellKnownUrl: wellKnownProofUrl(parsed.hostname),
-        proofToken: verification.proofToken,
-        steps: [],
-      };
+      return instructionsFor(parsed.hostname, verification.proofToken);
     }
   );
 
-  const verified = verification?.status === "verified";
-  const proofToken = instructions?.proofToken || verification?.proofToken || "";
-  const dnsName =
-    instructions?.dnsName ||
-    (parsed ? dnsNameForDomainProof(parsed.hostname) : "");
-  const wellKnownUrl =
-    instructions?.wellKnownUrl ||
-    (parsed ? wellKnownProofUrl(parsed.hostname) : "");
-  const hostname = instructions?.hostname || parsed?.hostname || "";
+  const hostname = parsed?.hostname ?? "";
+  const verificationMatchesUrl =
+    Boolean(canonicalUrl) && verification?.linkUrl === canonicalUrl;
+
+  // Keep panel copy aligned when the row's URL changes without unmounting.
+  useEffect(() => {
+    setError(null);
+    if (!hostname || !verificationMatchesUrl || !verification?.proofToken) {
+      setInstructions(null);
+      return;
+    }
+    setInstructions(instructionsFor(hostname, verification.proofToken));
+    if (verification.status === "verified") setOpen(true);
+  }, [
+    hostname,
+    verificationMatchesUrl,
+    verification?.proofToken,
+    verification?.status,
+  ]);
+
+  const verified = verificationMatchesUrl && verification?.status === "verified";
+  const proofToken =
+    (instructions && instructions.hostname === hostname
+      ? instructions.proofToken
+      : "") ||
+    (verificationMatchesUrl ? (verification?.proofToken ?? "") : "");
+  const dnsName = hostname ? dnsNameForDomainProof(hostname) : "";
+  const wellKnownUrl = hostname ? wellKnownProofUrl(hostname) : "";
 
   async function prepare() {
     setBusy("prepare");
