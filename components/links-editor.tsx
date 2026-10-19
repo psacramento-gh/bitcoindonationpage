@@ -1,15 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DomainLinkVerifyPanel } from "@/components/domain-link-verify-panel";
 import { GithubLinkVerifyPanel } from "@/components/github-link-verify-panel";
 import { TextField } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { LINK_LABEL_MAX, LINKS_MAX } from "@/lib/constants";
 import {
+  canonicalDomainLinkUrl,
+  isVerifiableDomainUrl,
+} from "@/lib/link-verification/domain";
+import {
   canonicalGithubProfileUrl,
   isVerifiableGithubProfileUrl,
 } from "@/lib/link-verification/github-profile";
-import { findVerificationForUrl } from "@/lib/link-verification/match";
+import {
+  findVerificationForUrl,
+  verificationLinkKey,
+} from "@/lib/link-verification/match";
 import type { LinkVerificationManageView } from "@/lib/link-verification/types";
 import { createDraftLink, type DraftLink } from "@/lib/types";
 import type { LinkFieldErrors } from "@/lib/validation";
@@ -34,7 +42,7 @@ export function LinksEditor({
   onChange: (links: DraftLink[]) => void;
   linkErrors?: LinkFieldErrors[];
   sectionError?: string;
-  /** Manage flow can verify GitHub profiles; create shows a short note only. */
+  /** Manage flow can verify GitHub / domains; create shows a short note only. */
   verificationMode?: "none" | "create" | "manage";
   /** Saved (published) links — verification requires the URL to already be saved. */
   savedLinks?: Array<{ label: string; url: string }>;
@@ -114,9 +122,9 @@ export function LinksEditor({
 
   function upsertVerification(next: LinkVerificationManageView | null, url: string) {
     if (!onVerificationsChange) return;
-    const key = canonicalGithubProfileUrl(url);
+    const key = verificationLinkKey(url);
     const withoutCurrent = verifications.filter(
-      (item) => canonicalGithubProfileUrl(item.linkUrl) !== key
+      (item) => verificationLinkKey(item.linkUrl) !== key
     );
     if (!next) {
       onVerificationsChange(withoutCurrent);
@@ -135,10 +143,10 @@ export function LinksEditor({
           Add websites or profiles where people can find you. Each link needs a
           label and a URL.
           {verificationMode === "create"
-            ? " After publishing, you can verify GitHub profile links from Manage."
+            ? " After publishing, you can verify GitHub profiles and website domains from Manage."
             : null}
           {verificationMode === "manage"
-            ? " GitHub personal profiles can optionally be verified so donors see a connected-account badge."
+            ? " GitHub personal profiles and custom website domains can optionally be verified so donors see a connected badge."
             : null}
         </p>
       </div>
@@ -154,11 +162,23 @@ export function LinksEditor({
               verificationMode === "manage" &&
               !isLeaving &&
               isVerifiableGithubProfileUrl(link.url);
-            const draftCanonical = canonicalGithubProfileUrl(link.url);
-            const savedMatches = Boolean(
-              draftCanonical &&
+            const showDomainVerify =
+              verificationMode === "manage" &&
+              !isLeaving &&
+              !showGithubVerify &&
+              isVerifiableDomainUrl(link.url);
+            const githubCanonical = canonicalGithubProfileUrl(link.url);
+            const domainCanonical = canonicalDomainLinkUrl(link.url);
+            const githubSavedMatches = Boolean(
+              githubCanonical &&
                 savedLinks.some(
-                  (saved) => canonicalGithubProfileUrl(saved.url) === draftCanonical
+                  (saved) => canonicalGithubProfileUrl(saved.url) === githubCanonical
+                )
+            );
+            const domainSavedMatches = Boolean(
+              domainCanonical &&
+                savedLinks.some(
+                  (saved) => canonicalDomainLinkUrl(saved.url) === domainCanonical
                 )
             );
             const verification = findVerificationForUrl(verifications, link.url) ?? null;
@@ -201,7 +221,15 @@ export function LinksEditor({
                   <GithubLinkVerifyPanel
                     url={link.url}
                     pageUrl={pageUrl}
-                    savedUrlMatches={savedMatches}
+                    savedUrlMatches={githubSavedMatches}
+                    verification={verification}
+                    onVerificationChange={(next) => upsertVerification(next, link.url)}
+                  />
+                ) : null}
+                {showDomainVerify ? (
+                  <DomainLinkVerifyPanel
+                    url={link.url}
+                    savedUrlMatches={domainSavedMatches}
                     verification={verification}
                     onVerificationChange={(next) => upsertVerification(next, link.url)}
                   />

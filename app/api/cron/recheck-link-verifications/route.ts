@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { recheckDueGithubLinkVerifications } from "@/lib/link-verification/recheck";
+import { recheckDueLinkVerifications } from "@/lib/link-verification/recheck";
 
 const BATCH_SIZE = 40;
 const MAX_BATCHES = 10;
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 
   try {
     for (let i = 0; i < MAX_BATCHES; i += 1) {
-      const result = await recheckDueGithubLinkVerifications({
+      const result = await recheckDueLinkVerifications({
         now,
         limit: BATCH_SIZE,
       });

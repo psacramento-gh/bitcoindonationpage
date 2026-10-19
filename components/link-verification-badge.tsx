@@ -7,8 +7,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
-  githubVerificationBadgeLabel,
-  githubVerificationHowText,
+  verificationBadgeLabel,
+  verificationHowText,
 } from "@/lib/link-verification/labels";
 import type { LinkVerificationView } from "@/lib/link-verification/types";
 
@@ -21,12 +21,16 @@ export function LinkVerificationBadge({
 }: {
   verification: LinkVerificationView;
 }) {
-  if (verification.status !== "verified" || verification.provider !== "github") {
+  if (
+    verification.status !== "verified" ||
+    (verification.provider !== "github" && verification.provider !== "domain")
+  ) {
     return null;
   }
 
-  const label = githubVerificationBadgeLabel(verification);
-  const how = githubVerificationHowText(verification);
+  const label = verificationBadgeLabel(verification);
+  const how = verificationHowText(verification);
+  if (!label) return null;
 
   return (
     <Tooltip>

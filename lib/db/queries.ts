@@ -24,6 +24,7 @@ import {
   sessions,
 } from "@/lib/db/schema";
 import { LINK_VERIFICATION_RECHECK_MS } from "@/lib/constants";
+import { canonicalDomainLinkUrl } from "@/lib/link-verification/domain";
 import { canonicalGithubProfileUrl } from "@/lib/link-verification/github-profile";
 import { generateLinkProofToken } from "@/lib/link-verification/tokens";
 import type {
@@ -679,7 +680,8 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 function asProvider(value: string): LinkVerificationProvider | null {
-  return value === "github" ? "github" : null;
+  if (value === "github" || value === "domain") return value;
+  return null;
 }
 
 function asStatus(value: string): LinkVerificationStatus {
@@ -691,7 +693,9 @@ function asMethod(value: string | null): LinkVerificationMethod | null {
     value === "profile_link" ||
     value === "gist" ||
     value === "bio" ||
-    value === "readme"
+    value === "readme" ||
+    value === "dns_txt" ||
+    value === "well_known"
   ) {
     return value;
   }
@@ -722,16 +726,21 @@ function toLinkVerificationManageView(
   return { ...base, proofToken: row.proofToken };
 }
 
-/** Drop verifications whose URL is no longer on the page (or no longer a GitHub profile). */
+/**
+ * Drop verifications whose URL is no longer on the page (or no longer eligible
+ * for that provider — e.g. not a GitHub profile / not a custom domain).
+ */
 export async function syncLinkVerificationsForPageLinks(
   pageId: string,
   links: ExternalLink[]
 ): Promise<void> {
-  const keep = new Set(
-    links
-      .map((link) => canonicalGithubProfileUrl(link.url))
-      .filter((url): url is string => Boolean(url))
-  );
+  const keep = new Set<string>();
+  for (const link of links) {
+    const github = canonicalGithubProfileUrl(link.url);
+    if (github) keep.add(github);
+    const domain = canonicalDomainLinkUrl(link.url);
+    if (domain) keep.add(domain);
+  }
   const db = await getDb();
   const existing = await db
     .select()
@@ -994,6 +1003,26 @@ export async function listGithubVerificationsDueForRecheck(input?: {
   now?: Date;
   limit?: number;
 }): Promise<(typeof linkVerifications.$inferSelect)[]> {
+  return listProviderVerificationsDueForRecheck("github", input);
+}
+
+/**
+ * Re-check verified domain proofs that have not been checked recently.
+ */
+export async function listDomainVerificationsDueForRecheck(input?: {
+  now?: Date;
+  limit?: number;
+}): Promise<(typeof linkVerifications.$inferSelect)[]> {
+  return listProviderVerificationsDueForRecheck("domain", input);
+}
+
+async function listProviderVerificationsDueForRecheck(
+  provider: LinkVerificationProvider,
+  input?: {
+    now?: Date;
+    limit?: number;
+  }
+): Promise<(typeof linkVerifications.$inferSelect)[]> {
   const now = input?.now ?? new Date();
   const limit = input?.limit ?? 50;
   const cutoff = new Date(now.getTime() - LINK_VERIFICATION_RECHECK_MS);
@@ -1003,7 +1032,7 @@ export async function listGithubVerificationsDueForRecheck(input?: {
     .from(linkVerifications)
     .where(
       and(
-        eq(linkVerifications.provider, "github"),
+        eq(linkVerifications.provider, provider),
         eq(linkVerifications.status, "verified"),
         or(
           isNull(linkVerifications.lastCheckedAt),
@@ -1013,4 +1042,179 @@ export async function listGithubVerificationsDueForRecheck(input?: {
     )
     .orderBy(asc(linkVerifications.lastCheckedAt))
     .limit(limit);
+}
+
+/**
+ * Ensure a proof token exists for this page + domain hostname.
+ * Does not mark verified; creators publish the token then call check.
+ */
+export async function prepareDomainLinkVerification(input: {
+  pageId: string;
+  publicCode: string;
+  linkUrl: string;
+}): Promise<LinkVerificationManageView> {
+  const canonical = canonicalDomainLinkUrl(input.linkUrl);
+  if (!canonical) {
+    const error = new Error(
+      "Only custom website URLs can be verified this way (for example https://example.com)."
+    );
+    error.name = "ValidationError";
+    throw error;
+  }
+
+  const existing = await getLinkVerificationRow({
+    pageId: input.pageId,
+    provider: "domain",
+    linkUrl: canonical,
+  });
+  if (existing) {
+    const view = toLinkVerificationManageView(existing);
+    if (!view) throw new Error("Invalid verification row.");
+    return view;
+  }
+
+  const now = new Date();
+  const row = {
+    id: crypto.randomUUID(),
+    pageId: input.pageId,
+    provider: "domain",
+    linkUrl: canonical,
+    status: "unverified",
+    method: null as string | null,
+    proofToken: generateLinkProofToken(input.publicCode),
+    subjectId: null as string | null,
+    subjectLogin: null as string | null,
+    verifiedAt: null as Date | null,
+    lastCheckedAt: null as Date | null,
+    lastError: null as string | null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const db = await getDb();
+  try {
+    await db.insert(linkVerifications).values(row);
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    const raced = await getLinkVerificationRow({
+      pageId: input.pageId,
+      provider: "domain",
+      linkUrl: canonical,
+    });
+    if (!raced) throw error;
+    const view = toLinkVerificationManageView(raced);
+    if (!view) throw new Error("Invalid verification row.");
+    return view;
+  }
+  const view = toLinkVerificationManageView(row);
+  if (!view) throw new Error("Invalid verification row.");
+  return view;
+}
+
+export async function markDomainLinkVerified(input: {
+  pageId: string;
+  linkUrl: string;
+  method: Extract<LinkVerificationMethod, "dns_txt" | "well_known">;
+  hostname: string;
+}): Promise<LinkVerificationManageView> {
+  const canonical = canonicalDomainLinkUrl(input.linkUrl);
+  if (!canonical) {
+    const error = new Error("Invalid domain URL.");
+    error.name = "ValidationError";
+    throw error;
+  }
+  const now = new Date();
+  const db = await getDb();
+  const updated = await db
+    .update(linkVerifications)
+    .set({
+      status: "verified",
+      method: input.method,
+      subjectId: input.hostname,
+      subjectLogin: input.hostname,
+      verifiedAt: now,
+      lastCheckedAt: now,
+      lastError: null,
+      updatedAt: now,
+      linkUrl: canonical,
+    })
+    .where(
+      and(
+        eq(linkVerifications.pageId, input.pageId),
+        eq(linkVerifications.provider, "domain"),
+        eq(linkVerifications.linkUrl, canonical)
+      )
+    )
+    .returning();
+  const row = updated[0];
+  if (!row) {
+    const error = new Error("Prepare verification before checking.");
+    error.name = "NotFoundError";
+    throw error;
+  }
+  const view = toLinkVerificationManageView(row);
+  if (!view) throw new Error("Invalid verification row.");
+  return view;
+}
+
+export async function markDomainLinkUnverified(input: {
+  pageId: string;
+  linkUrl: string;
+  error: string;
+}): Promise<LinkVerificationManageView | null> {
+  const canonical = canonicalDomainLinkUrl(input.linkUrl);
+  if (!canonical) return null;
+  const now = new Date();
+  const db = await getDb();
+  const updated = await db
+    .update(linkVerifications)
+    .set({
+      status: "unverified",
+      method: null,
+      subjectId: null,
+      subjectLogin: null,
+      verifiedAt: null,
+      lastCheckedAt: now,
+      lastError: input.error.slice(0, 500),
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(linkVerifications.pageId, input.pageId),
+        eq(linkVerifications.provider, "domain"),
+        eq(linkVerifications.linkUrl, canonical)
+      )
+    )
+    .returning();
+  const row = updated[0];
+  if (!row) return null;
+  return toLinkVerificationManageView(row);
+}
+
+export async function touchDomainLinkCheckAttempt(input: {
+  pageId: string;
+  linkUrl: string;
+  error: string;
+}): Promise<LinkVerificationManageView | null> {
+  const canonical = canonicalDomainLinkUrl(input.linkUrl);
+  if (!canonical) return null;
+  const now = new Date();
+  const db = await getDb();
+  const updated = await db
+    .update(linkVerifications)
+    .set({
+      lastCheckedAt: now,
+      lastError: input.error.slice(0, 500),
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(linkVerifications.pageId, input.pageId),
+        eq(linkVerifications.provider, "domain"),
+        eq(linkVerifications.linkUrl, canonical)
+      )
+    )
+    .returning();
+  const row = updated[0];
+  if (!row) return null;
+  return toLinkVerificationManageView(row);
 }
