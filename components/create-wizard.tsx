@@ -306,7 +306,10 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
       ) : null}
 
       {step === 2 ? (
-        <DonationPageView page={content} />
+        <DonationPageView
+          page={content}
+          showPaymentConfirmationDisclaimer={false}
+        />
       ) : null}
 
       {step === 3 && editKey ? (
