@@ -99,10 +99,49 @@ export const adminSessions = pgTable(
   ]
 );
 
+/**
+ * Per-link external verification state (GitHub first; domain/X later).
+ * Keyed by page + canonical link URL so changing a URL drops the old badge.
+ */
+export const linkVerifications = pgTable(
+  "link_verifications",
+  {
+    id: text("id").primaryKey(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    linkUrl: text("link_url").notNull(),
+    status: text("status").notNull().default("unverified"),
+    method: text("method"),
+    proofToken: text("proof_token").notNull(),
+    subjectId: text("subject_id"),
+    subjectLogin: text("subject_login"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("link_verifications_page_provider_url_unique").on(
+      table.pageId,
+      table.provider,
+      table.linkUrl
+    ),
+    index("link_verifications_page_id_idx").on(table.pageId),
+    index("link_verifications_status_checked_idx").on(
+      table.status,
+      table.lastCheckedAt
+    ),
+  ]
+);
+
 export const schema = {
   pages,
   sessions,
   rateLimits,
   moderationEvents,
   adminSessions,
+  linkVerifications,
 };

@@ -277,6 +277,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
             onChange={(links) => update("links", links)}
             linkErrors={errors.linkErrors}
             sectionError={errors.links}
+            verificationMode="create"
           />
           <SlugField
             id="slug"

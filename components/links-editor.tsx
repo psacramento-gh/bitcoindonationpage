@@ -1,9 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { GithubLinkVerifyPanel } from "@/components/github-link-verify-panel";
 import { TextField } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { LINK_LABEL_MAX, LINKS_MAX } from "@/lib/constants";
+import {
+  canonicalGithubProfileUrl,
+  isVerifiableGithubProfileUrl,
+} from "@/lib/link-verification/github-profile";
+import { findVerificationForUrl } from "@/lib/link-verification/match";
+import type { LinkVerificationManageView } from "@/lib/link-verification/types";
 import { createDraftLink, type DraftLink } from "@/lib/types";
 import type { LinkFieldErrors } from "@/lib/validation";
 import { cn } from "@/lib/utils";
@@ -17,11 +24,21 @@ export function LinksEditor({
   onChange,
   linkErrors = [],
   sectionError,
+  verificationMode = "none",
+  savedLinks = [],
+  verifications = [],
+  onVerificationsChange,
 }: {
   links: DraftLink[];
   onChange: (links: DraftLink[]) => void;
   linkErrors?: LinkFieldErrors[];
   sectionError?: string;
+  /** Manage flow can verify GitHub profiles; create shows a short note only. */
+  verificationMode?: "none" | "create" | "manage";
+  /** Saved (published) links — verification requires the URL to already be saved. */
+  savedLinks?: Array<{ label: string; url: string }>;
+  verifications?: LinkVerificationManageView[];
+  onVerificationsChange?: (next: LinkVerificationManageView[]) => void;
 }) {
   const [seededIds] = useState(() => new Set(links.map((link) => link.id)));
   const [ghosts, setGhosts] = useState<DraftLink[]>([]);
@@ -92,6 +109,19 @@ export function LinksEditor({
     removeTimers.current.set(id, timer);
   }
 
+  function upsertVerification(next: LinkVerificationManageView | null, url: string) {
+    if (!onVerificationsChange) return;
+    const key = canonicalGithubProfileUrl(url);
+    const withoutCurrent = verifications.filter(
+      (item) => canonicalGithubProfileUrl(item.linkUrl) !== key
+    );
+    if (!next) {
+      onVerificationsChange(withoutCurrent);
+      return;
+    }
+    onVerificationsChange([...withoutCurrent, next]);
+  }
+
   return (
     <section className="grid gap-4" aria-labelledby="links-heading">
       <div className="grid gap-1">
@@ -101,6 +131,12 @@ export function LinksEditor({
         <p className="text-sm text-muted-foreground">
           Add websites or profiles where people can find you. Each link needs a
           label and a URL.
+          {verificationMode === "create"
+            ? " After publishing, you can verify GitHub profile links from Manage."
+            : null}
+          {verificationMode === "manage"
+            ? " GitHub personal profiles can optionally be verified so donors see a connected-account badge."
+            : null}
         </p>
       </div>
 
@@ -111,6 +147,18 @@ export function LinksEditor({
             const errors = parentIndex >= 0 ? (linkErrors[parentIndex] ?? {}) : {};
             const isNew = !seededIds.has(link.id);
             const isLeaving = ghostIds.has(link.id) && parentIndex < 0;
+            const showGithubVerify =
+              verificationMode === "manage" &&
+              !isLeaving &&
+              isVerifiableGithubProfileUrl(link.url);
+            const draftCanonical = canonicalGithubProfileUrl(link.url);
+            const savedMatches = Boolean(
+              draftCanonical &&
+                savedLinks.some(
+                  (saved) => canonicalGithubProfileUrl(saved.url) === draftCanonical
+                )
+            );
+            const verification = findVerificationForUrl(verifications, link.url) ?? null;
             return (
               <li
                 key={link.id}
@@ -146,6 +194,14 @@ export function LinksEditor({
                     placeholder="https://example.com"
                   />
                 </div>
+                {showGithubVerify ? (
+                  <GithubLinkVerifyPanel
+                    url={link.url}
+                    savedUrlMatches={savedMatches}
+                    verification={verification}
+                    onVerificationChange={(next) => upsertVerification(next, link.url)}
+                  />
+                ) : null}
                 <div>
                   <Button
                     type="button"

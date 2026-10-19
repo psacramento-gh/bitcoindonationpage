@@ -5,7 +5,10 @@ import { DonationPageView } from "@/components/donation-page-view";
 import { ExpiredPageNotice } from "@/components/expired-page-notice";
 import { SHELL_INNER_CLASS } from "@/components/site-chrome";
 import { APP_NAME } from "@/lib/constants";
-import { getPageByPublicCode } from "@/lib/db/queries";
+import {
+  getPageByPublicCode,
+  listLinkVerificationsForPage,
+} from "@/lib/db/queries";
 import {
   donationPageDocumentTitle,
   isPageDeactivated,
@@ -79,10 +82,15 @@ export default async function PublicDonationPage({ params }: Props) {
     );
   }
   const sharePageUrl = publicPageUrl(page.publicCode, page.slug);
+  const linkVerifications = await listLinkVerificationsForPage(page.id);
   return (
     <div className={SHELL_INNER_CLASS}>
       <div className="grid gap-8">
-        <DonationPageView page={page} sharePageUrl={sharePageUrl} />
+        <DonationPageView
+          page={page}
+          sharePageUrl={sharePageUrl}
+          linkVerifications={linkVerifications}
+        />
         <p className="text-xs text-muted-foreground">
           {APP_NAME} does not process, track, or confirm payments.
         </p>

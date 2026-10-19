@@ -1,4 +1,16 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import {
   editKeyVerifier,
   hallmarkIdentityFromEditKey,
@@ -6,10 +18,21 @@ import {
 import { getDb } from "@/lib/db";
 import {
   adminSessions,
+  linkVerifications,
   moderationEvents,
   pages,
   sessions,
 } from "@/lib/db/schema";
+import { LINK_VERIFICATION_RECHECK_MS } from "@/lib/constants";
+import { canonicalGithubProfileUrl } from "@/lib/link-verification/github-profile";
+import { generateLinkProofToken } from "@/lib/link-verification/tokens";
+import type {
+  LinkVerificationManageView,
+  LinkVerificationMethod,
+  LinkVerificationProvider,
+  LinkVerificationStatus,
+  LinkVerificationView,
+} from "@/lib/link-verification/types";
 import { escapeLikePattern, normalizePageStatus, PAGE_STATUS } from "@/lib/moderation";
 import { lifecycleDeadlinesFrom } from "@/lib/page-lifecycle";
 import { generatePublicCode } from "@/lib/slugs";
@@ -243,6 +266,7 @@ export async function updatePage(
       updatedAt: now,
     })
     .where(eq(pages.id, pageId));
+  await syncLinkVerificationsForPageLinks(pageId, content.links);
   const updated = await getPageById(pageId);
   if (!updated) throw new Error("Page not found.");
   return updated;
@@ -250,6 +274,7 @@ export async function updatePage(
 
 export async function deletePage(pageId: string): Promise<void> {
   const db = await getDb();
+  await db.delete(linkVerifications).where(eq(linkVerifications.pageId, pageId));
   await db.delete(moderationEvents).where(eq(moderationEvents.pageId, pageId));
   await db.delete(sessions).where(eq(sessions.pageId, pageId));
   await db.delete(pages).where(eq(pages.id, pageId));
@@ -646,4 +671,300 @@ function isUniqueViolation(error: unknown): boolean {
     message.toLowerCase().includes("unique") ||
     message.toLowerCase().includes("duplicate")
   );
+}
+
+function asProvider(value: string): LinkVerificationProvider | null {
+  return value === "github" ? "github" : null;
+}
+
+function asStatus(value: string): LinkVerificationStatus {
+  return value === "verified" ? "verified" : "unverified";
+}
+
+function asMethod(value: string | null): LinkVerificationMethod | null {
+  if (value === "gist" || value === "bio" || value === "readme") return value;
+  return null;
+}
+
+function toLinkVerificationView(
+  row: typeof linkVerifications.$inferSelect
+): LinkVerificationView | null {
+  const provider = asProvider(row.provider);
+  if (!provider) return null;
+  return {
+    linkUrl: row.linkUrl,
+    provider,
+    status: asStatus(row.status),
+    method: asMethod(row.method),
+    subjectLogin: row.subjectLogin,
+    verifiedAt: row.verifiedAt,
+    lastCheckedAt: row.lastCheckedAt,
+  };
+}
+
+function toLinkVerificationManageView(
+  row: typeof linkVerifications.$inferSelect
+): LinkVerificationManageView | null {
+  const base = toLinkVerificationView(row);
+  if (!base) return null;
+  return { ...base, proofToken: row.proofToken };
+}
+
+/** Drop verifications whose URL is no longer on the page (or no longer a GitHub profile). */
+export async function syncLinkVerificationsForPageLinks(
+  pageId: string,
+  links: ExternalLink[]
+): Promise<void> {
+  const keep = new Set(
+    links
+      .map((link) => canonicalGithubProfileUrl(link.url))
+      .filter((url): url is string => Boolean(url))
+  );
+  const db = await getDb();
+  const existing = await db
+    .select()
+    .from(linkVerifications)
+    .where(eq(linkVerifications.pageId, pageId));
+  const staleIds = existing
+    .filter((row) => !keep.has(row.linkUrl))
+    .map((row) => row.id);
+  if (staleIds.length === 0) return;
+  await db.delete(linkVerifications).where(inArray(linkVerifications.id, staleIds));
+}
+
+export async function listLinkVerificationsForPage(
+  pageId: string
+): Promise<LinkVerificationView[]> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(linkVerifications)
+    .where(
+      and(
+        eq(linkVerifications.pageId, pageId),
+        eq(linkVerifications.status, "verified")
+      )
+    );
+  return rows.flatMap((row) => {
+    const view = toLinkVerificationView(row);
+    return view ? [view] : [];
+  });
+}
+
+export async function listLinkVerificationsForManage(
+  pageId: string
+): Promise<LinkVerificationManageView[]> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(linkVerifications)
+    .where(eq(linkVerifications.pageId, pageId));
+  return rows.flatMap((row) => {
+    const view = toLinkVerificationManageView(row);
+    return view ? [view] : [];
+  });
+}
+
+export async function getLinkVerificationRow(input: {
+  pageId: string;
+  provider: LinkVerificationProvider;
+  linkUrl: string;
+}) {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(linkVerifications)
+    .where(
+      and(
+        eq(linkVerifications.pageId, input.pageId),
+        eq(linkVerifications.provider, input.provider),
+        eq(linkVerifications.linkUrl, input.linkUrl)
+      )
+    )
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+/**
+ * Ensure a proof token exists for this page + GitHub profile URL.
+ * Does not mark verified; creators publish the token then call check.
+ */
+export async function prepareGithubLinkVerification(input: {
+  pageId: string;
+  publicCode: string;
+  linkUrl: string;
+}): Promise<LinkVerificationManageView> {
+  const canonical = canonicalGithubProfileUrl(input.linkUrl);
+  if (!canonical) {
+    const error = new Error(
+      "Only personal GitHub profile URLs can be verified."
+    );
+    error.name = "ValidationError";
+    throw error;
+  }
+
+  const existing = await getLinkVerificationRow({
+    pageId: input.pageId,
+    provider: "github",
+    linkUrl: canonical,
+  });
+  if (existing) {
+    const view = toLinkVerificationManageView(existing);
+    if (!view) throw new Error("Invalid verification row.");
+    return view;
+  }
+
+  const now = new Date();
+  const row = {
+    id: crypto.randomUUID(),
+    pageId: input.pageId,
+    provider: "github",
+    linkUrl: canonical,
+    status: "unverified",
+    method: null as string | null,
+    proofToken: generateLinkProofToken(input.publicCode),
+    subjectId: null as string | null,
+    subjectLogin: null as string | null,
+    verifiedAt: null as Date | null,
+    lastCheckedAt: null as Date | null,
+    lastError: null as string | null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const db = await getDb();
+  try {
+    await db.insert(linkVerifications).values(row);
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    const raced = await getLinkVerificationRow({
+      pageId: input.pageId,
+      provider: "github",
+      linkUrl: canonical,
+    });
+    if (!raced) throw error;
+    const view = toLinkVerificationManageView(raced);
+    if (!view) throw new Error("Invalid verification row.");
+    return view;
+  }
+  const view = toLinkVerificationManageView(row);
+  if (!view) throw new Error("Invalid verification row.");
+  return view;
+}
+
+export async function markGithubLinkVerified(input: {
+  pageId: string;
+  linkUrl: string;
+  method: LinkVerificationMethod;
+  subjectId: string;
+  subjectLogin: string;
+}): Promise<LinkVerificationManageView> {
+  const canonical = canonicalGithubProfileUrl(input.linkUrl);
+  if (!canonical) {
+    const error = new Error("Invalid GitHub profile URL.");
+    error.name = "ValidationError";
+    throw error;
+  }
+  const now = new Date();
+  const db = await getDb();
+  const updated = await db
+    .update(linkVerifications)
+    .set({
+      status: "verified",
+      method: input.method,
+      subjectId: input.subjectId,
+      subjectLogin: input.subjectLogin,
+      verifiedAt: now,
+      lastCheckedAt: now,
+      lastError: null,
+      updatedAt: now,
+      // Keep link_url aligned with the account we actually checked.
+      linkUrl: canonical,
+    })
+    .where(
+      and(
+        eq(linkVerifications.pageId, input.pageId),
+        eq(linkVerifications.provider, "github"),
+        eq(linkVerifications.linkUrl, canonical)
+      )
+    )
+    .returning();
+  const row = updated[0];
+  if (!row) {
+    const error = new Error("Prepare verification before checking.");
+    error.name = "NotFoundError";
+    throw error;
+  }
+  const view = toLinkVerificationManageView(row);
+  if (!view) throw new Error("Invalid verification row.");
+  return view;
+}
+
+export async function markGithubLinkUnverified(input: {
+  pageId: string;
+  linkUrl: string;
+  error: string;
+}): Promise<LinkVerificationManageView | null> {
+  const canonical = canonicalGithubProfileUrl(input.linkUrl);
+  if (!canonical) return null;
+  const now = new Date();
+  const db = await getDb();
+  const updated = await db
+    .update(linkVerifications)
+    .set({
+      status: "unverified",
+      method: null,
+      subjectId: null,
+      subjectLogin: null,
+      verifiedAt: null,
+      lastCheckedAt: now,
+      lastError: input.error.slice(0, 500),
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(linkVerifications.pageId, input.pageId),
+        eq(linkVerifications.provider, "github"),
+        eq(linkVerifications.linkUrl, canonical)
+      )
+    )
+    .returning();
+  const row = updated[0];
+  if (!row) return null;
+  return toLinkVerificationManageView(row);
+}
+
+export type RecheckLinkVerificationsResult = {
+  checked: number;
+  downgraded: number;
+  stillVerified: number;
+  attempted: number;
+};
+
+/**
+ * Re-check verified GitHub proofs that have not been checked recently.
+ * Downgrades when the proof token is no longer present.
+ */
+export async function listGithubVerificationsDueForRecheck(input?: {
+  now?: Date;
+  limit?: number;
+}): Promise<(typeof linkVerifications.$inferSelect)[]> {
+  const now = input?.now ?? new Date();
+  const limit = input?.limit ?? 50;
+  const cutoff = new Date(now.getTime() - LINK_VERIFICATION_RECHECK_MS);
+  const db = await getDb();
+  return db
+    .select()
+    .from(linkVerifications)
+    .where(
+      and(
+        eq(linkVerifications.provider, "github"),
+        eq(linkVerifications.status, "verified"),
+        or(
+          isNull(linkVerifications.lastCheckedAt),
+          lte(linkVerifications.lastCheckedAt, cutoff)
+        )
+      )
+    )
+    .orderBy(asc(linkVerifications.lastCheckedAt))
+    .limit(limit);
 }

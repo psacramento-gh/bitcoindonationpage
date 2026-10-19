@@ -1,5 +1,6 @@
 import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
+import { LinkVerificationBadge } from "@/components/link-verification-badge";
 import { PaymentIdentifierCard } from "@/components/payment-identifier-card";
 import { SharePageButton } from "@/components/share-page-button";
 import { formatBip353Display } from "@/lib/bip353";
@@ -10,6 +11,8 @@ import {
   linkDomainLabel,
   linkSiteFromUrl,
 } from "@/lib/external-links";
+import { findVerificationForUrl } from "@/lib/link-verification/match";
+import type { LinkVerificationView } from "@/lib/link-verification/types";
 import { paymentConfirmationDisclaimer } from "@/lib/page-lifecycle";
 import { PAYMENT_METHODS, type PaymentMethodCopy } from "@/lib/payment-methods";
 import type { PageContent } from "@/lib/types";
@@ -34,6 +37,7 @@ export function DonationPageView({
   viewFullPageUrl,
   sharePageUrl,
   showPaymentConfirmationDisclaimer = true,
+  linkVerifications = [],
 }: {
   page: DonationPageViewPage;
   headingLevel?: 1 | 2 | "none";
@@ -47,6 +51,10 @@ export function DonationPageView({
    * first publish, when no confirmation date exists yet but publishing will set one.
    */
   showPaymentConfirmationDisclaimer?: boolean;
+  /**
+   * Server-verified link states. Embeds must omit this (no verification badges).
+   */
+  linkVerifications?: LinkVerificationView[];
 }) {
   const embed = variant === "embed";
   const show = embed
@@ -140,8 +148,12 @@ export function DonationPageView({
             {links.map((link) => {
               const site = linkSiteFromUrl(link.url);
               const domain = linkDomainLabel(link.url);
+              const verification =
+                variant === "embed"
+                  ? undefined
+                  : findVerificationForUrl(linkVerifications, link.url);
               return (
-                <li key={`${link.label}-${link.url}`}>
+                <li key={`${link.label}-${link.url}`} className="grid gap-1">
                   <a
                     href={link.url}
                     target="_blank"
@@ -158,6 +170,11 @@ export function DonationPageView({
                       </span>
                     </span>
                   </a>
+                  {verification?.status === "verified" ? (
+                    <div className="pl-10">
+                      <LinkVerificationBadge verification={verification} />
+                    </div>
+                  ) : null}
                 </li>
               );
             })}
