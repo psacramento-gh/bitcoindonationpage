@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { CircleCheckIcon } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -12,6 +12,10 @@ import {
 } from "@/lib/link-verification/labels";
 import type { LinkVerificationView } from "@/lib/link-verification/types";
 
+/**
+ * Compact verified seal shown beside an external link.
+ * Uses a checkmark so the state is obvious at a glance; tooltip explains how.
+ */
 export function LinkVerificationBadge({
   verification,
 }: {
@@ -27,19 +31,16 @@ export function LinkVerificationBadge({
   return (
     <Tooltip>
       <TooltipTrigger
-        className="inline-flex max-w-full cursor-default"
+        type="button"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-foreground/25 bg-foreground/5 px-1.5 py-0.5 text-[11px] font-medium text-foreground outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`${label}. How was this verified?`}
       >
-        <Badge
-          variant="secondary"
-          className="h-auto max-w-full whitespace-normal px-2 py-0.5 text-[11px] font-medium leading-snug"
-        >
-          {label}
-        </Badge>
+        <CircleCheckIcon className="size-3.5 shrink-0" aria-hidden />
+        <span>Verified</span>
       </TooltipTrigger>
       <TooltipContent side="bottom" align="start" className="max-w-sm text-left">
         <span className="grid gap-1">
-          <span className="font-medium">How was this verified?</span>
+          <span className="font-medium">{label}</span>
           <span>{how}</span>
         </span>
       </TooltipContent>

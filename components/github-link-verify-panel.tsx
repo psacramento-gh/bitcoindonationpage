@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CircleCheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
@@ -136,7 +137,8 @@ export function GithubLinkVerifyPanel({
     <div className="grid gap-2 rounded-lg bg-muted/40 px-3 py-3">
       <div className="flex flex-wrap items-center gap-2">
         {verified && verification ? (
-          <p className="text-xs font-medium text-foreground">
+          <p className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+            <CircleCheckIcon className="size-3.5 shrink-0" aria-hidden />
             {githubVerificationBadgeLabel(verification)}
           </p>
         ) : (

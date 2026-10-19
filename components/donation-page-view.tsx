@@ -153,28 +153,42 @@ export function DonationPageView({
                   ? undefined
                   : findVerificationForUrl(linkVerifications, link.url);
               return (
-                <li key={`${link.label}-${link.url}`} className="grid gap-1">
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-start gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/60"
-                  >
-                    <span className="mt-0.5 text-muted-foreground">
+                <li key={`${link.label}-${link.url}`}>
+                  <div className="flex items-start gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/60">
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-0.5 text-muted-foreground"
+                      aria-hidden
+                      tabIndex={-1}
+                    >
                       <ExternalLinkSiteIcon site={site} />
-                    </span>
-                    <span className="grid min-w-0 gap-0.5">
-                      <span className="truncate text-sm font-medium">{link.label}</span>
-                      <span className="truncate text-xs text-muted-foreground">
+                    </a>
+                    <div className="grid min-w-0 flex-1 gap-0.5">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <a
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="truncate text-sm font-medium hover:underline"
+                        >
+                          {link.label}
+                        </a>
+                        {verification?.status === "verified" ? (
+                          <LinkVerificationBadge verification={verification} />
+                        ) : null}
+                      </div>
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="truncate text-xs text-muted-foreground hover:underline"
+                      >
                         {domain}
-                      </span>
-                    </span>
-                  </a>
-                  {verification?.status === "verified" ? (
-                    <div className="pl-10">
-                      <LinkVerificationBadge verification={verification} />
+                      </a>
                     </div>
-                  ) : null}
+                  </div>
                 </li>
               );
             })}
