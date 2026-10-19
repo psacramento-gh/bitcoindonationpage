@@ -31,6 +31,15 @@ function statusBadge(page: AdminPageSummary) {
   return <Badge variant="secondary">Active</Badge>;
 }
 
+function reportsBadge(count: number) {
+  if (count <= 0) return null;
+  return (
+    <Badge variant="destructive">
+      {count === 1 ? "1 report" : `${count} reports`}
+    </Badge>
+  );
+}
+
 export function AdminPagesTable({ pages }: { pages: AdminPageSummary[] }) {
   const router = useRouter();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -181,7 +190,12 @@ export function AdminPagesTable({ pages }: { pages: AdminPageSummary[] }) {
                 <TableCell className="text-muted-foreground">
                   {formatModerationDate(page.updatedAt)}
                 </TableCell>
-                <TableCell>{statusBadge(page)}</TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {statusBadge(page)}
+                    {reportsBadge(page.openReportCount)}
+                  </div>
+                </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-2">
                     <Button

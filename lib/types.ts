@@ -65,6 +65,8 @@ export type AdminPageSummary = {
   paymentDetailsConfirmedAt: Date | null;
   confirmationDueAt: Date | null;
   deleteAfterAt: Date | null;
+  /** Open + reviewing reports awaiting operator attention. */
+  openReportCount: number;
 };
 
 export type AdminPageDetail = PublicPage & {

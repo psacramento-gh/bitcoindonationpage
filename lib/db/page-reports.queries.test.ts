@@ -10,6 +10,7 @@ import {
   getPageReportForAdmin,
   listPageReportsForAdmin,
   listPageReportsForPage,
+  listPagesForAdmin,
   updatePageReportStatus,
 } from "@/lib/db/queries";
 import type { PageContent } from "@/lib/types";
@@ -87,5 +88,13 @@ describe("page report queries", () => {
     const forPage = await listPageReportsForPage(page.id);
     expect(forPage.map((row) => row.id)).toEqual([report.id]);
     expect(forPage[0]?.status).toBe("dismissed");
+
+    // Dismissed reports should not surface as attention badges on the pages list.
+    const adminRows = await listPagesForAdmin({ q: page.publicCode });
+    expect(adminRows.find((row) => row.id === page.id)?.openReportCount).toBe(0);
+
+    await updatePageReportStatus(report.id, "open");
+    const withOpen = await listPagesForAdmin({ q: page.publicCode });
+    expect(withOpen.find((row) => row.id === page.id)?.openReportCount).toBe(1);
   });
 });

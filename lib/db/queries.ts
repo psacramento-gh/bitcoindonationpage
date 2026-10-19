@@ -112,6 +112,7 @@ function toAdminSummary(row: {
   paymentDetailsConfirmedAt: Date | null;
   confirmationDueAt: Date | null;
   deleteAfterAt: Date | null;
+  openReportCount?: number;
 }): AdminPageSummary {
   return {
     id: row.id,
@@ -124,7 +125,33 @@ function toAdminSummary(row: {
     paymentDetailsConfirmedAt: row.paymentDetailsConfirmedAt ?? null,
     confirmationDueAt: row.confirmationDueAt ?? null,
     deleteAfterAt: row.deleteAfterAt ?? null,
+    openReportCount: row.openReportCount ?? 0,
   };
+}
+
+async function countOpenReportsByPageIds(
+  pageIds: string[]
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (pageIds.length === 0) return counts;
+  const db = await getDb();
+  const rows = await db
+    .select({
+      pageId: pageReports.pageId,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(pageReports)
+    .where(
+      and(
+        inArray(pageReports.pageId, pageIds),
+        inArray(pageReports.status, ["open", "reviewing"])
+      )
+    )
+    .groupBy(pageReports.pageId);
+  for (const row of rows) {
+    counts.set(row.pageId, Number(row.count) || 0);
+  }
+  return counts;
 }
 
 function toModerationEvent(row: typeof moderationEvents.$inferSelect): ModerationEvent {
@@ -415,7 +442,13 @@ export async function listPagesForAdmin(input: {
     .from(pages)
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(desc(pages.createdAt));
-  return rows.map(toAdminSummary);
+  const openCounts = await countOpenReportsByPageIds(rows.map((row) => row.id));
+  return rows.map((row) =>
+    toAdminSummary({
+      ...row,
+      openReportCount: openCounts.get(row.id) ?? 0,
+    })
+  );
 }
 
 export async function getAdminPage(pageId: string): Promise<AdminPageDetail | null> {
