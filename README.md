@@ -61,7 +61,17 @@ Tables (`pages`, `sessions`, `rate_limits`, `moderation_events`, `admin_sessions
 
 Donation pages require explicit payment-details confirmation every 12 months. Unconfirmed pages become inactive, then eligible for permanent deletion after 18 months. The daily Vercel Cron job at `/api/cron/cleanup-pages` (see `vercel.json`) performs that deletion. Configure `CRON_SECRET` as above before relying on automatic cleanup.
 
-Protect write routes with Vercel WAF rate limits and BotID Deep Analysis in the project Firewall settings. Application-level rate limits are also configurable through environment variables.
+### Bot protection (application BotID)
+
+`POST /api/pages` and `POST /api/visit` run Vercel **BotID** in application code (`checkBotId` / `initBotId`). That is separate from Firewall managed rules such as **Bot Protection** and **AI Bots**. Turning those dashboard toggles off does **not** disable publish/visit checks.
+
+| Goal | What to do |
+| --- | --- |
+| Block automated clients (default) | Leave `BOTID_DISABLED` unset (and leave `NEXT_PUBLIC_BOTID_DISABLED` unset). |
+| Allow agents for testing | Set `BOTID_DISABLED=1` (and ideally `NEXT_PUBLIC_BOTID_DISABLED=1`), then redeploy. Prefer Preview over Production. |
+| Keep protection on, but let one test harness through | Set `BOTID_BYPASS_SECRET` and send header `x-botid-bypass: <secret>`. |
+
+Application-level rate limits remain configurable through environment variables. Optional WAF rate limits in the Vercel Firewall are an additional layer, not a substitute for BotID.
 
 ## Admin moderation
 

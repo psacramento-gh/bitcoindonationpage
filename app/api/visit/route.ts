@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { assertHumanRequest } from "@/lib/bot-protection";
+import { assertHumanRequest, BOT_DENIED_MESSAGE } from "@/lib/bot-protection";
 import { editKeyVerifier } from "@/lib/crypto";
 import { getPageByVerifier } from "@/lib/db/queries";
 import { isAllowedOrigin, requestIp } from "@/lib/http";
@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     if (!isAllowedOrigin(request)) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
-    await assertHumanRequest();
+    await assertHumanRequest(request);
     await enforceRateLimit("visit", requestIp(request.headers));
     const body = (await request.json()) as { editKey?: string };
     const editKey = body.editKey?.trim() ?? "";
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 429 });
     }
     if (error instanceof Error && error.name === "BotDeniedError") {
-      return NextResponse.json({ error: "Access denied." }, { status: 403 });
+      return NextResponse.json({ error: BOT_DENIED_MESSAGE }, { status: 403 });
     }
     return NextResponse.json(
       { error: "Something went wrong. Please try again." },
