@@ -14,7 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { INTRO_MAX, TERMS_VERSION, TITLE_MAX } from "@/lib/constants";
+import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey } from "@/lib/crypto";
 import { generatePublicCode, slugFormatError } from "@/lib/slugs";
 import {
@@ -56,7 +56,15 @@ function VisitPagePendingDot() {
 
 type Step = 0 | 1 | 2 | 3 | 4;
 
-export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
+export function CreateWizard({
+  baseUrl = "",
+  termsVersion,
+  privacyVersion,
+}: {
+  baseUrl?: string;
+  termsVersion: string;
+  privacyVersion: string;
+}) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousStepRef = useRef<Step | null>(null);
   const [step, setStep] = useState<Step>(0);
@@ -186,7 +194,8 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
           acknowledged: true,
           paymentDetailsAcknowledged: true,
           termsAccepted: true,
-          termsVersion: TERMS_VERSION,
+          termsVersion,
+          privacyVersion,
           publicCode,
         }),
       });

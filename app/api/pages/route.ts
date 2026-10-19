@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { assertHumanRequest, BOT_DENIED_MESSAGE } from "@/lib/bot-protection";
-import { TERMS_VERSION } from "@/lib/constants";
 import { createPage } from "@/lib/db/queries";
 import { isAllowedOrigin } from "@/lib/http";
+import { getCurrentLegalVersions } from "@/lib/legal";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { requestIp } from "@/lib/http";
 import { draftToContent, type PageDraft } from "@/lib/types";
@@ -30,6 +30,7 @@ export async function POST(request: Request) {
       paymentDetailsAcknowledged?: boolean;
       termsAccepted?: boolean;
       termsVersion?: string;
+      privacyVersion?: string;
       publicCode?: string;
     };
     if (body.acknowledged !== true) {
@@ -50,7 +51,12 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    if (body.termsAccepted !== true || body.termsVersion !== TERMS_VERSION) {
+    const current = await getCurrentLegalVersions();
+    if (
+      body.termsAccepted !== true ||
+      body.termsVersion !== current.termsVersion ||
+      body.privacyVersion !== current.privacyVersion
+    ) {
       return NextResponse.json(
         {
           error:
@@ -83,7 +89,8 @@ export async function POST(request: Request) {
       content,
       editKey: body.editKey,
       publicCode: preferredCode || undefined,
-      termsVersion: TERMS_VERSION,
+      termsVersion: current.termsVersion,
+      privacyVersion: current.privacyVersion,
     });
     return NextResponse.json({
       publicCode: page.publicCode,

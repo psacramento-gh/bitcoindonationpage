@@ -2,6 +2,7 @@ import { drizzle as drizzlePg } from "drizzle-orm/postgres-js";
 import { backfillPublicCodes } from "@/lib/db/backfill-public-codes";
 import { schema } from "@/lib/db/schema";
 import { SCHEMA_SQL } from "@/lib/db/sql";
+import { ensureLegalDocumentsSeeded } from "@/lib/db/seed-legal";
 
 type AppDb = ReturnType<typeof drizzlePg<typeof schema>>;
 
@@ -38,6 +39,7 @@ async function createPostgresDb(url: string) {
   }
   const db = drizzlePg(client, { schema });
   await backfillPublicCodes(db);
+  await ensureLegalDocumentsSeeded(db);
   return db;
 }
 
@@ -54,6 +56,7 @@ async function createPgliteDb(): Promise<AppDb> {
   await client.exec(SCHEMA_SQL);
   const db = drizzle(client, { schema }) as unknown as AppDb;
   await backfillPublicCodes(db);
+  await ensureLegalDocumentsSeeded(db);
   return db;
 }
 

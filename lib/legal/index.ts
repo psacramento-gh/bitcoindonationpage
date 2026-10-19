@@ -1,15 +1,15 @@
+export { formatLegalPublishedAt } from "@/lib/legal/format";
+export { privacyPath, termsPath, legalPath } from "@/lib/legal/paths";
 export {
-  privacyDocumentPath,
-  renderPrivacyVersion,
-  renderTermsVersion,
-  resolveLegalVersion,
-  termsDocumentPath,
-} from "@/lib/legal/documents";
+  getCurrentLegalDocument,
+  getCurrentLegalVersions,
+  getLegalDocument,
+  listLegalDocuments,
+  publishLegalDocument,
+} from "@/lib/legal/queries";
 export {
-  currentLegalVersion,
-  isLegalVersion,
-  LEGAL_VERSIONS,
-  privacyPath,
-  termsPath,
-  type LegalVersion,
-} from "@/lib/legal/versions";
+  LEGAL_DOCUMENT_KINDS,
+  isLegalDocumentKind,
+  type LegalDocument,
+  type LegalDocumentKind,
+} from "@/lib/legal/types";

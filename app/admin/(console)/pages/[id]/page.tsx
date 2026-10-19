@@ -175,15 +175,7 @@ export default async function AdminPageDetailPage({ params }: Props) {
                       rel="noopener noreferrer"
                       className="font-medium text-primary underline-offset-4 hover:underline"
                     >
-                      Terms of service
-                    </a>
-                    <a
-                      href={privacyPath(page.termsVersion)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                      Privacy policy
+                      View Terms of service
                     </a>
                   </span>
                 ) : (
@@ -192,7 +184,27 @@ export default async function AdminPageDetailPage({ params }: Props) {
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Terms accepted</dt>
+              <dt className="text-muted-foreground">Privacy version</dt>
+              <dd>
+                {page.privacyVersion ? (
+                  <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span>{page.privacyVersion}</span>
+                    <a
+                      href={privacyPath(page.privacyVersion)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      View Privacy policy
+                    </a>
+                  </span>
+                ) : (
+                  "Not recorded"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Accepted</dt>
               <dd>
                 {page.termsAcceptedAt
                   ? formatLifecycleDate(page.termsAcceptedAt)

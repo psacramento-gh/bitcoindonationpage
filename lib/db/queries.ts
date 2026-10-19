@@ -86,6 +86,7 @@ function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
     deleteAfterAt: row.deleteAfterAt ?? null,
     termsAcceptedAt: row.termsAcceptedAt ?? null,
     termsVersion: row.termsVersion ?? null,
+    privacyVersion: row.privacyVersion ?? null,
   };
 }
 
@@ -145,6 +146,7 @@ export async function createPage(input: {
   /** Optional client-chosen code (must already be format-valid). */
   publicCode?: string;
   termsVersion: string;
+  privacyVersion: string;
 }): Promise<PublicPage> {
   const db = await getDb();
   const now = new Date();
@@ -172,6 +174,7 @@ export async function createPage(input: {
     deleteAfterAt: lifecycle.deleteAfterAt,
     termsAcceptedAt: now,
     termsVersion: input.termsVersion,
+    privacyVersion: input.privacyVersion,
     createdAt: now,
     updatedAt: now,
   };

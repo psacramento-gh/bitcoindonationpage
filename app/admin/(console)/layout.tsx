@@ -12,9 +12,17 @@ export default async function AdminConsoleLayout({
   return (
     <div className="grid gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/admin" className="text-sm font-medium tracking-tight">
-          Admin
-        </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link href="/admin" className="text-sm font-medium tracking-tight">
+            Admin
+          </Link>
+          <Link
+            href="/admin/legal"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Legal
+          </Link>
+        </div>
         <AdminLogoutButton />
       </div>
       {children}

@@ -1,26 +1,26 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SHELL_INNER_CLASS } from "@/components/site-chrome";
-import {
-  currentLegalVersion,
-  privacyPath,
-  termsPath,
-  type LegalVersion,
-} from "@/lib/legal";
+import { formatLegalPublishedAt } from "@/lib/legal/format";
+import { privacyPath, termsPath } from "@/lib/legal/paths";
+import type { LegalDocumentKind } from "@/lib/legal/types";
 
 export function LegalDocumentShell({
   kind,
   version,
+  currentVersion,
+  publishedAt,
   children,
   gapClassName = "gap-8",
 }: {
-  kind: "terms" | "privacy";
-  version: LegalVersion;
+  kind: LegalDocumentKind;
+  version: string;
+  currentVersion: string;
+  publishedAt: Date;
   children: ReactNode;
   gapClassName?: string;
 }) {
-  const current = currentLegalVersion();
-  const isCurrent = version === current;
+  const isCurrent = version === currentVersion;
   const currentHref = kind === "terms" ? termsPath() : privacyPath();
 
   return (
@@ -41,6 +41,7 @@ export function LegalDocumentShell({
             </Link>
           </>
         )}
+        <span> · Updated {formatLegalPublishedAt(publishedAt)}</span>
       </p>
       {children}
     </article>
