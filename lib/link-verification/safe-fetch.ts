@@ -170,18 +170,6 @@ export async function safeFetchText(input: {
     };
   }
 
-  const resolved = await resolvePublicHostnameAddresses(
-    parsed.hostname,
-    input.resolveHostname
-  );
-  if (!resolved.ok) {
-    return {
-      ok: false,
-      error: resolved.error,
-      conclusive: resolved.conclusive,
-    };
-  }
-
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxBytes = input.maxBytes ?? DEFAULT_MAX_BYTES;
   const controller = new AbortController();
@@ -192,6 +180,20 @@ export async function safeFetchText(input: {
   };
 
   try {
+    // Resolution shares the overall deadline so a stalled dns.lookup cannot
+    // hang Check now / cron past timeoutMs.
+    const resolved = await Promise.race([
+      resolvePublicHostnameAddresses(parsed.hostname, input.resolveHostname),
+      abortPromise(controller.signal),
+    ]);
+    if (!resolved.ok) {
+      return {
+        ok: false,
+        error: resolved.error,
+        conclusive: resolved.conclusive,
+      };
+    }
+
     const response = input.fetchImpl
       ? await input.fetchImpl(parsed.href, {
           method: "GET",
@@ -208,6 +210,7 @@ export async function safeFetchText(input: {
         });
 
     if (response.status >= 300 && response.status < 400) {
+      await cancelResponseBody(response);
       return {
         ok: false,
         error:
@@ -218,6 +221,7 @@ export async function safeFetchText(input: {
     }
 
     if (response.status === 404) {
+      await cancelResponseBody(response);
       return {
         ok: false,
         error: "No proof file was found at the .well-known path.",
@@ -227,10 +231,12 @@ export async function safeFetchText(input: {
     }
 
     if (!response.ok) {
+      await cancelResponseBody(response);
       return {
         ok: false,
         error: `The proof file URL returned HTTP ${response.status}.`,
-        conclusive: response.status >= 400 && response.status < 500,
+        // Rate limits / request timeouts are transient; other 4xx are not.
+        conclusive: isConclusiveHttpFailure(response.status),
         status: response.status,
       };
     }
@@ -260,6 +266,39 @@ export async function safeFetchText(input: {
     };
   } finally {
     clearTimeout(timer);
+  }
+}
+
+function isConclusiveHttpFailure(status: number): boolean {
+  if (status === 408 || status === 429) return false;
+  return status >= 400 && status < 500;
+}
+
+function abortPromise(signal: AbortSignal): Promise<never> {
+  return new Promise((_, reject) => {
+    if (signal.aborted) {
+      const error = new Error("Aborted");
+      error.name = "AbortError";
+      reject(error);
+      return;
+    }
+    signal.addEventListener(
+      "abort",
+      () => {
+        const error = new Error("Aborted");
+        error.name = "AbortError";
+        reject(error);
+      },
+      { once: true }
+    );
+  });
+}
+
+async function cancelResponseBody(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // Best-effort close of an unused body / underlying socket.
   }
 }
 
@@ -368,7 +407,10 @@ async function readBodyLimited(
   const lengthHeader = response.headers.get("content-length");
   if (lengthHeader) {
     const length = Number.parseInt(lengthHeader, 10);
-    if (Number.isFinite(length) && length > maxBytes) return null;
+    if (Number.isFinite(length) && length > maxBytes) {
+      await cancelResponseBody(response);
+      return null;
+    }
   }
 
   if (!response.body) {

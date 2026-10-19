@@ -117,6 +117,38 @@ describe("SSRF helpers", () => {
     expect(await response.text()).toBe("bdp-verify=ok");
   });
 
+  it("treats HTTP 429 as inconclusive and cancels oversized Content-Length bodies", async () => {
+    const rateLimited = await safeFetchText({
+      url: "https://example.com/.well-known/bitcoindonationpage.txt",
+      resolveHostname: async () => ["93.184.216.34"],
+      fetchImpl: (async () =>
+        new Response("slow down", { status: 429 })) as typeof fetch,
+    });
+    expect(rateLimited.ok).toBe(false);
+    if (!rateLimited.ok) expect(rateLimited.conclusive).toBe(false);
+
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      start() {},
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const oversized = await safeFetchText({
+      url: "https://example.com/.well-known/bitcoindonationpage.txt",
+      maxBytes: 8,
+      resolveHostname: async () => ["93.184.216.34"],
+      fetchImpl: (async () =>
+        new Response(stream, {
+          status: 200,
+          headers: { "content-length": "99999" },
+        })) as typeof fetch,
+    });
+    expect(oversized.ok).toBe(false);
+    if (!oversized.ok) expect(oversized.error).toMatch(/too large/i);
+    expect(cancelled).toBe(true);
+  });
+
   it("cancels while streaming once the body exceeds maxBytes", async () => {
     const encoder = new TextEncoder();
     let cancelled = false;
