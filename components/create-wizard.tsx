@@ -14,7 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
+import { INTRO_MAX, TERMS_VERSION, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey } from "@/lib/crypto";
 import { generatePublicCode, slugFormatError } from "@/lib/slugs";
 import {
@@ -66,6 +66,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
   const [editKey, setEditKey] = useState<string | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [paymentDetailsAcknowledged, setPaymentDetailsAcknowledged] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
   const [publishedPath, setPublishedPath] = useState<string | null>(null);
@@ -170,7 +171,9 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
   }
 
   async function publish() {
-    if (!editKey || !acknowledged || !paymentDetailsAcknowledged) return;
+    if (!editKey || !acknowledged || !paymentDetailsAcknowledged || !termsAccepted) {
+      return;
+    }
     setPublishing(true);
     setFormError(null);
     try {
@@ -182,6 +185,8 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
           editKey,
           acknowledged: true,
           paymentDetailsAcknowledged: true,
+          termsAccepted: true,
+          termsVersion: TERMS_VERSION,
           publicCode,
         }),
       });
@@ -379,6 +384,34 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
               I understand that losing my Edit Key means I can no longer update this page.
             </span>
           </label>
+          <label className="flex items-start gap-3 text-sm">
+            <Checkbox
+              checked={termsAccepted}
+              onCheckedChange={(checked) => setTermsAccepted(checked === true)}
+              className="mt-0.5"
+            />
+            <span>
+              I have read and accept the{" "}
+              <Link
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Terms of service
+              </Link>{" "}
+              and{" "}
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Privacy policy
+              </Link>
+              .
+            </span>
+          </label>
         </div>
       ) : null}
 
@@ -444,7 +477,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
         ) : null}
         {step === 2 ? (
           <Button type="button" className="h-11" onClick={goNext}>
-            Publish
+            Continue
           </Button>
         ) : null}
         {step === 3 ? (
@@ -452,9 +485,14 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
             type="button"
             className="h-11"
             onClick={publish}
-            disabled={!acknowledged || !paymentDetailsAcknowledged || publishing}
+            disabled={
+              !acknowledged ||
+              !paymentDetailsAcknowledged ||
+              !termsAccepted ||
+              publishing
+            }
           >
-            {publishing ? "Publishing…" : "Continue"}
+            {publishing ? "Publishing…" : "Publish"}
           </Button>
         ) : null}
       </div>

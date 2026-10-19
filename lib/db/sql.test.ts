@@ -117,6 +117,22 @@ describe("schema bootstrap", () => {
     expect(result.rows[0]?.column_name).toBe("bip47_paynym");
   });
 
+  it("adds terms acceptance columns to an existing pages table", async () => {
+    const client = new PGlite();
+    await client.exec(LEGACY_PAGES_SQL);
+    await client.exec(SCHEMA_SQL);
+    const result = await client.query<{ column_name: string }>(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_name = 'pages'
+         AND column_name IN ('terms_accepted_at', 'terms_version')
+       ORDER BY column_name`
+    );
+    expect(result.rows.map((row) => row.column_name)).toEqual([
+      "terms_accepted_at",
+      "terms_version",
+    ]);
+  });
+
   it("adds public_code and legacy_slug and drops slug uniqueness", async () => {
     const client = new PGlite();
     await client.exec(LEGACY_PAGES_SQL);

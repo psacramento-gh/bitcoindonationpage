@@ -11,6 +11,7 @@ import { requireAdminSession } from "@/lib/admin-session";
 import { getAdminPage } from "@/lib/db/queries";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { formatModerationDate, formatModerationHistoryLine } from "@/lib/moderation";
+import { privacyPath, termsPath } from "@/lib/legal";
 import {
   adminAvailabilityLabel,
   formatLifecycleDate,
@@ -160,6 +161,42 @@ export default async function AdminPageDetailPage({ params }: Props) {
               <dt className="text-muted-foreground">Permanent deletion</dt>
               <dd>
                 {page.deleteAfterAt ? formatLifecycleDate(page.deleteAfterAt) : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Terms version</dt>
+              <dd>
+                {page.termsVersion ? (
+                  <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span>{page.termsVersion}</span>
+                    <a
+                      href={termsPath(page.termsVersion)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      Terms of service
+                    </a>
+                    <a
+                      href={privacyPath(page.termsVersion)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      Privacy policy
+                    </a>
+                  </span>
+                ) : (
+                  "Not recorded"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Terms accepted</dt>
+              <dd>
+                {page.termsAcceptedAt
+                  ? formatLifecycleDate(page.termsAcceptedAt)
+                  : "Not recorded"}
               </dd>
             </div>
           </dl>

@@ -61,6 +61,8 @@ function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
     paymentDetailsConfirmedAt: row.paymentDetailsConfirmedAt ?? null,
     confirmationDueAt: row.confirmationDueAt ?? null,
     deleteAfterAt: row.deleteAfterAt ?? null,
+    termsAcceptedAt: row.termsAcceptedAt ?? null,
+    termsVersion: row.termsVersion ?? null,
   };
 }
 
@@ -119,6 +121,7 @@ export async function createPage(input: {
   editKey: string;
   /** Optional client-chosen code (must already be format-valid). */
   publicCode?: string;
+  termsVersion: string;
 }): Promise<PublicPage> {
   const db = await getDb();
   const now = new Date();
@@ -144,6 +147,8 @@ export async function createPage(input: {
     paymentDetailsConfirmedAt: lifecycle.paymentDetailsConfirmedAt,
     confirmationDueAt: lifecycle.confirmationDueAt,
     deleteAfterAt: lifecycle.deleteAfterAt,
+    termsAcceptedAt: now,
+    termsVersion: input.termsVersion,
     createdAt: now,
     updatedAt: now,
   };
