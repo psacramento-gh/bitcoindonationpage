@@ -162,6 +162,42 @@ export default async function AdminPageDetailPage({ params }: Props) {
                 {page.deleteAfterAt ? formatLifecycleDate(page.deleteAfterAt) : "—"}
               </dd>
             </div>
+            <div>
+              <dt className="text-muted-foreground">Terms version</dt>
+              <dd>
+                {page.termsVersion ? (
+                  <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span>{page.termsVersion}</span>
+                    <a
+                      href="/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      Terms of service
+                    </a>
+                    <a
+                      href="/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      Privacy policy
+                    </a>
+                  </span>
+                ) : (
+                  "Not recorded"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Terms accepted</dt>
+              <dd>
+                {page.termsAcceptedAt
+                  ? formatLifecycleDate(page.termsAcceptedAt)
+                  : "Not recorded"}
+              </dd>
+            </div>
           </dl>
         </CardContent>
       </Card>
