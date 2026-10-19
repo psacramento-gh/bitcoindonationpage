@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CircleCheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
@@ -17,26 +17,17 @@ import {
 } from "@/lib/link-verification/labels";
 import type { LinkVerificationManageView } from "@/lib/link-verification/types";
 
-type DomainInstructions = {
-  kind: "domain";
-  hostname: string;
-  dnsName: string;
-  wellKnownUrl: string;
-  proofToken: string;
-  steps: string[];
-};
-
-function instructionsFor(
-  hostname: string,
-  proofToken: string
-): DomainInstructions {
+function reviveVerification(
+  verification: LinkVerificationManageView
+): LinkVerificationManageView {
   return {
-    kind: "domain",
-    hostname,
-    dnsName: dnsNameForDomainProof(hostname),
-    wellKnownUrl: wellKnownProofUrl(hostname),
-    proofToken,
-    steps: [],
+    ...verification,
+    verifiedAt: verification.verifiedAt
+      ? new Date(verification.verifiedAt)
+      : null,
+    lastCheckedAt: verification.lastCheckedAt
+      ? new Date(verification.lastCheckedAt)
+      : null,
   };
 }
 
@@ -56,48 +47,51 @@ export function DomainLinkVerifyPanel({
 }) {
   const parsed = parseDomainLinkUrl(url);
   const canonicalUrl = canonicalDomainLinkUrl(url);
+  const hostname = parsed?.hostname ?? "";
+  const verificationForUrl =
+    canonicalUrl && verification?.linkUrl === canonicalUrl ? verification : null;
+  const proofToken = verificationForUrl?.proofToken ?? "";
+  const verified = verificationForUrl?.status === "verified";
+
   const [open, setOpen] = useState(
-    () => verification?.status === "verified" || Boolean(verification)
+    () => Boolean(verificationForUrl)
   );
   const [busy, setBusy] = useState<"prepare" | "check" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [instructions, setInstructions] = useState<DomainInstructions | null>(
-    () => {
-      if (!parsed || !verification?.proofToken) return null;
-      return instructionsFor(parsed.hostname, verification.proofToken);
-    }
+  const prepareInFlight = useRef(false);
+  const lastPreparedUrl = useRef<string | null>(
+    verificationForUrl?.proofToken ? canonicalUrl : null
   );
 
-  const hostname = parsed?.hostname ?? "";
-  const verificationMatchesUrl =
-    Boolean(canonicalUrl) && verification?.linkUrl === canonicalUrl;
-
-  // Keep panel copy aligned when the row's URL changes without unmounting.
+  // If the row URL changes, close the stale panel and clear local error.
   useEffect(() => {
-    setError(null);
-    if (!hostname || !verificationMatchesUrl || !verification?.proofToken) {
-      setInstructions(null);
+    if (!canonicalUrl) {
+      setOpen(false);
+      setError(null);
+      lastPreparedUrl.current = null;
       return;
     }
-    setInstructions(instructionsFor(hostname, verification.proofToken));
-    if (verification.status === "verified") setOpen(true);
-  }, [
-    hostname,
-    verificationMatchesUrl,
-    verification?.proofToken,
-    verification?.status,
-  ]);
+    if (
+      lastPreparedUrl.current &&
+      lastPreparedUrl.current !== canonicalUrl
+    ) {
+      setOpen(false);
+      setError(null);
+      lastPreparedUrl.current = null;
+    }
+  }, [canonicalUrl]);
 
-  const verified = verificationMatchesUrl && verification?.status === "verified";
-  const proofToken =
-    (instructions && instructions.hostname === hostname
-      ? instructions.proofToken
-      : "") ||
-    (verificationMatchesUrl ? (verification?.proofToken ?? "") : "");
-  const dnsName = hostname ? dnsNameForDomainProof(hostname) : "";
-  const wellKnownUrl = hostname ? wellKnownProofUrl(hostname) : "";
+  // Keep the panel open when a matching verification already exists (e.g. after save).
+  useEffect(() => {
+    if (verificationForUrl?.proofToken) {
+      setOpen(true);
+      lastPreparedUrl.current = verificationForUrl.linkUrl;
+    }
+  }, [verificationForUrl?.proofToken, verificationForUrl?.linkUrl]);
 
   async function prepare() {
+    if (prepareInFlight.current || disabled) return;
+    prepareInFlight.current = true;
     setBusy("prepare");
     setError(null);
     try {
@@ -109,26 +103,19 @@ export function DomainLinkVerifyPanel({
       const data = (await response.json()) as {
         error?: string;
         verification?: LinkVerificationManageView;
-        instructions?: DomainInstructions;
       };
-      if (!response.ok || !data.verification || !data.instructions) {
+      if (!response.ok || !data.verification?.proofToken) {
         setError(data.error ?? "Could not prepare verification.");
         return;
       }
-      onVerificationChange({
-        ...data.verification,
-        verifiedAt: data.verification.verifiedAt
-          ? new Date(data.verification.verifiedAt)
-          : null,
-        lastCheckedAt: data.verification.lastCheckedAt
-          ? new Date(data.verification.lastCheckedAt)
-          : null,
-      });
-      setInstructions(data.instructions);
+      const next = reviveVerification(data.verification);
+      lastPreparedUrl.current = next.linkUrl;
+      onVerificationChange(next);
       setOpen(true);
     } catch {
       setError("Could not prepare verification.");
     } finally {
+      prepareInFlight.current = false;
       setBusy(null);
     }
   }
@@ -148,15 +135,7 @@ export function DomainLinkVerifyPanel({
         verification?: LinkVerificationManageView | null;
       };
       if (data.verification) {
-        onVerificationChange({
-          ...data.verification,
-          verifiedAt: data.verification.verifiedAt
-            ? new Date(data.verification.verifiedAt)
-            : null,
-          lastCheckedAt: data.verification.lastCheckedAt
-            ? new Date(data.verification.lastCheckedAt)
-            : null,
-        });
+        onVerificationChange(reviveVerification(data.verification));
       }
       if (!response.ok || !data.ok) {
         setError(data.error ?? "Verification failed.");
@@ -171,6 +150,15 @@ export function DomainLinkVerifyPanel({
     }
   }
 
+  // When the panel is open for a saved URL but we still have no token, prepare
+  // automatically (covers Verify click and post-save remounts).
+  useEffect(() => {
+    if (!savedUrlMatches || !open || !canonicalUrl) return;
+    if (proofToken || busy === "prepare" || prepareInFlight.current) return;
+    void prepare();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally only when open/url/token change
+  }, [savedUrlMatches, open, canonicalUrl, proofToken]);
+
   if (!savedUrlMatches) {
     return (
       <p className="text-xs text-muted-foreground">
@@ -180,13 +168,17 @@ export function DomainLinkVerifyPanel({
     );
   }
 
+  const dnsName = hostname ? dnsNameForDomainProof(hostname) : "";
+  const wellKnownUrl = hostname ? wellKnownProofUrl(hostname) : "";
+  const preparingToken = open && !proofToken && (busy === "prepare" || prepareInFlight.current);
+
   return (
     <div className="grid gap-2 rounded-lg bg-muted/40 px-3 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        {verified && verification ? (
+        {verified && verificationForUrl ? (
           <p className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
             <CircleCheckIcon className="size-3.5 shrink-0" aria-hidden />
-            {domainVerificationBadgeLabel(verification)}
+            {domainVerificationBadgeLabel(verificationForUrl)}
           </p>
         ) : (
           <p className="text-xs text-muted-foreground">
@@ -202,10 +194,9 @@ export function DomainLinkVerifyPanel({
               disabled={disabled || busy !== null}
               onClick={() => {
                 setOpen(true);
-                if (!verification) void prepare();
               }}
             >
-              {busy === "prepare" ? "Preparing…" : "Verify domain"}
+              Verify domain
             </Button>
           ) : null}
           {open ? (
@@ -213,7 +204,7 @@ export function DomainLinkVerifyPanel({
               type="button"
               variant="outline"
               size="sm"
-              disabled={disabled || busy !== null}
+              disabled={disabled || busy !== null || preparingToken}
               onClick={() => {
                 if (!proofToken) {
                   void prepare();
@@ -224,7 +215,7 @@ export function DomainLinkVerifyPanel({
             >
               {busy === "check"
                 ? "Checking…"
-                : busy === "prepare"
+                : preparingToken || busy === "prepare"
                   ? "Preparing…"
                   : "Check now"}
             </Button>
@@ -234,8 +225,8 @@ export function DomainLinkVerifyPanel({
 
       {open ? (
         <div className="grid gap-3 text-xs text-muted-foreground">
-          {verified && verification ? (
-            <p>{domainVerificationHowText(verification)}</p>
+          {verified && verificationForUrl ? (
+            <p>{domainVerificationHowText(verificationForUrl)}</p>
           ) : (
             <>
               <p>
@@ -244,7 +235,11 @@ export function DomainLinkVerifyPanel({
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <code className="max-w-full break-all rounded-md bg-background px-2 py-1 font-mono text-[11px] text-foreground">
-                  {proofToken || "Preparing token…"}
+                  {proofToken
+                    ? proofToken
+                    : preparingToken
+                      ? "Preparing token…"
+                      : "Token unavailable — click Check now to retry."}
                 </code>
                 {proofToken ? (
                   <CopyButton value={proofToken} label="Copy token" />
