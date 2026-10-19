@@ -52,16 +52,36 @@ export function isBlockedHostname(hostname: string): boolean {
 
 export type ResolveHostnameAddresses = (hostname: string) => Promise<string[]>;
 
+export type ResolvePublicHostnameResult =
+  | { ok: true; addresses: string[] }
+  | {
+      ok: false;
+      error: string;
+      /**
+       * Policy rejects (blocked host/IP) are conclusive. Transient resolver
+       * failures must stay inconclusive so badges are not downgraded.
+       */
+      conclusive: boolean;
+    };
+
 export async function resolvePublicHostnameAddresses(
   hostname: string,
   resolve: ResolveHostnameAddresses = defaultResolve
-): Promise<{ ok: true; addresses: string[] } | { ok: false; error: string }> {
+): Promise<ResolvePublicHostnameResult> {
   if (isBlockedHostname(hostname)) {
-    return { ok: false, error: "This hostname cannot be used for verification." };
+    return {
+      ok: false,
+      error: "This hostname cannot be used for verification.",
+      conclusive: true,
+    };
   }
   if (isIP(hostname) !== 0) {
     if (isBlockedIpAddress(hostname)) {
-      return { ok: false, error: "This hostname cannot be used for verification." };
+      return {
+        ok: false,
+        error: "This hostname cannot be used for verification.",
+        conclusive: true,
+      };
     }
     return { ok: true, addresses: [hostname] };
   }
@@ -73,18 +93,36 @@ export async function resolvePublicHostnameAddresses(
     return {
       ok: false,
       error: "Could not resolve this domain. Check the hostname and try again.",
+      conclusive: false,
     };
   }
   if (addresses.length === 0) {
     return {
       ok: false,
       error: "Could not resolve this domain. Check the hostname and try again.",
+      conclusive: false,
     };
   }
-  if (addresses.some((address) => isBlockedIpAddress(address))) {
-    return { ok: false, error: "This hostname cannot be used for verification." };
+  const publicAddresses = addresses.filter(
+    (address) => !isBlockedIpAddress(address)
+  );
+  if (publicAddresses.length === 0) {
+    return {
+      ok: false,
+      error: "This hostname cannot be used for verification.",
+      conclusive: true,
+    };
   }
-  return { ok: true, addresses };
+  // If any address was private, refuse the host entirely (mixed public/private
+  // answers are treated as unsafe rather than partially usable).
+  if (publicAddresses.length !== addresses.length) {
+    return {
+      ok: false,
+      error: "This hostname cannot be used for verification.",
+      conclusive: true,
+    };
+  }
+  return { ok: true, addresses: publicAddresses };
 }
 
 async function defaultResolve(hostname: string): Promise<string[]> {
@@ -113,7 +151,7 @@ export async function safeFetchText(input: {
   maxBytes?: number;
   resolveHostname?: ResolveHostnameAddresses;
   /**
-   * Test seam. When omitted, the default fetcher connects to a validated IP
+   * Test seam. When omitted, the default fetcher connects to validated IPs
    * while preserving Host / TLS SNI for the original hostname.
    */
   fetchImpl?: typeof fetch;
@@ -137,7 +175,11 @@ export async function safeFetchText(input: {
     input.resolveHostname
   );
   if (!resolved.ok) {
-    return { ok: false, error: resolved.error, conclusive: true };
+    return {
+      ok: false,
+      error: resolved.error,
+      conclusive: resolved.conclusive,
+    };
   }
 
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -158,9 +200,9 @@ export async function safeFetchText(input: {
           signal: controller.signal,
           headers,
         })
-      : await fetchPinnedToAddress({
+      : await fetchPinnedTryingAddresses({
           url: parsed,
-          address: resolved.addresses[0],
+          addresses: resolved.addresses,
           headers,
           signal: controller.signal,
         });
@@ -219,6 +261,42 @@ export async function safeFetchText(input: {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Try each validated address until one accepts the TCP/TLS connection.
+ * Stays within the shared AbortSignal timeout budget.
+ */
+export async function fetchPinnedTryingAddresses(input: {
+  url: URL;
+  addresses: string[];
+  headers: Record<string, string>;
+  signal?: AbortSignal;
+  /** Test seam for per-address connect attempts. */
+  connect?: typeof fetchPinnedToAddress;
+}): Promise<Response> {
+  const connect = input.connect ?? fetchPinnedToAddress;
+  let lastError: unknown;
+  for (const address of input.addresses) {
+    if (input.signal?.aborted) {
+      const error = new Error("Aborted");
+      error.name = "AbortError";
+      throw error;
+    }
+    try {
+      return await connect({
+        url: input.url,
+        address,
+        headers: input.headers,
+        signal: input.signal,
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") throw error;
+      lastError = error;
+    }
+  }
+  if (lastError instanceof Error) throw lastError;
+  throw new Error("Could not connect to any resolved address.");
 }
 
 /**

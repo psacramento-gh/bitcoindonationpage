@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  fetchPinnedTryingAddresses,
   isBlockedIpAddress,
   isBlockedHostname,
+  resolvePublicHostnameAddresses,
   safeFetchText,
 } from "@/lib/link-verification/safe-fetch";
 
@@ -63,6 +65,56 @@ describe("SSRF helpers", () => {
       status: 200,
       body: "bdp-verify=abc-token",
     });
+  });
+
+  it("marks transient DNS resolution failures as inconclusive", async () => {
+    const unresolved = await resolvePublicHostnameAddresses(
+      "missing.example",
+      async () => {
+        throw new Error("ENOTFOUND");
+      }
+    );
+    expect(unresolved.ok).toBe(false);
+    if (!unresolved.ok) expect(unresolved.conclusive).toBe(false);
+
+    const empty = await resolvePublicHostnameAddresses(
+      "empty.example",
+      async () => []
+    );
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.conclusive).toBe(false);
+
+    const blocked = await resolvePublicHostnameAddresses("localhost");
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.conclusive).toBe(true);
+
+    const viaSafeFetch = await safeFetchText({
+      url: "https://missing.example/.well-known/bitcoindonationpage.txt",
+      resolveHostname: async () => {
+        throw new Error("ENOTFOUND");
+      },
+    });
+    expect(viaSafeFetch.ok).toBe(false);
+    if (!viaSafeFetch.ok) expect(viaSafeFetch.conclusive).toBe(false);
+  });
+
+  it("tries later validated addresses when the first connect fails", async () => {
+    const url = new URL("https://example.com/.well-known/bitcoindonationpage.txt");
+    const attempted: string[] = [];
+    const response = await fetchPinnedTryingAddresses({
+      url,
+      addresses: ["1.1.1.1", "8.8.8.8"],
+      headers: {},
+      connect: async ({ address }) => {
+        attempted.push(address);
+        if (address === "1.1.1.1") {
+          throw new Error("ECONNREFUSED");
+        }
+        return new Response("bdp-verify=ok", { status: 200 });
+      },
+    });
+    expect(attempted).toEqual(["1.1.1.1", "8.8.8.8"]);
+    expect(await response.text()).toBe("bdp-verify=ok");
   });
 
   it("cancels while streaming once the body exceeds maxBytes", async () => {
