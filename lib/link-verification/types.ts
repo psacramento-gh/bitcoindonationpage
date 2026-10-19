@@ -42,4 +42,10 @@ export type GithubProofCheckResult =
   | {
       ok: false;
       error: string;
+      /**
+       * When false, GitHub was unreachable / rate-limited / otherwise incomplete.
+       * Recheck must keep the prior verified badge; only conclusive failures
+       * (proof absent, profile gone, org account) may downgrade.
+       */
+      conclusive: boolean;
     };

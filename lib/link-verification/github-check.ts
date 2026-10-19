@@ -49,6 +49,13 @@ export type GithubFetcher = (
   init?: RequestInit
 ) => Promise<Response>;
 
+function fail(
+  error: string,
+  conclusive: boolean
+): Extract<GithubProofCheckResult, { ok: false }> {
+  return { ok: false, error, conclusive };
+}
+
 function githubAuthHeaders(): HeadersInit {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
@@ -200,6 +207,10 @@ function decodeReadmeContent(readme: GithubReadmeResponse): string | null {
   }
 }
 
+function isTransientGithubStatus(status: number): boolean {
+  return status === 403 || status === 429 || status >= 500;
+}
+
 /**
  * Verify that the linked GitHub personal account points back at this donation
  * page (Website or social profile link). Token-in-gist/bio/README remains a
@@ -214,48 +225,54 @@ export async function checkGithubProfileProof(input: {
   const fetchImpl = input.fetchImpl ?? fetch;
   const parsed = parseGithubProfileUrl(input.url);
   if (!parsed) {
-    return {
-      ok: false,
-      error:
-        "Only personal GitHub profile URLs can be verified (for example https://github.com/username). Organization and repository links are not supported.",
-    };
+    return fail(
+      "Only personal GitHub profile URLs can be verified (for example https://github.com/username). Organization and repository links are not supported.",
+      true
+    );
   }
 
-  const userResult = await githubFetchJson<GithubUserResponse>(
-    `${GITHUB_API}/users/${encodeURIComponent(parsed.login)}`,
-    fetchImpl
-  );
+  let userResult: Awaited<ReturnType<typeof githubFetchJson<GithubUserResponse>>>;
+  try {
+    userResult = await githubFetchJson<GithubUserResponse>(
+      `${GITHUB_API}/users/${encodeURIComponent(parsed.login)}`,
+      fetchImpl
+    );
+  } catch {
+    return fail(
+      "Could not reach GitHub to check this profile. Try again shortly.",
+      false
+    );
+  }
+
   if (!userResult.ok) {
     if (userResult.status === 404) {
-      return { ok: false, error: "That GitHub profile was not found." };
+      return fail("That GitHub profile was not found.", true);
     }
-    if (userResult.status === 403) {
-      return {
-        ok: false,
-        error:
-          "GitHub rate-limited this check. Wait a minute and try again, or set GITHUB_TOKEN for higher limits.",
-      };
+    if (isTransientGithubStatus(userResult.status)) {
+      return fail(
+        "GitHub rate-limited this check. Wait a minute and try again, or set GITHUB_TOKEN for higher limits.",
+        false
+      );
     }
-    return {
-      ok: false,
-      error: "Could not reach GitHub to check this profile. Try again shortly.",
-    };
+    return fail(
+      "Could not reach GitHub to check this profile. Try again shortly.",
+      false
+    );
   }
 
   const user = userResult.data;
   if (user.type !== "User") {
-    return {
-      ok: false,
-      error:
-        "That URL belongs to a GitHub organization, not a personal account. Only personal accounts can be verified.",
-    };
+    return fail(
+      "That URL belongs to a GitHub organization, not a personal account. Only personal accounts can be verified.",
+      true
+    );
   }
   if (
     typeof user.login !== "string" ||
     typeof user.id !== "number" ||
     !Number.isFinite(user.id)
   ) {
-    return { ok: false, error: "GitHub returned an unexpected profile response." };
+    return fail("GitHub returned an unexpected profile response.", false);
   }
 
   const subjectLogin = user.login;
@@ -273,11 +290,29 @@ export async function checkGithubProfileProof(input: {
     return success("profile_link");
   }
 
-  const socialResult = await githubFetchJson<GithubSocialAccount[]>(
-    `${GITHUB_API}/users/${encodeURIComponent(subjectLogin)}/social_accounts`,
-    fetchImpl
-  );
-  if (socialResult.ok) {
+  let socialResult: Awaited<
+    ReturnType<typeof githubFetchJson<GithubSocialAccount[]>>
+  >;
+  try {
+    socialResult = await githubFetchJson<GithubSocialAccount[]>(
+      `${GITHUB_API}/users/${encodeURIComponent(subjectLogin)}/social_accounts`,
+      fetchImpl
+    );
+  } catch {
+    return fail(
+      "Could not reach GitHub to check this profile. Try again shortly.",
+      false
+    );
+  }
+  if (!socialResult.ok) {
+    if (isTransientGithubStatus(socialResult.status)) {
+      return fail(
+        "GitHub rate-limited this check. Wait a minute and try again, or set GITHUB_TOKEN for higher limits.",
+        false
+      );
+    }
+    // Non-transient failure listing social accounts — still try token methods.
+  } else {
     for (const account of socialResult.data) {
       if (urlsMatchDonationPage(account.url, input.expectedPageUrl)) {
         return success("profile_link");
@@ -289,11 +324,28 @@ export async function checkGithubProfileProof(input: {
     return success("bio");
   }
 
-  const gistsResult = await githubFetchJson<GithubGistResponse[]>(
-    `${GITHUB_API}/users/${encodeURIComponent(subjectLogin)}/gists?per_page=100`,
-    fetchImpl
-  );
-  if (gistsResult.ok) {
+  let gistsResult: Awaited<
+    ReturnType<typeof githubFetchJson<GithubGistResponse[]>>
+  >;
+  try {
+    gistsResult = await githubFetchJson<GithubGistResponse[]>(
+      `${GITHUB_API}/users/${encodeURIComponent(subjectLogin)}/gists?per_page=100`,
+      fetchImpl
+    );
+  } catch {
+    return fail(
+      "Could not reach GitHub to check this profile. Try again shortly.",
+      false
+    );
+  }
+  if (!gistsResult.ok) {
+    if (isTransientGithubStatus(gistsResult.status)) {
+      return fail(
+        "GitHub rate-limited this check. Wait a minute and try again, or set GITHUB_TOKEN for higher limits.",
+        false
+      );
+    }
+  } else {
     for (const gist of gistsResult.data) {
       if (gist.public === false) continue;
       const file = findProofGistFile(gist);
@@ -310,20 +362,46 @@ export async function checkGithubProfileProof(input: {
     }
   }
 
-  const readmeResult = await githubFetchJson<GithubReadmeResponse>(
-    `${GITHUB_API}/repos/${encodeURIComponent(subjectLogin)}/${encodeURIComponent(subjectLogin)}/readme`,
-    fetchImpl
-  );
-  if (readmeResult.ok) {
+  let readmeResult: Awaited<
+    ReturnType<typeof githubFetchJson<GithubReadmeResponse>>
+  >;
+  try {
+    readmeResult = await githubFetchJson<GithubReadmeResponse>(
+      `${GITHUB_API}/repos/${encodeURIComponent(subjectLogin)}/${encodeURIComponent(subjectLogin)}/readme`,
+      fetchImpl
+    );
+  } catch {
+    return fail(
+      "Could not reach GitHub to check this profile. Try again shortly.",
+      false
+    );
+  }
+  if (!readmeResult.ok) {
+    if (isTransientGithubStatus(readmeResult.status)) {
+      return fail(
+        "GitHub rate-limited this check. Wait a minute and try again, or set GITHUB_TOKEN for higher limits.",
+        false
+      );
+    }
+    // 404 = no profile README; treat as absence for that method.
+  } else {
     const readmeText = decodeReadmeContent(readmeResult.data);
     if (haystackContainsProofToken(readmeText, input.proofToken)) {
       return success("readme");
     }
   }
 
-  return {
-    ok: false,
-    error:
-      "Donation page URL not found on that GitHub profile. Add it under Website or Link to social profile, save on GitHub, then check again.",
-  };
+  // If a required profile-link source (social accounts) never completed, do not
+  // claim the proof is absent — the URL may live only in that list.
+  if (!socialResult.ok) {
+    return fail(
+      "Could not finish checking GitHub social profile links. Try again shortly.",
+      false
+    );
+  }
+
+  return fail(
+    "Donation page URL not found on that GitHub profile. Add it under Website or Link to social profile, save on GitHub, then check again.",
+    true
+  );
 }

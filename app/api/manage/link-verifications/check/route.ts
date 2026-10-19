@@ -4,6 +4,7 @@ import {
   markGithubLinkUnverified,
   markGithubLinkVerified,
   prepareGithubLinkVerification,
+  touchGithubLinkCheckAttempt,
 } from "@/lib/db/queries";
 import { checkGithubProfileProof } from "@/lib/link-verification/github-check";
 import {
@@ -88,18 +89,25 @@ export async function POST(request: Request) {
     });
 
     if (!result.ok) {
-      const verification = await markGithubLinkUnverified({
-        pageId: page.id,
-        linkUrl: url,
-        error: result.error,
-      });
+      const verification = result.conclusive
+        ? await markGithubLinkUnverified({
+            pageId: page.id,
+            linkUrl: url,
+            error: result.error,
+          })
+        : await touchGithubLinkCheckAttempt({
+            pageId: page.id,
+            linkUrl: url,
+            error: result.error,
+          });
       return NextResponse.json(
         {
           ok: false,
           error: result.error,
+          conclusive: result.conclusive,
           verification,
         },
-        { status: 400 }
+        { status: result.conclusive ? 400 : 503 }
       );
     }
 

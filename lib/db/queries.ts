@@ -940,10 +940,44 @@ export async function markGithubLinkUnverified(input: {
   return toLinkVerificationManageView(row);
 }
 
+/**
+ * Record an inconclusive check attempt (rate limit / transport error) without
+ * clearing a verified badge.
+ */
+export async function touchGithubLinkCheckAttempt(input: {
+  pageId: string;
+  linkUrl: string;
+  error: string;
+}): Promise<LinkVerificationManageView | null> {
+  const canonical = canonicalGithubProfileUrl(input.linkUrl);
+  if (!canonical) return null;
+  const now = new Date();
+  const db = await getDb();
+  const updated = await db
+    .update(linkVerifications)
+    .set({
+      lastCheckedAt: now,
+      lastError: input.error.slice(0, 500),
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(linkVerifications.pageId, input.pageId),
+        eq(linkVerifications.provider, "github"),
+        eq(linkVerifications.linkUrl, canonical)
+      )
+    )
+    .returning();
+  const row = updated[0];
+  if (!row) return null;
+  return toLinkVerificationManageView(row);
+}
+
 export type RecheckLinkVerificationsResult = {
   checked: number;
   downgraded: number;
   stillVerified: number;
+  inconclusive: number;
   attempted: number;
 };
 

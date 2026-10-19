@@ -37,6 +37,23 @@ describe("checkGithubProfileProof", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error).toMatch(/organization/i);
+      expect(result.conclusive).toBe(true);
+    }
+  });
+
+  it("treats GitHub rate limits as inconclusive", async () => {
+    const fetchImpl: GithubFetcher = async () =>
+      new Response("rate limited", { status: 403 });
+    const result = await checkGithubProfileProof({
+      url: "https://github.com/alice",
+      expectedPageUrl: PAGE_URL,
+      proofToken: TOKEN,
+      fetchImpl,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.conclusive).toBe(false);
+      expect(result.error).toMatch(/rate-limited/i);
     }
   });
 
@@ -169,6 +186,9 @@ describe("checkGithubProfileProof", () => {
       fetchImpl,
     });
     expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.conclusive).toBe(true);
+    }
   });
 
   it("rejects repository URLs before calling GitHub", async () => {

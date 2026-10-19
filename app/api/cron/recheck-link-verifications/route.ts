@@ -21,6 +21,7 @@ export async function GET(request: Request) {
   let checked = 0;
   let downgraded = 0;
   let stillVerified = 0;
+  let inconclusive = 0;
   let batches = 0;
 
   try {
@@ -33,6 +34,7 @@ export async function GET(request: Request) {
       checked += result.checked;
       downgraded += result.downgraded;
       stillVerified += result.stillVerified;
+      inconclusive += result.inconclusive;
       if (result.attempted === 0) break;
       if (result.attempted < BATCH_SIZE) break;
     }
@@ -42,6 +44,7 @@ export async function GET(request: Request) {
       checked,
       downgraded,
       stillVerified,
+      inconclusive,
       batches,
       ranAt: now.toISOString(),
     });
@@ -53,6 +56,7 @@ export async function GET(request: Request) {
         checked,
         downgraded,
         stillVerified,
+        inconclusive,
         batches,
       },
       { status: 500 }
