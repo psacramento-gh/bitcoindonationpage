@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { LegalDocumentShell } from "@/components/legal-document-shell";
 import { LegalMarkdown } from "@/components/legal-markdown";
 import { APP_NAME } from "@/lib/constants";
+import { privacyPath } from "@/lib/legal/paths";
 import {
   getCurrentLegalDocument,
   getLegalDocument,
-  privacyPath,
-} from "@/lib/legal";
+} from "@/lib/legal/queries";
 import { publicPageMetadata } from "@/lib/site-metadata";
 
 export const dynamic = "force-dynamic";

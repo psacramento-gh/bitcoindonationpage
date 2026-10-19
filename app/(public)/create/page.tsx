@@ -1,7 +1,7 @@
 import { CreateWizard } from "@/components/create-wizard";
 import { SHELL_INNER_CLASS } from "@/components/site-chrome";
 import { currentAppBaseUrl } from "@/lib/http";
-import { getCurrentLegalVersions } from "@/lib/legal";
+import { getCurrentLegalVersions } from "@/lib/legal/queries";
 import { publicPageMetadata } from "@/lib/site-metadata";
 
 export const dynamic = "force-dynamic";

@@ -6,7 +6,7 @@ import { LegalMarkdown } from "@/components/legal-markdown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import type { LegalDocumentKind } from "@/lib/legal";
+import type { LegalDocumentKind } from "@/lib/legal/types";
 
 export function AdminLegalEditor({
   kind,

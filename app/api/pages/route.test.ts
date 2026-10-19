@@ -23,7 +23,7 @@ vi.mock("@/lib/db/queries", () => ({
   })),
 }));
 
-vi.mock("@/lib/legal", () => ({
+vi.mock("@/lib/legal/queries", () => ({
   getCurrentLegalVersions: vi.fn(async () => ({
     termsVersion: "1",
     privacyVersion: "1",
@@ -32,7 +32,7 @@ vi.mock("@/lib/legal", () => ({
 
 import { generateEditKey } from "@/lib/crypto";
 import { createPage } from "@/lib/db/queries";
-import { getCurrentLegalVersions } from "@/lib/legal";
+import { getCurrentLegalVersions } from "@/lib/legal/queries";
 import { POST } from "@/app/api/pages/route";
 
 const validDraft = {

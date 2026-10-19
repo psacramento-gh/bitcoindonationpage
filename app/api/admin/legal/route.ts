@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-session";
 import { isAdminConfigured } from "@/lib/crypto";
 import { isAllowedOrigin } from "@/lib/http";
+import { formatLegalPublishedAt } from "@/lib/legal/format";
 import {
-  formatLegalPublishedAt,
-  isLegalDocumentKind,
   listLegalDocuments,
   publishLegalDocument,
-} from "@/lib/legal";
+} from "@/lib/legal/queries";
+import { isLegalDocumentKind } from "@/lib/legal/types";
 
 export async function GET(request: Request) {
   try {

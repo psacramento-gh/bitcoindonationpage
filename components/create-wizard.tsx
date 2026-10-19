@@ -16,7 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey } from "@/lib/crypto";
-import { privacyPath, termsPath } from "@/lib/legal";
+import { privacyPath, termsPath } from "@/lib/legal/paths";
 import { generatePublicCode, slugFormatError } from "@/lib/slugs";
 import {
   draftToContent,

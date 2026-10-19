@@ -4,13 +4,10 @@ import { AdminLegalEditor } from "@/components/admin-legal-editor";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAdminSession } from "@/lib/admin-session";
-import {
-  formatLegalPublishedAt,
-  legalPath,
-  listLegalDocuments,
-  type LegalDocument,
-  type LegalDocumentKind,
-} from "@/lib/legal";
+import { formatLegalPublishedAt } from "@/lib/legal/format";
+import { legalPath } from "@/lib/legal/paths";
+import { listLegalDocuments } from "@/lib/legal/queries";
+import type { LegalDocument, LegalDocumentKind } from "@/lib/legal/types";
 
 export const metadata: Metadata = {
   title: "Legal documents",

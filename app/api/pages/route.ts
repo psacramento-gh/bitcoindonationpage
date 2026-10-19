@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { assertHumanRequest, BOT_DENIED_MESSAGE } from "@/lib/bot-protection";
 import { createPage } from "@/lib/db/queries";
 import { isAllowedOrigin } from "@/lib/http";
-import { getCurrentLegalVersions } from "@/lib/legal";
+import { getCurrentLegalVersions } from "@/lib/legal/queries";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { requestIp } from "@/lib/http";
 import { draftToContent, type PageDraft } from "@/lib/types";
