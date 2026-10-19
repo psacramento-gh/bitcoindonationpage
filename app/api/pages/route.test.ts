@@ -92,6 +92,21 @@ describe("POST /api/pages terms acceptance", () => {
     expect(createPage).not.toHaveBeenCalled();
   });
 
+  it("rejects publish when termsAccepted is a truthy non-boolean", async () => {
+    const response = await POST(
+      publishRequest({
+        draft: validDraft,
+        editKey: generateEditKey(),
+        acknowledged: true,
+        paymentDetailsAcknowledged: true,
+        termsAccepted: "false",
+        termsVersion: TERMS_VERSION,
+      })
+    );
+    expect(response.status).toBe(400);
+    expect(createPage).not.toHaveBeenCalled();
+  });
+
   it("publishes when terms acceptance matches the current version", async () => {
     const editKey = generateEditKey();
     const response = await POST(

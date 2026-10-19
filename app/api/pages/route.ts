@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       termsVersion?: string;
       publicCode?: string;
     };
-    if (!body.acknowledged) {
+    if (body.acknowledged !== true) {
       return NextResponse.json(
         {
           error:
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    if (!body.paymentDetailsAcknowledged) {
+    if (body.paymentDetailsAcknowledged !== true) {
       return NextResponse.json(
         {
           error:
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    if (!body.termsAccepted || body.termsVersion !== TERMS_VERSION) {
+    if (body.termsAccepted !== true || body.termsVersion !== TERMS_VERSION) {
       return NextResponse.json(
         {
           error:
