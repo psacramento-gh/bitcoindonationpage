@@ -161,9 +161,11 @@ export const pageReports = pgTable(
   "page_reports",
   {
     id: text("id").primaryKey(),
-    pageId: text("page_id")
-      .notNull()
-      .references(() => pages.id, { onDelete: "cascade" }),
+    // Nullable + SET NULL so deleting a page cannot erase open report evidence.
+    pageId: text("page_id").references(() => pages.id, { onDelete: "set null" }),
+    pagePublicCode: text("page_public_code").notNull(),
+    pageSlug: text("page_slug").notNull(),
+    pageTitle: text("page_title").notNull(),
     reason: text("reason").notNull(),
     description: text("description").notNull(),
     reporterEmail: text("reporter_email"),

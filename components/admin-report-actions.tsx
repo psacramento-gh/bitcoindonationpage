@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -23,6 +23,7 @@ import {
   REPORT_STATUS_LABELS,
   type ReportStatus,
 } from "@/lib/reports";
+import type { PageStatus } from "@/lib/types";
 
 export function AdminReportActions({
   reportId,
@@ -31,13 +32,17 @@ export function AdminReportActions({
 }: {
   reportId: string;
   status: ReportStatus;
-  pageStatus: "active" | "deactivated";
+  pageStatus: PageStatus | "deleted";
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [nextStatus, setNextStatus] = useState<ReportStatus>(status);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [moderationReason, setModerationReason] = useState("");
+
+  useEffect(() => {
+    setNextStatus(status);
+  }, [status]);
 
   async function patch(body: Record<string, unknown>, successMessage: string) {
     setPending(true);
@@ -47,10 +52,16 @@ export function AdminReportActions({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        status?: ReportStatus;
+      };
       if (!response.ok) {
         toast.error(data.error || "Unable to update this report.");
         return;
+      }
+      if (data.status) {
+        setNextStatus(data.status);
       }
       toast.success(successMessage);
       setDeactivateOpen(false);
@@ -90,7 +101,11 @@ export function AdminReportActions({
         </Button>
       </div>
 
-      {pageStatus === "active" ? (
+      {pageStatus === "deleted" ? (
+        <p className="text-sm text-muted-foreground">
+          This page has been deleted. The report snapshot is retained for review.
+        </p>
+      ) : pageStatus === "active" ? (
         <AlertDialog open={deactivateOpen} onOpenChange={setDeactivateOpen}>
           <AlertDialogTrigger
             render={

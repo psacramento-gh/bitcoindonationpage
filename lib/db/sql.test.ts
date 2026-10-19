@@ -125,6 +125,62 @@ describe("schema bootstrap", () => {
        WHERE table_name = 'page_reports'`
     );
     expect(result.rows[0]?.table_name).toBe("page_reports");
+    const columns = await client.query<{ column_name: string }>(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_name = 'page_reports'
+         AND column_name IN ('page_public_code', 'page_slug', 'page_title')
+       ORDER BY column_name`
+    );
+    expect(columns.rows.map((row) => row.column_name)).toEqual([
+      "page_public_code",
+      "page_slug",
+      "page_title",
+    ]);
+  });
+
+  it("migrates legacy page_reports cascade deletes to retain snapshots", async () => {
+    const client = new PGlite();
+    await client.exec(LEGACY_PAGES_SQL);
+    await client.exec(SCHEMA_SQL);
+    await client.exec(`
+      DROP TABLE page_reports;
+      CREATE TABLE page_reports (
+        id text PRIMARY KEY,
+        page_id text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+        reason text NOT NULL,
+        description text NOT NULL,
+        reporter_email text,
+        identity_proof_url text,
+        status text NOT NULL DEFAULT 'open',
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      INSERT INTO pages (
+        id, slug, title, intro, lightning_address, edit_key_verifier, hallmark_identity,
+        public_code, created_at, updated_at
+      ) VALUES (
+        'page-report-legacy', 'helpcats', 'Help the cats', 'Intro', 'a@b.example',
+        'verifier-report', 'hallmark', 'abc123', now(), now()
+      );
+      INSERT INTO page_reports (id, page_id, reason, description, status)
+      VALUES ('report-1', 'page-report-legacy', 'scam_fraud', 'Evidence here', 'open');
+    `);
+    await client.exec(SCHEMA_SQL);
+    await client.exec(`DELETE FROM pages WHERE id = 'page-report-legacy'`);
+    const retained = await client.query<{
+      page_id: string | null;
+      page_public_code: string;
+      page_title: string;
+      description: string;
+    }>(
+      `SELECT page_id, page_public_code, page_title, description
+       FROM page_reports WHERE id = 'report-1'`
+    );
+    expect(retained.rows).toHaveLength(1);
+    expect(retained.rows[0]?.page_id).toBeNull();
+    expect(retained.rows[0]?.page_public_code).toBe("abc123");
+    expect(retained.rows[0]?.page_title).toBe("Help the cats");
+    expect(retained.rows[0]?.description).toBe("Evidence here");
   });
 
   it("adds terms acceptance columns to an existing pages table", async () => {

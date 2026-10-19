@@ -119,7 +119,7 @@ export default async function ReportPage({ searchParams }: Props) {
         <ReportPageForm
           publicCode={page.publicCode}
           slug={page.slug}
-          title={page.title}
+          title={unavailable ? `Page ${page.publicCode}` : page.title}
         />
       </div>
     </div>

@@ -149,6 +149,7 @@ async function countOpenReportsByPageIds(
     )
     .groupBy(pageReports.pageId);
   for (const row of rows) {
+    if (row.pageId == null) continue;
     counts.set(row.pageId, Number(row.count) || 0);
   }
   return counts;
@@ -1283,6 +1284,9 @@ function toPageReport(row: typeof pageReports.$inferSelect): PageReport {
   return {
     id: row.id,
     pageId: row.pageId,
+    pagePublicCode: row.pagePublicCode,
+    pageSlug: row.pageSlug,
+    pageTitle: row.pageTitle,
     reason: normalizeReportReason(row.reason),
     description: row.description,
     reporterEmail: row.reporterEmail,
@@ -1295,22 +1299,28 @@ function toPageReport(row: typeof pageReports.$inferSelect): PageReport {
 
 function toAdminPageReportSummary(row: {
   report: typeof pageReports.$inferSelect;
-  publicCode: string;
-  slug: string;
-  pageTitle: string;
-  pageStatus: string;
+  livePublicCode: string | null;
+  liveSlug: string | null;
+  liveTitle: string | null;
+  liveStatus: string | null;
 }): AdminPageReportSummary {
+  const report = toPageReport(row.report);
+  const pageMissing = row.liveStatus == null;
   return {
-    ...toPageReport(row.report),
-    publicCode: row.publicCode,
-    slug: row.slug,
-    pageTitle: row.pageTitle,
-    pageStatus: normalizePageStatus(row.pageStatus),
+    ...report,
+    // Prefer live page identity when present; fall back to the immutable snapshot.
+    publicCode: row.livePublicCode ?? report.pagePublicCode,
+    slug: row.liveSlug ?? report.pageSlug,
+    pageTitle: row.liveTitle ?? report.pageTitle,
+    pageStatus: pageMissing ? "deleted" : normalizePageStatus(row.liveStatus),
   };
 }
 
 export async function createPageReport(input: {
   pageId: string;
+  pagePublicCode: string;
+  pageSlug: string;
+  pageTitle: string;
   reason: ReportReason;
   description: string;
   reporterEmail: string | null;
@@ -1321,6 +1331,9 @@ export async function createPageReport(input: {
   const row = {
     id: crypto.randomUUID(),
     pageId: input.pageId,
+    pagePublicCode: input.pagePublicCode,
+    pageSlug: input.pageSlug,
+    pageTitle: input.pageTitle,
     reason: input.reason,
     description: input.description,
     reporterEmail: input.reporterEmail,
@@ -1341,13 +1354,13 @@ export async function listPageReportsForAdmin(input?: {
   const base = db
     .select({
       report: pageReports,
-      publicCode: pages.publicCode,
-      slug: pages.slug,
-      pageTitle: pages.title,
-      pageStatus: pages.status,
+      livePublicCode: pages.publicCode,
+      liveSlug: pages.slug,
+      liveTitle: pages.title,
+      liveStatus: pages.status,
     })
     .from(pageReports)
-    .innerJoin(pages, eq(pageReports.pageId, pages.id));
+    .leftJoin(pages, eq(pageReports.pageId, pages.id));
   const rows =
     status === "all"
       ? await base.orderBy(desc(pageReports.createdAt))
@@ -1376,13 +1389,13 @@ export async function getPageReportForAdmin(
   const rows = await db
     .select({
       report: pageReports,
-      publicCode: pages.publicCode,
-      slug: pages.slug,
-      pageTitle: pages.title,
-      pageStatus: pages.status,
+      livePublicCode: pages.publicCode,
+      liveSlug: pages.slug,
+      liveTitle: pages.title,
+      liveStatus: pages.status,
     })
     .from(pageReports)
-    .innerJoin(pages, eq(pageReports.pageId, pages.id))
+    .leftJoin(pages, eq(pageReports.pageId, pages.id))
     .where(eq(pageReports.id, id))
     .limit(1);
   const row = rows[0];

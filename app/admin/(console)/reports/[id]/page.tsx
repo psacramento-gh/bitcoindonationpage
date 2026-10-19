@@ -46,30 +46,34 @@ export default async function AdminReportDetailPage({ params }: Props) {
           </div>
           <p className="break-all font-mono text-xs text-muted-foreground">{report.id}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            nativeButton={false}
-            variant="outline"
-            className="h-11"
-            render={<Link href={`/admin/pages/${report.pageId}`} />}
-          >
-            Inspect page
-          </Button>
-          <Button
-            nativeButton={false}
-            variant="outline"
-            className="h-11"
-            render={
-              <a
-                href={`/${report.publicCode}/${report.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              />
-            }
-          >
-            View public page
-          </Button>
-        </div>
+        {report.pageStatus !== "deleted" && report.pageId ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              nativeButton={false}
+              variant="outline"
+              className="h-11"
+              render={<Link href={`/admin/pages/${report.pageId}`} />}
+            >
+              Inspect page
+            </Button>
+            <Button
+              nativeButton={false}
+              variant="outline"
+              className="h-11"
+              render={
+                <a
+                  href={`/${report.publicCode}/${report.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+            >
+              View public page
+            </Button>
+          </div>
+        ) : (
+          <Badge variant="secondary">Page deleted</Badge>
+        )}
       </div>
 
       <Card>
@@ -93,6 +97,11 @@ export default async function AdminReportDetailPage({ params }: Props) {
                 <span className="font-mono text-xs text-muted-foreground">
                   /{report.publicCode}/{report.slug}
                 </span>
+                {report.pageStatus === "deleted" ? (
+                  <span className="text-xs text-muted-foreground">
+                    Page deleted — showing report snapshot
+                  </span>
+                ) : null}
               </dd>
             </div>
             <div className="sm:col-span-2">

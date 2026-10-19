@@ -144,7 +144,10 @@ CREATE INDEX IF NOT EXISTS legal_documents_kind_published_at_idx
 
 CREATE TABLE IF NOT EXISTS page_reports (
   id text PRIMARY KEY,
-  page_id text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  page_id text REFERENCES pages(id) ON DELETE SET NULL,
+  page_public_code text NOT NULL,
+  page_slug text NOT NULL,
+  page_title text NOT NULL,
   reason text NOT NULL,
   description text NOT NULL,
   reporter_email text,
@@ -153,6 +156,43 @@ CREATE TABLE IF NOT EXISTS page_reports (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE page_reports ADD COLUMN IF NOT EXISTS page_public_code text;
+ALTER TABLE page_reports ADD COLUMN IF NOT EXISTS page_slug text;
+ALTER TABLE page_reports ADD COLUMN IF NOT EXISTS page_title text;
+
+UPDATE page_reports AS pr
+SET
+  page_public_code = p.public_code,
+  page_slug = p.slug,
+  page_title = p.title
+FROM pages AS p
+WHERE pr.page_id = p.id
+  AND (
+    pr.page_public_code IS NULL
+    OR pr.page_slug IS NULL
+    OR pr.page_title IS NULL
+  );
+
+UPDATE page_reports
+SET
+  page_public_code = COALESCE(page_public_code, 'unknown'),
+  page_slug = COALESCE(page_slug, 'unknown'),
+  page_title = COALESCE(page_title, 'Deleted page')
+WHERE page_public_code IS NULL
+   OR page_slug IS NULL
+   OR page_title IS NULL;
+
+ALTER TABLE page_reports ALTER COLUMN page_public_code SET NOT NULL;
+ALTER TABLE page_reports ALTER COLUMN page_slug SET NOT NULL;
+ALTER TABLE page_reports ALTER COLUMN page_title SET NOT NULL;
+
+ALTER TABLE page_reports DROP CONSTRAINT IF EXISTS page_reports_page_id_fkey;
+ALTER TABLE page_reports ALTER COLUMN page_id DROP NOT NULL;
+ALTER TABLE page_reports
+  ADD CONSTRAINT page_reports_page_id_fkey
+  FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE SET NULL;
+
 CREATE INDEX IF NOT EXISTS page_reports_page_id_idx ON page_reports (page_id);
 CREATE INDEX IF NOT EXISTS page_reports_status_idx ON page_reports (status);
 CREATE INDEX IF NOT EXISTS page_reports_created_at_idx ON page_reports (created_at);

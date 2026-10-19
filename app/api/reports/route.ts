@@ -85,6 +85,9 @@ export async function POST(request: Request) {
 
     const report = await createPageReport({
       pageId: page.id,
+      pagePublicCode: page.publicCode,
+      pageSlug: page.slug,
+      pageTitle: page.title,
       reason,
       description,
       reporterEmail,

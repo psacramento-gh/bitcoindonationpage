@@ -79,7 +79,11 @@ export type AdminStatusFilter = "all" | PageStatus | "expired";
 
 export type PageReport = {
   id: string;
-  pageId: string;
+  /** Null when the reported page has been deleted; snapshots remain. */
+  pageId: string | null;
+  pagePublicCode: string;
+  pageSlug: string;
+  pageTitle: string;
   reason: ReportReason;
   description: string;
   reporterEmail: string | null;
@@ -90,10 +94,10 @@ export type PageReport = {
 };
 
 export type AdminPageReportSummary = PageReport & {
+  /** Live page fields when the page still exists; otherwise the report snapshot. */
   publicCode: string;
   slug: string;
-  pageTitle: string;
-  pageStatus: PageStatus;
+  pageStatus: PageStatus | "deleted";
 };
 
 export type AdminReportStatusFilter = "all" | ReportStatus;

@@ -92,6 +92,9 @@ describe("POST /api/reports", () => {
     vi.mocked(createPageReport).mockResolvedValueOnce({
       id: "report-1",
       pageId: page.id,
+      pagePublicCode: page.publicCode,
+      pageSlug: page.slug,
+      pageTitle: page.title,
       reason: "scam_fraud",
       description: "Looks like a scam.",
       reporterEmail: null,
@@ -113,6 +116,9 @@ describe("POST /api/reports", () => {
     expect(data.referenceId).toBe("report-1");
     expect(createPageReport).toHaveBeenCalledWith({
       pageId: "page-1",
+      pagePublicCode: "abc123",
+      pageSlug: "helpcats",
+      pageTitle: "Help the cats",
       reason: "scam_fraud",
       description: "Looks like a scam.",
       reporterEmail: null,
@@ -125,6 +131,9 @@ describe("POST /api/reports", () => {
     vi.mocked(createPageReport).mockResolvedValueOnce({
       id: "report-2",
       pageId: page.id,
+      pagePublicCode: page.publicCode,
+      pageSlug: page.slug,
+      pageTitle: page.title,
       reason: "scam_fraud",
       description: "Looks like a scam.",
       reporterEmail: null,
@@ -145,6 +154,9 @@ describe("POST /api/reports", () => {
     expect(response.status).toBe(200);
     expect(createPageReport).toHaveBeenCalledWith({
       pageId: "page-1",
+      pagePublicCode: "abc123",
+      pageSlug: "helpcats",
+      pageTitle: "Help the cats",
       reason: "scam_fraud",
       description: "Looks like a scam.",
       reporterEmail: null,

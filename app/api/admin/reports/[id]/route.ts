@@ -41,6 +41,12 @@ export async function PATCH(request: Request, { params }: Props) {
 
     const shouldDeactivate = body.deactivatePage === true;
     if (shouldDeactivate) {
+      if (!existing.pageId || existing.pageStatus === "deleted") {
+        return NextResponse.json(
+          { error: "This reported page has already been deleted." },
+          { status: 400 }
+        );
+      }
       const reason = parseModerationReason(body.moderationReason);
       try {
         await deactivatePage(existing.pageId, reason);
