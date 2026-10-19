@@ -106,4 +106,26 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
   expires_at timestamptz NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS admin_sessions_token_hash_unique ON admin_sessions (session_token_hash);
+
+CREATE TABLE IF NOT EXISTS link_verifications (
+  id text PRIMARY KEY,
+  page_id text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  provider text NOT NULL,
+  link_url text NOT NULL,
+  status text NOT NULL DEFAULT 'unverified',
+  method text,
+  proof_token text NOT NULL,
+  subject_id text,
+  subject_login text,
+  verified_at timestamptz,
+  last_checked_at timestamptz,
+  last_error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS link_verifications_page_provider_url_unique
+  ON link_verifications (page_id, provider, link_url);
+CREATE INDEX IF NOT EXISTS link_verifications_page_id_idx ON link_verifications (page_id);
+CREATE INDEX IF NOT EXISTS link_verifications_status_checked_idx
+  ON link_verifications (status, last_checked_at);
 `;

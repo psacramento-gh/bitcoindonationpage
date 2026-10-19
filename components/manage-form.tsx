@@ -32,10 +32,21 @@ import {
   isPageConfirmationExpired,
   isPagePastDeletionDeadline,
 } from "@/lib/page-lifecycle";
+import type { LinkVerificationManageView } from "@/lib/link-verification/types";
 import { draftToContent, pageToDraft, type PageDraft } from "@/lib/types";
 import type { PublicPage } from "@/lib/types";
 import { publicPageUrlFromOrigin, resolvePublicSiteOrigin } from "@/lib/site-url";
 import { clearFieldErrorsForDraftKey, type FieldErrors } from "@/lib/validation";
+
+function reviveVerificationDates(
+  items: LinkVerificationManageView[]
+): LinkVerificationManageView[] {
+  return items.map((item) => ({
+    ...item,
+    verifiedAt: item.verifiedAt ? new Date(item.verifiedAt) : null,
+    lastCheckedAt: item.lastCheckedAt ? new Date(item.lastCheckedAt) : null,
+  }));
+}
 
 function draftsEqual(a: PageDraft, b: PageDraft): boolean {
   if (a.links.length !== b.links.length) return false;
@@ -54,14 +65,19 @@ function draftsEqual(a: PageDraft, b: PageDraft): boolean {
 export function ManageForm({
   page,
   baseUrl = "",
+  initialVerifications = [],
 }: {
   page: PublicPage;
   baseUrl?: string;
+  initialVerifications?: LinkVerificationManageView[];
 }) {
   const router = useRouter();
   const [isNavigating, startTransition] = useTransition();
   const [savedDraft, setSavedDraft] = useState<PageDraft>(() => pageToDraft(page));
   const [draft, setDraft] = useState<PageDraft>(() => pageToDraft(page));
+  const [verifications, setVerifications] = useState<LinkVerificationManageView[]>(
+    () => reviveVerificationDates(initialVerifications)
+  );
   const [lifecycle, setLifecycle] = useState({
     paymentDetailsConfirmedAt: page.paymentDetailsConfirmedAt,
     confirmationDueAt: page.confirmationDueAt,
@@ -159,6 +175,19 @@ export function ManageForm({
       const publicCode = data.publicCode ?? page.publicCode;
       const persisted = { ...submitted, slug: savedSlug };
       setSavedDraft(persisted);
+      try {
+        const verifyResponse = await fetch("/api/manage/link-verifications");
+        if (verifyResponse.ok) {
+          const verifyData = (await verifyResponse.json()) as {
+            verifications?: LinkVerificationManageView[];
+          };
+          if (verifyData.verifications) {
+            setVerifications(reviveVerificationDates(verifyData.verifications));
+          }
+        }
+      } catch {
+        // Keep local verification state if refresh fails.
+      }
       setDraft((current) => {
         if (draftsEqual(current, submitted)) {
           return persisted;
@@ -379,6 +408,7 @@ export function ManageForm({
                 ...draftToContent(draft),
                 paymentDetailsConfirmedAt: lifecycle.paymentDetailsConfirmedAt,
               }}
+              linkVerifications={verifications}
             />
           ) : (
             <div className="grid gap-5">
@@ -403,6 +433,11 @@ export function ManageForm({
                 onChange={(links) => update("links", links)}
                 linkErrors={errors.linkErrors}
                 sectionError={errors.links}
+                verificationMode="manage"
+                savedLinks={savedDraft.links}
+                verifications={verifications}
+                onVerificationsChange={setVerifications}
+                pageUrl={viewFullPageUrl}
               />
               <SlugField
                 id="slug"

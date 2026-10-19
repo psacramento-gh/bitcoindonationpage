@@ -1,5 +1,6 @@
 import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
+import { LinkVerificationBadge } from "@/components/link-verification-badge";
 import { PaymentIdentifierCard } from "@/components/payment-identifier-card";
 import { SharePageButton } from "@/components/share-page-button";
 import { formatBip353Display } from "@/lib/bip353";
@@ -10,6 +11,8 @@ import {
   linkDomainLabel,
   linkSiteFromUrl,
 } from "@/lib/external-links";
+import { findVerificationForUrl } from "@/lib/link-verification/match";
+import type { LinkVerificationView } from "@/lib/link-verification/types";
 import { paymentConfirmationDisclaimer } from "@/lib/page-lifecycle";
 import { PAYMENT_METHODS, type PaymentMethodCopy } from "@/lib/payment-methods";
 import type { PageContent } from "@/lib/types";
@@ -34,6 +37,7 @@ export function DonationPageView({
   viewFullPageUrl,
   sharePageUrl,
   showPaymentConfirmationDisclaimer = true,
+  linkVerifications = [],
 }: {
   page: DonationPageViewPage;
   headingLevel?: 1 | 2 | "none";
@@ -47,6 +51,10 @@ export function DonationPageView({
    * first publish, when no confirmation date exists yet but publishing will set one.
    */
   showPaymentConfirmationDisclaimer?: boolean;
+  /**
+   * Server-verified link states. Embeds must omit this (no verification badges).
+   */
+  linkVerifications?: LinkVerificationView[];
 }) {
   const embed = variant === "embed";
   const show = embed
@@ -140,24 +148,47 @@ export function DonationPageView({
             {links.map((link) => {
               const site = linkSiteFromUrl(link.url);
               const domain = linkDomainLabel(link.url);
+              const verification =
+                variant === "embed"
+                  ? undefined
+                  : findVerificationForUrl(linkVerifications, link.url);
               return (
                 <li key={`${link.label}-${link.url}`}>
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-start gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/60"
-                  >
-                    <span className="mt-0.5 text-muted-foreground">
+                  <div className="flex items-start gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/60">
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-0.5 text-muted-foreground"
+                      aria-hidden
+                      tabIndex={-1}
+                    >
                       <ExternalLinkSiteIcon site={site} />
-                    </span>
-                    <span className="grid min-w-0 gap-0.5">
-                      <span className="truncate text-sm font-medium">{link.label}</span>
-                      <span className="truncate text-xs text-muted-foreground">
+                    </a>
+                    <div className="grid min-w-0 flex-1 gap-0.5">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <a
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="truncate text-sm font-medium hover:underline"
+                        >
+                          {link.label}
+                        </a>
+                        {verification?.status === "verified" ? (
+                          <LinkVerificationBadge verification={verification} />
+                        ) : null}
+                      </div>
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="truncate text-xs text-muted-foreground hover:underline"
+                      >
                         {domain}
-                      </span>
-                    </span>
-                  </a>
+                      </a>
+                    </div>
+                  </div>
                 </li>
               );
             })}

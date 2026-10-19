@@ -78,4 +78,11 @@ export const RATE_LIMITS = {
     max: () => envInt("RATE_LIMIT_ADMIN_MAX", 10),
     windowSeconds: () => envInt("RATE_LIMIT_ADMIN_WINDOW_SECONDS", 900),
   },
+  verify: {
+    max: () => envInt("RATE_LIMIT_VERIFY_MAX", 20),
+    windowSeconds: () => envInt("RATE_LIMIT_VERIFY_WINDOW_SECONDS", 900),
+  },
 } as const;
+
+/** How long a verified GitHub badge may stand before a background re-check. */
+export const LINK_VERIFICATION_RECHECK_MS = 24 * 60 * 60 * 1000;

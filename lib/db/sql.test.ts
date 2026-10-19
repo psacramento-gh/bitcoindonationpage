@@ -201,4 +201,20 @@ describe("schema bootstrap", () => {
     expect(names).toContain("pages_confirmation_due_at_idx");
     expect(names).toContain("pages_delete_after_at_idx");
   });
+
+  it("creates link_verifications for GitHub proof-token checks", async () => {
+    const client = new PGlite();
+    await client.exec(LEGACY_PAGES_SQL);
+    await client.exec(SCHEMA_SQL);
+    const tables = await client.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables
+       WHERE table_name = 'link_verifications'`
+    );
+    expect(tables.rows[0]?.table_name).toBe("link_verifications");
+    const indexes = await client.query<{ indexname: string }>(
+      `SELECT indexname FROM pg_indexes WHERE tablename = 'link_verifications'`
+    );
+    const names = indexes.rows.map((row) => row.indexname);
+    expect(names).toContain("link_verifications_page_provider_url_unique");
+  });
 });
