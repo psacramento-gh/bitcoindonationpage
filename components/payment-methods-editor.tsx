@@ -2,9 +2,10 @@
 
 import { Bip47Editor } from "@/components/bip47-editor";
 import { Bolt12Editor } from "@/components/bolt12-editor";
-import { TextareaField, TextField } from "@/components/form-fields";
+import { TextField } from "@/components/form-fields";
 import { MethodMeta } from "@/components/method-meta";
 import { MethodPanel } from "@/components/method-panel";
+import { SilentPaymentsEditor } from "@/components/silent-payments-editor";
 import { Switch } from "@/components/ui/switch";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import type { PageDraft } from "@/lib/types";
@@ -81,10 +82,9 @@ export function PaymentMethodsEditor({
         toggleId={`${idPrefix}-bolt12`}
         onResolvingChange={onBolt12ResolvingChange}
       />
-      <ToggledTextareaMethod
+      <SilentPaymentsEditor
         enabled={draft.silentEnabled}
         onEnabled={(enabled) => update("silentEnabled", enabled)}
-        methodId="silent"
         toggleId={`${idPrefix}-silent`}
         value={draft.silentPaymentAddress}
         onValue={(value) => update("silentPaymentAddress", value)}
@@ -138,51 +138,6 @@ function ToggledMethod({
       <MethodPanel open={enabled}>
         <MethodMeta method={method} />
         {children}
-      </MethodPanel>
-    </div>
-  );
-}
-
-function ToggledTextareaMethod({
-  enabled,
-  onEnabled,
-  methodId,
-  toggleId,
-  value,
-  onValue,
-  error,
-  enableLabel,
-}: {
-  enabled: boolean;
-  onEnabled: (enabled: boolean) => void;
-  methodId: "silent";
-  toggleId: string;
-  value: string;
-  onValue: (value: string) => void;
-  error?: string;
-  enableLabel: string;
-}) {
-  const method = PAYMENT_METHODS[methodId];
-  const fieldId = `${toggleId}-value`;
-  return (
-    <div className="rounded-xl p-4 ring-1 ring-foreground/10">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={toggleId} className="text-sm font-medium">
-          {enableLabel}
-        </label>
-        <Switch id={toggleId} checked={enabled} onCheckedChange={onEnabled} />
-      </div>
-      <MethodPanel open={enabled}>
-        <MethodMeta method={method} />
-        <TextareaField
-          id={fieldId}
-          label={method.inputLabel}
-          hint={method.expectedFormat}
-          error={error}
-          value={value}
-          onChange={onValue}
-          placeholder={method.placeholder}
-        />
       </MethodPanel>
     </div>
   );
