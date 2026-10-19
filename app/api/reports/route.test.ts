@@ -119,4 +119,36 @@ describe("POST /api/reports", () => {
       identityProofUrl: null,
     });
   });
+
+  it("drops identity proof URLs unless the reason is impersonation", async () => {
+    vi.mocked(getPageByPublicCode).mockResolvedValueOnce(page);
+    vi.mocked(createPageReport).mockResolvedValueOnce({
+      id: "report-2",
+      pageId: page.id,
+      reason: "scam_fraud",
+      description: "Looks like a scam.",
+      reporterEmail: null,
+      identityProofUrl: null,
+      status: "open",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const response = await POST(
+      reportRequest({
+        publicCode: "abc123",
+        reason: "scam_fraud",
+        description: "Looks like a scam.",
+        identityProofUrl: "https://example.org/me",
+      })
+    );
+    expect(response.status).toBe(200);
+    expect(createPageReport).toHaveBeenCalledWith({
+      pageId: "page-1",
+      reason: "scam_fraud",
+      description: "Looks like a scam.",
+      reporterEmail: null,
+      identityProofUrl: null,
+    });
+  });
 });

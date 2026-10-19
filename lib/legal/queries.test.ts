@@ -18,45 +18,50 @@ describe("legal document queries", () => {
     resetDbCacheForTests();
   });
 
-  it("seeds v1 terms and privacy on first connect", async () => {
+  it("seeds immutable v1 history and current reporting v2 on first connect", async () => {
     const versions = await getCurrentLegalVersions();
-    expect(versions).toEqual({ termsVersion: "1", privacyVersion: "1" });
+    expect(versions).toEqual({ termsVersion: "2", privacyVersion: "2" });
 
     const terms = await getCurrentLegalDocument("terms");
     const privacy = await getCurrentLegalDocument("privacy");
-    expect(terms?.version).toBe("1");
-    expect(privacy?.version).toBe("1");
+    expect(terms?.version).toBe("2");
+    expect(privacy?.version).toBe("2");
     expect(terms?.bodyMarkdown).toContain("Terms of service");
-    expect(terms?.bodyMarkdown).toContain("[Privacy Policy](/privacy/1)");
+    expect(terms?.bodyMarkdown).toContain("Report this page");
     expect(privacy?.bodyMarkdown).toContain("Privacy");
+    expect(privacy?.bodyMarkdown).toContain("Report this page");
+
+    const termsV1 = await getLegalDocument("terms", "1");
+    expect(termsV1?.bodyMarkdown).toContain("[Privacy Policy](/privacy/1)");
+    expect(termsV1?.bodyMarkdown).not.toContain("Report this page");
   });
 
   it("publishes the next immutable version and keeps history", async () => {
     await getCurrentLegalVersions();
     const published = await publishLegalDocument(
       "terms",
-      "# Terms of service\n\nVersion two body."
+      "# Terms of service\n\nVersion three body."
     );
-    expect(published.version).toBe("2");
+    expect(published.version).toBe("3");
 
     const current = await getCurrentLegalDocument("terms");
-    expect(current?.version).toBe("2");
-    expect(current?.bodyMarkdown).toContain("Version two body");
+    expect(current?.version).toBe("3");
+    expect(current?.bodyMarkdown).toContain("Version three body");
 
     const v1 = await getLegalDocument("terms", "1");
     expect(v1?.version).toBe("1");
     expect(v1?.bodyMarkdown).toContain("Terms of service");
 
     const listed = await listLegalDocuments("terms");
-    expect(listed.map((doc) => doc.version)).toEqual(["2", "1"]);
+    expect(listed.map((doc) => doc.version)).toEqual(["3", "2", "1"]);
   });
 
   it("versions terms and privacy independently", async () => {
     await getCurrentLegalVersions();
-    await publishLegalDocument("privacy", "# Privacy\n\nPrivacy v2.");
+    await publishLegalDocument("privacy", "# Privacy\n\nPrivacy v3.");
 
     const versions = await getCurrentLegalVersions();
-    expect(versions).toEqual({ termsVersion: "1", privacyVersion: "2" });
+    expect(versions).toEqual({ termsVersion: "2", privacyVersion: "3" });
   });
 
   it("rejects empty publish bodies", async () => {

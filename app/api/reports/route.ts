@@ -65,16 +65,21 @@ export async function POST(request: Request) {
       }
     }
 
-    const identityProofRaw =
-      typeof body.identityProofUrl === "string" ? body.identityProofUrl.trim() : "";
     let identityProofUrl: string | null = null;
-    if (identityProofRaw) {
-      identityProofUrl = normalizeIdentityProofUrl(identityProofRaw);
-      if (!identityProofUrl) {
-        return NextResponse.json(
-          { error: "Enter a valid http(s) URL for the identity proof, or leave it blank." },
-          { status: 400 }
-        );
+    if (reason === "impersonation") {
+      const identityProofRaw =
+        typeof body.identityProofUrl === "string" ? body.identityProofUrl.trim() : "";
+      if (identityProofRaw) {
+        identityProofUrl = normalizeIdentityProofUrl(identityProofRaw);
+        if (!identityProofUrl) {
+          return NextResponse.json(
+            {
+              error:
+                "Enter a valid http(s) URL for the identity proof, or leave it blank.",
+            },
+            { status: 400 }
+          );
+        }
       }
     }
 

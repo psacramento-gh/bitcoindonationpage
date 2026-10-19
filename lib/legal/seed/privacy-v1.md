@@ -14,6 +14,4 @@ The service does not track Bitcoin payments, does not confirm donations, and doe
 
 The site operator may deactivate a page so Bitcoin Donation Page no longer hosts or displays it. Deactivation does not affect the recipient's wallet, Lightning Address, or Bitcoin funds, and the operator does not take custody of payments.
 
-When someone uses **Report this page**, the service stores the reported page, the selected reason, the description they provide, an optional email address for follow-up, an optional identity-proof URL (for impersonation reports), and timestamps and review status. That information is used only to review the report and take moderation action. Reports are retained while needed for moderation and legal obligations, then deleted or anonymized when no longer required. Abuse and privacy requests may be sent to [psacramento@proton.me](mailto:psacramento@proton.me).
-
 Infrastructure providers such as the host and database may process standard operational request data needed to run the website. Donation pages default to `noindex`. Public pages remain reachable by anyone who knows the URL while they are active.

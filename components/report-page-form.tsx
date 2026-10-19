@@ -55,7 +55,8 @@ export function ReportPageForm({
           reason,
           description,
           reporterEmail: reporterEmail.trim() || undefined,
-          identityProofUrl: identityProofUrl.trim() || undefined,
+          identityProofUrl:
+            reason === "impersonation" ? identityProofUrl.trim() || undefined : undefined,
         }),
       });
       const data = (await response.json()) as {
@@ -123,7 +124,11 @@ export function ReportPageForm({
           id="report-reason"
           required
           value={reason}
-          onChange={(event) => setReason(event.target.value as ReportReason | "")}
+          onChange={(event) => {
+            const next = event.target.value as ReportReason | "";
+            setReason(next);
+            if (next !== "impersonation") setIdentityProofUrl("");
+          }}
           className={selectClassName}
           disabled={pending}
         >

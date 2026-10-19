@@ -67,17 +67,18 @@ export default async function PublicDonationPage({ params }: Props) {
   if (slug !== page.slug) {
     redirect(publicPagePath(page.publicCode, page.slug));
   }
+  const reportPageHref = `/report?code=${page.publicCode}`;
   if (isPageDeactivated(page.status)) {
     return (
       <div className={SHELL_INNER_CLASS}>
-        <DeactivatedPageNotice />
+        <DeactivatedPageNotice reportPageHref={reportPageHref} />
       </div>
     );
   }
   if (!isPagePubliclyAvailable(page)) {
     return (
       <div className={SHELL_INNER_CLASS}>
-        <ExpiredPageNotice />
+        <ExpiredPageNotice reportPageHref={reportPageHref} />
       </div>
     );
   }
@@ -89,7 +90,7 @@ export default async function PublicDonationPage({ params }: Props) {
         <DonationPageView
           page={page}
           sharePageUrl={sharePageUrl}
-          reportPageHref={`/report?code=${page.publicCode}`}
+          reportPageHref={reportPageHref}
           linkVerifications={linkVerifications}
         />
         <p className="text-xs text-muted-foreground">
