@@ -23,9 +23,16 @@ vi.mock("@/lib/db/queries", () => ({
   })),
 }));
 
-import { TERMS_VERSION } from "@/lib/constants";
+vi.mock("@/lib/legal/queries", () => ({
+  getCurrentLegalVersions: vi.fn(async () => ({
+    termsVersion: "1",
+    privacyVersion: "1",
+  })),
+}));
+
 import { generateEditKey } from "@/lib/crypto";
 import { createPage } from "@/lib/db/queries";
+import { getCurrentLegalVersions } from "@/lib/legal/queries";
 import { POST } from "@/app/api/pages/route";
 
 const validDraft = {
@@ -86,6 +93,23 @@ describe("POST /api/pages terms acceptance", () => {
         paymentDetailsAcknowledged: true,
         termsAccepted: true,
         termsVersion: "not-current",
+        privacyVersion: "1",
+      })
+    );
+    expect(response.status).toBe(400);
+    expect(createPage).not.toHaveBeenCalled();
+  });
+
+  it("rejects publish with a mismatched privacy version", async () => {
+    const response = await POST(
+      publishRequest({
+        draft: validDraft,
+        editKey: generateEditKey(),
+        acknowledged: true,
+        paymentDetailsAcknowledged: true,
+        termsAccepted: true,
+        termsVersion: "1",
+        privacyVersion: "not-current",
       })
     );
     expect(response.status).toBe(400);
@@ -100,14 +124,15 @@ describe("POST /api/pages terms acceptance", () => {
         acknowledged: true,
         paymentDetailsAcknowledged: true,
         termsAccepted: "false",
-        termsVersion: TERMS_VERSION,
+        termsVersion: "1",
+        privacyVersion: "1",
       })
     );
     expect(response.status).toBe(400);
     expect(createPage).not.toHaveBeenCalled();
   });
 
-  it("publishes when terms acceptance matches the current version", async () => {
+  it("publishes when terms acceptance matches the current versions", async () => {
     const editKey = generateEditKey();
     const response = await POST(
       publishRequest({
@@ -116,14 +141,17 @@ describe("POST /api/pages terms acceptance", () => {
         acknowledged: true,
         paymentDetailsAcknowledged: true,
         termsAccepted: true,
-        termsVersion: TERMS_VERSION,
+        termsVersion: "1",
+        privacyVersion: "1",
       })
     );
     expect(response.status).toBe(200);
+    expect(getCurrentLegalVersions).toHaveBeenCalled();
     expect(createPage).toHaveBeenCalledWith(
       expect.objectContaining({
         editKey,
-        termsVersion: TERMS_VERSION,
+        termsVersion: "1",
+        privacyVersion: "1",
       })
     );
   });

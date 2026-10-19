@@ -54,6 +54,7 @@ describe("moderation queries", () => {
       content: content({ slug: "saveonly", lightningAddress: "save@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     expect(page.status).toBe("active");
     expect(page.publicCode).toMatch(/^[a-z0-9]{6}$/);
@@ -78,6 +79,7 @@ describe("moderation queries", () => {
       content: content({ slug: "restoreme", title: "Keep this title", lightningAddress: "keep@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     await deactivatePage(page.id, "Spam");
     const restored = await reactivatePage(page.id);
@@ -96,6 +98,7 @@ describe("moderation queries", () => {
       }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     const hidden = await createPage({
       content: content({
@@ -105,6 +108,7 @@ describe("moderation queries", () => {
       }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     await deactivatePage(hidden.id, "Fraud or scam");
 
@@ -122,16 +126,19 @@ describe("moderation queries", () => {
       content: content({ slug: "bulk-a", lightningAddress: "bulka@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     const activeB = await createPage({
       content: content({ slug: "bulk-b", lightningAddress: "bulkb@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     const alreadyOff = await createPage({
       content: content({ slug: "bulk-off", lightningAddress: "bulkoff@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     await deactivatePage(alreadyOff.id, "Spam");
 
@@ -153,16 +160,19 @@ describe("moderation queries", () => {
       content: content({ slug: "bulk-on-a", lightningAddress: "bulkonA@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     const offB = await createPage({
       content: content({ slug: "bulk-on-b", lightningAddress: "bulkonB@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     const alreadyOn = await createPage({
       content: content({ slug: "bulk-already-on", lightningAddress: "bulkonC@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     await deactivatePage(offA.id, "Spam");
     await deactivatePage(offB.id, "Spam");
@@ -184,6 +194,7 @@ describe("moderation queries", () => {
       content: content({ slug: "bulk-missing", lightningAddress: "bulkmissing@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     await expect(bulkDeactivatePages([page.id, "missing-page-id"])).rejects.toMatchObject({
       name: "NotFoundError",
@@ -198,11 +209,13 @@ describe("public codes and reusable slugs", () => {
       content: content({ slug: "psacramento", lightningAddress: "one@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     const second = await createPage({
       content: content({ slug: "psacramento", lightningAddress: "two@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     expect(first.slug).toBe("psacramento");
     expect(second.slug).toBe("psacramento");
@@ -218,6 +231,7 @@ describe("public codes and reusable slugs", () => {
       content: content({ slug: "old-name", lightningAddress: "rename@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     const updated = await updatePage(page.id, {
       ...content({ slug: "new-name", lightningAddress: "rename@wallet.example" }),
@@ -232,6 +246,7 @@ describe("public codes and reusable slugs", () => {
       content: content({ slug: "prefcode", lightningAddress: "pref@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
       publicCode: "abc123",
     });
     expect(page.publicCode).toBe("abc123");
@@ -244,10 +259,12 @@ describe("public codes and reusable slugs", () => {
       content: content({ slug: "terms-ok", lightningAddress: "terms@wallet.example" }),
       editKey: generateEditKey(),
       termsVersion: "1",
+      privacyVersion: "1",
     });
     const after = Date.now();
 
     expect(page.termsVersion).toBe("1");
+    expect(page.privacyVersion).toBe("1");
     expect(page.termsAcceptedAt).toBeInstanceOf(Date);
     expect(page.termsAcceptedAt!.getTime()).toBeGreaterThanOrEqual(before);
     expect(page.termsAcceptedAt!.getTime()).toBeLessThanOrEqual(after);

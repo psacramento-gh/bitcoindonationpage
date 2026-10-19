@@ -36,6 +36,7 @@ ALTER TABLE pages ADD COLUMN IF NOT EXISTS confirmation_due_at timestamptz;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS delete_after_at timestamptz;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS terms_version text;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS privacy_version text;
 
 UPDATE pages
 SET
@@ -128,4 +129,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS link_verifications_page_provider_url_unique
 CREATE INDEX IF NOT EXISTS link_verifications_page_id_idx ON link_verifications (page_id);
 CREATE INDEX IF NOT EXISTS link_verifications_status_checked_idx
   ON link_verifications (status, last_checked_at);
+
+CREATE TABLE IF NOT EXISTS legal_documents (
+  id text PRIMARY KEY,
+  kind text NOT NULL,
+  version text NOT NULL,
+  body_markdown text NOT NULL,
+  published_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS legal_documents_kind_version_unique
+  ON legal_documents (kind, version);
+CREATE INDEX IF NOT EXISTS legal_documents_kind_published_at_idx
+  ON legal_documents (kind, published_at);
 `;

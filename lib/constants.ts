@@ -37,9 +37,6 @@ export const RESERVED_PATH_SEGMENTS = [
 
 export const PUBLIC_CODE_LENGTH = 6;
 
-/** Bump when Terms of service or Privacy policy change in a material way. */
-export const TERMS_VERSION = "1";
-
 export const PRIVACY_DISCLAIMER =
   "These payment methods can improve payment privacy compared with repeatedly publishing a traditional Bitcoin address, but they do not make you anonymous.";
 

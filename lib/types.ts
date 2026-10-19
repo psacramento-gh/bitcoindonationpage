@@ -39,6 +39,7 @@ export type PublicPage = PageContent & {
   /** Null for legacy pages created before terms acceptance was required. */
   termsAcceptedAt: Date | null;
   termsVersion: string | null;
+  privacyVersion: string | null;
 };
 
 export type ModerationAction = "deactivated" | "reactivated";

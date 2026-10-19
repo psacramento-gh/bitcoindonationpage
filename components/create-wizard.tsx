@@ -14,8 +14,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { INTRO_MAX, TERMS_VERSION, TITLE_MAX } from "@/lib/constants";
+import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey } from "@/lib/crypto";
+import { privacyPath, termsPath } from "@/lib/legal/paths";
 import { generatePublicCode, slugFormatError } from "@/lib/slugs";
 import {
   draftToContent,
@@ -56,7 +57,15 @@ function VisitPagePendingDot() {
 
 type Step = 0 | 1 | 2 | 3 | 4;
 
-export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
+export function CreateWizard({
+  baseUrl = "",
+  termsVersion,
+  privacyVersion,
+}: {
+  baseUrl?: string;
+  termsVersion: string;
+  privacyVersion: string;
+}) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousStepRef = useRef<Step | null>(null);
   const [step, setStep] = useState<Step>(0);
@@ -186,7 +195,8 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
           acknowledged: true,
           paymentDetailsAcknowledged: true,
           termsAccepted: true,
-          termsVersion: TERMS_VERSION,
+          termsVersion,
+          privacyVersion,
           publicCode,
         }),
       });
@@ -394,7 +404,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
             <span>
               I have read and accept the{" "}
               <Link
-                href="/terms"
+                href={termsPath(termsVersion)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-primary underline-offset-4 hover:underline"
@@ -403,7 +413,7 @@ export function CreateWizard({ baseUrl = "" }: { baseUrl?: string }) {
               </Link>{" "}
               and{" "}
               <Link
-                href="/privacy"
+                href={privacyPath(privacyVersion)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-primary underline-offset-4 hover:underline"

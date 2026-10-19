@@ -37,6 +37,7 @@ export const pages = pgTable(
     deleteAfterAt: timestamp("delete_after_at", { withTimezone: true }),
     termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
     termsVersion: text("terms_version"),
+    privacyVersion: text("privacy_version"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   },
@@ -139,6 +140,22 @@ export const linkVerifications = pgTable(
   ]
 );
 
+/** Immutable published versions of Terms of service and Privacy policy. */
+export const legalDocuments = pgTable(
+  "legal_documents",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    version: text("version").notNull(),
+    bodyMarkdown: text("body_markdown").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("legal_documents_kind_version_unique").on(table.kind, table.version),
+    index("legal_documents_kind_published_at_idx").on(table.kind, table.publishedAt),
+  ]
+);
+
 export const schema = {
   pages,
   sessions,
@@ -146,4 +163,5 @@ export const schema = {
   moderationEvents,
   adminSessions,
   linkVerifications,
+  legalDocuments,
 };
