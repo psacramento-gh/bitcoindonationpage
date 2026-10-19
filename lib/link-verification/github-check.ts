@@ -5,8 +5,8 @@ import {
 import { parseGithubProfileUrl } from "@/lib/link-verification/github-profile";
 import { urlsMatchDonationPage } from "@/lib/link-verification/page-url-match";
 import type {
+  GithubLinkVerificationMethod,
   GithubProofCheckResult,
-  LinkVerificationMethod,
 } from "@/lib/link-verification/types";
 
 const GITHUB_API = "https://api.github.com";
@@ -278,7 +278,9 @@ export async function checkGithubProfileProof(input: {
   const subjectLogin = user.login;
   const subjectId = String(user.id);
   const canonicalUrl = `https://github.com/${subjectLogin.toLowerCase()}`;
-  const success = (method: LinkVerificationMethod): GithubProofCheckResult => ({
+  const success = (
+    method: GithubLinkVerificationMethod
+  ): GithubProofCheckResult => ({
     ok: true,
     method,
     subjectId,

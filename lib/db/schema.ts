@@ -102,7 +102,7 @@ export const adminSessions = pgTable(
 );
 
 /**
- * Per-link external verification state (GitHub first; domain/X later).
+ * Per-link external verification state (GitHub + domain; X later).
  * Keyed by page + canonical link URL so changing a URL drops the old badge.
  */
 export const linkVerifications = pgTable(

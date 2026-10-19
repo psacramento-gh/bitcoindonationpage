@@ -84,5 +84,5 @@ export const RATE_LIMITS = {
   },
 } as const;
 
-/** How long a verified GitHub badge may stand before a background re-check. */
+/** How long a verified link badge may stand before a background re-check. */
 export const LINK_VERIFICATION_RECHECK_MS = 24 * 60 * 60 * 1000;

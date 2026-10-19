@@ -62,9 +62,14 @@ Tables (`pages`, `sessions`, `rate_limits`, `moderation_events`, `admin_sessions
 
 Donation pages require explicit payment-details confirmation every 12 months. Unconfirmed pages become inactive, then eligible for permanent deletion after 18 months. The daily Vercel Cron job at `/api/cron/cleanup-pages` (see `vercel.json`) performs that deletion. Configure `CRON_SECRET` as above before relying on automatic cleanup.
 
-### GitHub link verification
+### Link verification (GitHub + domain)
 
-Creators can optionally verify a personal GitHub profile link from Manage by adding their donation page URL to GitHub’s **Website** field or a **Link to social profile** slot, then clicking Check now. (A proof token in a public gist / bio / profile README still works as a fallback.) The public page shows a per-link “GitHub account connected” badge (never a page-wide verified mark). A daily cron re-checks proofs and drops badges when the link-back or token disappears.
+Creators can optionally verify links from Manage. Verification is per-link and never becomes a page-wide “Verified” badge.
+
+- **GitHub:** personal profile URLs only. Add the donation page URL to GitHub’s **Website** field or a **Link to social profile** slot, then Check now. (A proof token in a public gist / bio / profile README still works as a fallback.)
+- **Domain:** custom website URLs. Publish a page-specific proof token as a DNS TXT record at `_bitcoindonationpage.<hostname>` **or** in `https://<hostname>/.well-known/bitcoindonationpage.txt`, then Check now.
+
+The public page shows a precise per-link badge (for example “GitHub account connected: @user” or “Domain control verified: example.org”). A daily cron re-checks proofs and drops badges when the proof disappears.
 
 ### Bot protection (application BotID)
 

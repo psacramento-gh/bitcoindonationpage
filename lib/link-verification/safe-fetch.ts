@@ -1,0 +1,220 @@
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+
+const DEFAULT_TIMEOUT_MS = 8_000;
+const DEFAULT_MAX_BYTES = 8_192;
+
+/**
+ * True when an IP must not be contacted for server-side proof fetches (SSRF).
+ */
+export function isBlockedIpAddress(ip: string): boolean {
+  const value = ip.trim().toLowerCase();
+  if (!value) return true;
+
+  if (value.includes(":")) {
+    if (value === "::" || value === "::1") return true;
+    if (value.startsWith("fe80:")) return true;
+    if (value.startsWith("fc") || value.startsWith("fd")) return true;
+    if (value.startsWith("::ffff:")) {
+      return isBlockedIpAddress(value.slice("::ffff:".length));
+    }
+    return false;
+  }
+
+  const parts = value.split(".").map((part) => Number.parseInt(part, 10));
+  if (parts.length !== 4 || parts.some((part) => !Number.isFinite(part))) {
+    return true;
+  }
+  const [a, b] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
+export function isBlockedHostname(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  if (!host) return true;
+  if (host === "localhost") return true;
+  if (host.endsWith(".localhost") || host.endsWith(".local")) return true;
+  if (host.endsWith(".internal") || host.endsWith(".intranet")) return true;
+  if (host === "metadata.google.internal") return true;
+  if (isIP(host) !== 0) return isBlockedIpAddress(host);
+  return false;
+}
+
+export type ResolveHostnameAddresses = (hostname: string) => Promise<string[]>;
+
+export async function resolvePublicHostnameAddresses(
+  hostname: string,
+  resolve: ResolveHostnameAddresses = defaultResolve
+): Promise<{ ok: true; addresses: string[] } | { ok: false; error: string }> {
+  if (isBlockedHostname(hostname)) {
+    return { ok: false, error: "This hostname cannot be used for verification." };
+  }
+  if (isIP(hostname) !== 0) {
+    if (isBlockedIpAddress(hostname)) {
+      return { ok: false, error: "This hostname cannot be used for verification." };
+    }
+    return { ok: true, addresses: [hostname] };
+  }
+
+  let addresses: string[];
+  try {
+    addresses = await resolve(hostname);
+  } catch {
+    return {
+      ok: false,
+      error: "Could not resolve this domain. Check the hostname and try again.",
+    };
+  }
+  if (addresses.length === 0) {
+    return {
+      ok: false,
+      error: "Could not resolve this domain. Check the hostname and try again.",
+    };
+  }
+  if (addresses.some((address) => isBlockedIpAddress(address))) {
+    return { ok: false, error: "This hostname cannot be used for verification." };
+  }
+  return { ok: true, addresses };
+}
+
+async function defaultResolve(hostname: string): Promise<string[]> {
+  const results = await lookup(hostname, { all: true, verbatim: true });
+  return results.map((entry) => entry.address);
+}
+
+export type SafeFetchResult =
+  | { ok: true; status: number; body: string }
+  | {
+      ok: false;
+      error: string;
+      /** Transport / policy failure vs a definitive HTTP response without the proof. */
+      conclusive: boolean;
+      status?: number;
+    };
+
+/**
+ * Fetch a URL for proof checking with SSRF guards: public DNS only, no
+ * redirects, timeout, and a hard response size cap.
+ */
+export async function safeFetchText(input: {
+  url: string;
+  timeoutMs?: number;
+  maxBytes?: number;
+  resolveHostname?: ResolveHostnameAddresses;
+  fetchImpl?: typeof fetch;
+}): Promise<SafeFetchResult> {
+  let parsed: URL;
+  try {
+    parsed = new URL(input.url);
+  } catch {
+    return { ok: false, error: "Invalid proof URL.", conclusive: true };
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return {
+      ok: false,
+      error: "Only http:// and https:// proof URLs are allowed.",
+      conclusive: true,
+    };
+  }
+
+  const resolved = await resolvePublicHostnameAddresses(
+    parsed.hostname,
+    input.resolveHostname
+  );
+  if (!resolved.ok) {
+    return { ok: false, error: resolved.error, conclusive: true };
+  }
+
+  const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const maxBytes = input.maxBytes ?? DEFAULT_MAX_BYTES;
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetchImpl(parsed.href, {
+      method: "GET",
+      redirect: "manual",
+      cache: "no-store",
+      signal: controller.signal,
+      headers: {
+        Accept: "text/plain, */*",
+        "User-Agent": "BitcoinDonationPage-DomainVerify/1.0",
+      },
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      return {
+        ok: false,
+        error:
+          "The proof file redirected to another URL. Host the token at the exact .well-known path with no redirect.",
+        conclusive: true,
+        status: response.status,
+      };
+    }
+
+    if (response.status === 404) {
+      return {
+        ok: false,
+        error: "No proof file was found at the .well-known path.",
+        conclusive: true,
+        status: 404,
+      };
+    }
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: `The proof file URL returned HTTP ${response.status}.`,
+        conclusive: response.status >= 400 && response.status < 500,
+        status: response.status,
+      };
+    }
+
+    const body = await readBodyLimited(response, maxBytes);
+    if (body === null) {
+      return {
+        ok: false,
+        error: "The proof file is too large.",
+        conclusive: true,
+        status: response.status,
+      };
+    }
+    return { ok: true, status: response.status, body };
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      return {
+        ok: false,
+        error: "Timed out while fetching the proof file.",
+        conclusive: false,
+      };
+    }
+    return {
+      ok: false,
+      error: "Could not fetch the proof file. Try again shortly.",
+      conclusive: false,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readBodyLimited(
+  response: Response,
+  maxBytes: number
+): Promise<string | null> {
+  const lengthHeader = response.headers.get("content-length");
+  if (lengthHeader) {
+    const length = Number.parseInt(lengthHeader, 10);
+    if (Number.isFinite(length) && length > maxBytes) return null;
+  }
+  const buffer = await response.arrayBuffer();
+  if (buffer.byteLength > maxBytes) return null;
+  return new TextDecoder("utf-8", { fatal: false }).decode(buffer);
+}

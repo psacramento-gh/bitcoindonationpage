@@ -1,13 +1,43 @@
 import {
   getPageById,
+  listDomainVerificationsDueForRecheck,
   listGithubVerificationsDueForRecheck,
+  markDomainLinkUnverified,
+  markDomainLinkVerified,
   markGithubLinkUnverified,
   markGithubLinkVerified,
+  touchDomainLinkCheckAttempt,
   touchGithubLinkCheckAttempt,
   type RecheckLinkVerificationsResult,
 } from "@/lib/db/queries";
 import { publicPageUrl } from "@/lib/http";
+import { checkDomainProof } from "@/lib/link-verification/domain-check";
 import { checkGithubProfileProof } from "@/lib/link-verification/github-check";
+
+function emptyResult(attempted = 0): RecheckLinkVerificationsResult {
+  return {
+    checked: 0,
+    downgraded: 0,
+    stillVerified: 0,
+    inconclusive: 0,
+    attempted,
+  };
+}
+
+function mergeResults(
+  ...parts: RecheckLinkVerificationsResult[]
+): RecheckLinkVerificationsResult {
+  return parts.reduce(
+    (acc, part) => ({
+      checked: acc.checked + part.checked,
+      downgraded: acc.downgraded + part.downgraded,
+      stillVerified: acc.stillVerified + part.stillVerified,
+      inconclusive: acc.inconclusive + part.inconclusive,
+      attempted: acc.attempted + part.attempted,
+    }),
+    emptyResult()
+  );
+}
 
 /**
  * Background re-validation for verified GitHub links whose last check is stale.
@@ -76,4 +106,89 @@ export async function recheckDueGithubLinkVerifications(input?: {
     inconclusive,
     attempted: due.length,
   };
+}
+
+/**
+ * Background re-validation for verified domain links whose last check is stale.
+ */
+export async function recheckDueDomainLinkVerifications(input?: {
+  now?: Date;
+  limit?: number;
+}): Promise<RecheckLinkVerificationsResult> {
+  const due = await listDomainVerificationsDueForRecheck(input);
+  let checked = 0;
+  let downgraded = 0;
+  let stillVerified = 0;
+  let inconclusive = 0;
+
+  for (const row of due) {
+    checked += 1;
+    const page = await getPageById(row.pageId);
+    if (!page) {
+      await markDomainLinkUnverified({
+        pageId: row.pageId,
+        linkUrl: row.linkUrl,
+        error: "Page no longer exists.",
+      });
+      downgraded += 1;
+      continue;
+    }
+    const result = await checkDomainProof({
+      url: row.linkUrl,
+      proofToken: row.proofToken,
+    });
+    if (result.ok) {
+      await markDomainLinkVerified({
+        pageId: row.pageId,
+        linkUrl: row.linkUrl,
+        method: result.method,
+        hostname: result.hostname,
+      });
+      stillVerified += 1;
+      continue;
+    }
+    if (!result.conclusive) {
+      await touchDomainLinkCheckAttempt({
+        pageId: row.pageId,
+        linkUrl: row.linkUrl,
+        error: result.error,
+      });
+      inconclusive += 1;
+      stillVerified += 1;
+      continue;
+    }
+    await markDomainLinkUnverified({
+      pageId: row.pageId,
+      linkUrl: row.linkUrl,
+      error: result.error,
+    });
+    downgraded += 1;
+  }
+
+  return {
+    checked,
+    downgraded,
+    stillVerified,
+    inconclusive,
+    attempted: due.length,
+  };
+}
+
+/** Recheck due GitHub and domain verifications (used by the daily cron). */
+export async function recheckDueLinkVerifications(input?: {
+  now?: Date;
+  limit?: number;
+}): Promise<RecheckLinkVerificationsResult> {
+  const limit = input?.limit ?? 40;
+  // Split the batch budget so one provider cannot starve the other.
+  const perProvider = Math.max(1, Math.floor(limit / 2));
+  const github = await recheckDueGithubLinkVerifications({
+    now: input?.now,
+    limit: perProvider,
+  });
+  const domain = await recheckDueDomainLinkVerifications({
+    now: input?.now,
+    limit: perProvider,
+  });
+  return mergeResults(github, domain);
 }
