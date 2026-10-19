@@ -1324,6 +1324,18 @@ export async function listPageReportsForAdmin(input?: {
   return rows.map(toAdminPageReportSummary);
 }
 
+export async function listPageReportsForPage(
+  pageId: string
+): Promise<PageReport[]> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(pageReports)
+    .where(eq(pageReports.pageId, pageId))
+    .orderBy(desc(pageReports.createdAt));
+  return rows.map(toPageReport);
+}
+
 export async function getPageReportForAdmin(
   id: string
 ): Promise<AdminPageReportSummary | null> {

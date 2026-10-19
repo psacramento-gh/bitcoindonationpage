@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { formatBip353Display } from "@/lib/bip353";
 import { requireAdminSession } from "@/lib/admin-session";
-import { getAdminPage } from "@/lib/db/queries";
+import { getAdminPage, listPageReportsForPage } from "@/lib/db/queries";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { formatModerationDate, formatModerationHistoryLine } from "@/lib/moderation";
 import { privacyPath, termsPath } from "@/lib/legal";
@@ -16,6 +16,10 @@ import {
   adminAvailabilityLabel,
   formatLifecycleDate,
 } from "@/lib/page-lifecycle";
+import {
+  REPORT_REASON_LABELS,
+  REPORT_STATUS_LABELS,
+} from "@/lib/reports";
 
 export const metadata: Metadata = {
   title: "Inspect page",
@@ -31,6 +35,7 @@ export default async function AdminPageDetailPage({ params }: Props) {
   const { id } = await params;
   const page = await getAdminPage(id);
   if (!page) notFound();
+  const reports = await listPageReportsForPage(page.id);
 
   const payments = [
     page.lightningAddress.trim()
@@ -228,6 +233,55 @@ export default async function AdminPageDetailPage({ params }: Props) {
               </p>
             </div>
           ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Reports</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {reports.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No reports for this page yet.</p>
+          ) : (
+            <ul className="grid gap-4">
+              {reports.map((report) => (
+                <li key={report.id} className="grid gap-2 border-b border-border pb-4 last:border-b-0 last:pb-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      variant={
+                        report.status === "open"
+                          ? "destructive"
+                          : report.status === "reviewing"
+                            ? "outline"
+                            : "secondary"
+                      }
+                    >
+                      {REPORT_STATUS_LABELS[report.status]}
+                    </Badge>
+                    <span className="text-sm text-muted-foreground">
+                      {formatModerationDate(report.createdAt)}
+                    </span>
+                  </div>
+                  <p className="text-sm font-medium">{REPORT_REASON_LABELS[report.reason]}</p>
+                  <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                    {report.description}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3 text-sm">
+                    <Link
+                      href={`/admin/reports/${report.id}`}
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      Review report
+                    </Link>
+                    <span className="break-all font-mono text-xs text-muted-foreground">
+                      {report.id}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
 

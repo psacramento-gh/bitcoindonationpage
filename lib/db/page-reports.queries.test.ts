@@ -9,6 +9,7 @@ import {
   createPageReport,
   getPageReportForAdmin,
   listPageReportsForAdmin,
+  listPageReportsForPage,
   updatePageReportStatus,
 } from "@/lib/db/queries";
 import type { PageContent } from "@/lib/types";
@@ -82,5 +83,9 @@ describe("page report queries", () => {
 
     const dismissedOnly = await listPageReportsForAdmin({ status: "dismissed" });
     expect(dismissedOnly.some((row) => row.id === report.id)).toBe(true);
+
+    const forPage = await listPageReportsForPage(page.id);
+    expect(forPage.map((row) => row.id)).toEqual([report.id]);
+    expect(forPage[0]?.status).toBe("dismissed");
   });
 });
