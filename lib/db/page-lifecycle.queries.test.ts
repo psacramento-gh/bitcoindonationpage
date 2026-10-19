@@ -76,6 +76,7 @@ describe("page lifecycle queries", () => {
     const page = await createPage({
       content: content({ slug: "new-deadlines", lightningAddress: "new@wallet.example" }),
       editKey: generateEditKey(),
+      termsVersion: "1",
     });
     const after = Date.now();
 
@@ -98,6 +99,7 @@ describe("page lifecycle queries", () => {
     const page = await createPage({
       content: content({ slug: "edit-no-confirm", lightningAddress: "edit@wallet.example" }),
       editKey: generateEditKey(),
+      termsVersion: "1",
     });
     const original = {
       paymentDetailsConfirmedAt: page.paymentDetailsConfirmedAt,
@@ -129,6 +131,7 @@ describe("page lifecycle queries", () => {
     const page = await createPage({
       content: content({ slug: "confirm-reset", lightningAddress: "confirm@wallet.example" }),
       editKey: generateEditKey(),
+      termsVersion: "1",
     });
     const oldDue = addCalendarMonthsUtc(new Date(), -1);
     await setLifecycle(page.id, {
@@ -153,6 +156,7 @@ describe("page lifecycle queries", () => {
     const page = await createPage({
       content: content({ slug: "too-late", lightningAddress: "late@wallet.example" }),
       editKey: generateEditKey(),
+      termsVersion: "1",
     });
     await setLifecycle(page.id, {
       paymentDetailsConfirmedAt: addCalendarMonthsUtc(new Date(), -19),
@@ -169,6 +173,7 @@ describe("page lifecycle queries", () => {
     const page = await createPage({
       content: content({ slug: "mod-confirm", lightningAddress: "mod@wallet.example" }),
       editKey: generateEditKey(),
+      termsVersion: "1",
     });
     await deactivatePage(page.id, "Spam");
     const confirmed = await confirmPaymentDetails(page.id);
@@ -189,10 +194,12 @@ describe("page lifecycle queries", () => {
     const active = await createPage({
       content: content({ slug: "admin-active", lightningAddress: "a1@wallet.example" }),
       editKey: generateEditKey(),
+      termsVersion: "1",
     });
     const expired = await createPage({
       content: content({ slug: "admin-expired", lightningAddress: "a2@wallet.example" }),
       editKey: generateEditKey(),
+      termsVersion: "1",
     });
     await setLifecycle(expired.id, {
       paymentDetailsConfirmedAt: addCalendarMonthsUtc(new Date(), -13),
@@ -214,6 +221,7 @@ describe("page lifecycle queries", () => {
     const page = await createPage({
       content: content({ slug: "cleanup-me", lightningAddress: "clean@wallet.example" }),
       editKey: generateEditKey(),
+      termsVersion: "1",
     });
     await createSessionRecord({
       pageId: page.id,
@@ -242,6 +250,7 @@ describe("page lifecycle queries", () => {
     const page = await createPage({
       content: content({ slug: "race-safe", lightningAddress: "race@wallet.example" }),
       editKey: generateEditKey(),
+      termsVersion: "1",
     });
     const originalDeleteAfter = new Date(Date.now() + 60_000);
     await setLifecycle(page.id, {

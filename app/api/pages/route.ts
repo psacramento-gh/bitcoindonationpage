@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { assertHumanRequest, BOT_DENIED_MESSAGE } from "@/lib/bot-protection";
+import { TERMS_VERSION } from "@/lib/constants";
 import { createPage } from "@/lib/db/queries";
 import { isAllowedOrigin } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
@@ -27,6 +28,8 @@ export async function POST(request: Request) {
       editKey?: string;
       acknowledged?: boolean;
       paymentDetailsAcknowledged?: boolean;
+      termsAccepted?: boolean;
+      termsVersion?: string;
       publicCode?: string;
     };
     if (!body.acknowledged) {
@@ -43,6 +46,15 @@ export async function POST(request: Request) {
         {
           error:
             "Confirm that the payment information you submitted is correct before publishing.",
+        },
+        { status: 400 }
+      );
+    }
+    if (!body.termsAccepted || body.termsVersion !== TERMS_VERSION) {
+      return NextResponse.json(
+        {
+          error:
+            "Accept the Terms of service and Privacy policy before publishing.",
         },
         { status: 400 }
       );
@@ -71,6 +83,7 @@ export async function POST(request: Request) {
       content,
       editKey: body.editKey,
       publicCode: preferredCode || undefined,
+      termsVersion: TERMS_VERSION,
     });
     return NextResponse.json({
       publicCode: page.publicCode,

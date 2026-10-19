@@ -34,6 +34,8 @@ ALTER TABLE pages ADD COLUMN IF NOT EXISTS legacy_slug text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS payment_details_confirmed_at timestamptz;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS confirmation_due_at timestamptz;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS delete_after_at timestamptz;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS terms_version text;
 
 UPDATE pages
 SET

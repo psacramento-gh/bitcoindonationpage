@@ -36,6 +36,9 @@ export type PublicPage = PageContent & {
   paymentDetailsConfirmedAt: Date | null;
   confirmationDueAt: Date | null;
   deleteAfterAt: Date | null;
+  /** Null for legacy pages created before terms acceptance was required. */
+  termsAcceptedAt: Date | null;
+  termsVersion: string | null;
 };
 
 export type ModerationAction = "deactivated" | "reactivated";
