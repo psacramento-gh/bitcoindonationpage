@@ -33,6 +33,7 @@ export function DonationPageView({
   visibility,
   viewFullPageUrl,
   sharePageUrl,
+  showPaymentConfirmationDisclaimer = true,
 }: {
   page: DonationPageViewPage;
   headingLevel?: 1 | 2 | "none";
@@ -41,6 +42,11 @@ export function DonationPageView({
   viewFullPageUrl?: string;
   /** Canonical public page URL; shown only on full pages (not embeds). */
   sharePageUrl?: string;
+  /**
+   * When false, omit the confirmation-date line. Used for create Preview before
+   * first publish, when no confirmation date exists yet but publishing will set one.
+   */
+  showPaymentConfirmationDisclaimer?: boolean;
 }) {
   const embed = variant === "embed";
   const show = embed
@@ -199,9 +205,11 @@ export function DonationPageView({
       ) : null}
       <p className="text-xs text-muted-foreground">{PRIVACY_DISCLAIMER}</p>
       <p className="text-xs text-muted-foreground">{PAYMENT_INFO_DISCLAIMER}</p>
-      <p className="text-xs text-muted-foreground">
-        {paymentConfirmationDisclaimer(page.paymentDetailsConfirmedAt)}
-      </p>
+      {showPaymentConfirmationDisclaimer ? (
+        <p className="text-xs text-muted-foreground">
+          {paymentConfirmationDisclaimer(page.paymentDetailsConfirmedAt)}
+        </p>
+      ) : null}
       {!embed && sharePageUrl ? (
         <div className="flex justify-end pt-1">
           <SharePageButton
