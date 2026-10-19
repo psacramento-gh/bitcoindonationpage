@@ -11,6 +11,7 @@ import { requireAdminSession } from "@/lib/admin-session";
 import { getAdminPage } from "@/lib/db/queries";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { formatModerationDate, formatModerationHistoryLine } from "@/lib/moderation";
+import { privacyPath, termsPath } from "@/lib/legal";
 import {
   adminAvailabilityLabel,
   formatLifecycleDate,
@@ -169,7 +170,7 @@ export default async function AdminPageDetailPage({ params }: Props) {
                   <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span>{page.termsVersion}</span>
                     <a
-                      href="/terms"
+                      href={termsPath(page.termsVersion)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-medium text-primary underline-offset-4 hover:underline"
@@ -177,7 +178,7 @@ export default async function AdminPageDetailPage({ params }: Props) {
                       Terms of service
                     </a>
                     <a
-                      href="/privacy"
+                      href={privacyPath(page.termsVersion)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-medium text-primary underline-offset-4 hover:underline"
