@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey } from "@/lib/crypto";
+import { privacyPath, termsPath } from "@/lib/legal";
 import { generatePublicCode, slugFormatError } from "@/lib/slugs";
 import {
   draftToContent,
@@ -403,7 +404,7 @@ export function CreateWizard({
             <span>
               I have read and accept the{" "}
               <Link
-                href="/terms"
+                href={termsPath(termsVersion)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-primary underline-offset-4 hover:underline"
@@ -412,7 +413,7 @@ export function CreateWizard({
               </Link>{" "}
               and{" "}
               <Link
-                href="/privacy"
+                href={privacyPath(privacyVersion)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-primary underline-offset-4 hover:underline"

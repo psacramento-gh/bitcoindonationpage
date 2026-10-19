@@ -195,7 +195,7 @@ Information deliberately published on donation pages is publicly accessible to a
 
 Operational data may be processed as necessary to provide, maintain, and protect the service.
 
-Further information is available in the [Privacy Policy](/privacy).
+Further information is available in the [Privacy Policy](/privacy/1).
 
 ## 15. Changes to These Terms
 

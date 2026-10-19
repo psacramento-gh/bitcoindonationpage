@@ -27,6 +27,7 @@ describe("legal document queries", () => {
     expect(terms?.version).toBe("1");
     expect(privacy?.version).toBe("1");
     expect(terms?.bodyMarkdown).toContain("Terms of service");
+    expect(terms?.bodyMarkdown).toContain("[Privacy Policy](/privacy/1)");
     expect(privacy?.bodyMarkdown).toContain("Privacy");
   });
 
