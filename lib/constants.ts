@@ -30,6 +30,7 @@ export const RESERVED_PATH_SEGMENTS = [
   "admin",
   "login",
   "logout",
+  "report",
   "robots.txt",
   "sitemap.xml",
   "favicon.ico",
@@ -78,6 +79,10 @@ export const RATE_LIMITS = {
   verify: {
     max: () => envInt("RATE_LIMIT_VERIFY_MAX", 20),
     windowSeconds: () => envInt("RATE_LIMIT_VERIFY_WINDOW_SECONDS", 900),
+  },
+  report: {
+    max: () => envInt("RATE_LIMIT_REPORT_MAX", 5),
+    windowSeconds: () => envInt("RATE_LIMIT_REPORT_WINDOW_SECONDS", 3600),
   },
 } as const;
 

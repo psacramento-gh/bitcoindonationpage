@@ -50,6 +50,7 @@
 }
 
 :root {
+  color-scheme: light;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -87,6 +88,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -260,5 +262,17 @@
   html {
     @apply font-sans;
     scrollbar-gutter: stable;
+  }
+  /*
+   * Native <select> popups inherit `color` but often keep a light OS panel.
+   * Explicit option colors + color-scheme (above) keep dark mode readable.
+   */
+  select {
+    color: var(--foreground);
+  }
+  select option,
+  select optgroup {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
   }
 }

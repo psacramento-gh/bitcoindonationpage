@@ -7,6 +7,7 @@ if (process.env.NEXT_PUBLIC_BOTID_DISABLED !== "1") {
     protect: [
       { path: "/api/pages", method: "POST" },
       { path: "/api/visit", method: "POST" },
+      { path: "/api/reports", method: "POST" },
     ],
   });
 }

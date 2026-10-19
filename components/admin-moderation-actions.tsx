@@ -17,14 +17,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MODERATION_REASON_LABELS } from "@/lib/moderation";
+import { nativeSelectClassName } from "@/lib/native-select";
 import type { PageStatus } from "@/lib/types";
-import { cn } from "@/lib/utils";
-
-const selectClassName = cn(
-  "h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none",
-  "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-  "dark:bg-input/30"
-);
 
 export function AdminModerationActions({
   pageId,
@@ -106,7 +100,7 @@ export function AdminModerationActions({
               id="moderation-reason"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className={selectClassName}
+              className={nativeSelectClassName}
             >
               <option value="">No reason</option>
               {MODERATION_REASON_LABELS.map((label) => (

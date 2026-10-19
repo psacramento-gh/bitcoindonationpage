@@ -17,6 +17,12 @@ export default async function AdminConsoleLayout({
             Admin
           </Link>
           <Link
+            href="/admin/reports"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Reports
+          </Link>
+          <Link
             href="/admin/legal"
             className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >

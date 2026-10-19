@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { FlagIcon } from "lucide-react";
 import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { LinkVerificationBadge } from "@/components/link-verification-badge";
@@ -36,6 +38,8 @@ export function DonationPageView({
   visibility,
   viewFullPageUrl,
   sharePageUrl,
+  reportPageHref,
+  footerNote,
   showPaymentConfirmationDisclaimer = true,
   linkVerifications = [],
 }: {
@@ -46,6 +50,13 @@ export function DonationPageView({
   viewFullPageUrl?: string;
   /** Canonical public page URL; shown only on full pages (not embeds). */
   sharePageUrl?: string;
+  /** Relative href to the report form for this page; omitted on embeds and previews. */
+  reportPageHref?: string;
+  /**
+   * Extra note rendered after the standard disclaimers and before Report / Share,
+   * so those actions stay last on the public page.
+   */
+  footerNote?: ReactNode;
   /**
    * When false, omit the confirmation-date line. Used for create Preview before
    * first publish, when no confirmation date exists yet but publishing will set one.
@@ -241,12 +252,26 @@ export function DonationPageView({
           {paymentConfirmationDisclaimer(page.paymentDetailsConfirmedAt)}
         </p>
       ) : null}
-      {!embed && sharePageUrl ? (
-        <div className="flex justify-end pt-1">
-          <SharePageButton
-            url={sharePageUrl}
-            title={page.title.trim() || undefined}
-          />
+      {footerNote}
+      {!embed && (sharePageUrl || reportPageHref) ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          {reportPageHref ? (
+            <a
+              href={reportPageHref}
+              className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <FlagIcon className="size-3.5" aria-hidden="true" />
+              Report this page
+            </a>
+          ) : (
+            <span />
+          )}
+          {sharePageUrl ? (
+            <SharePageButton
+              url={sharePageUrl}
+              title={page.title.trim() || undefined}
+            />
+          ) : null}
         </div>
       ) : null}
     </article>

@@ -1,4 +1,7 @@
 import { parseBip353Address, stripBip353Prefix } from "@/lib/bip353";
+import type { ReportReason, ReportStatus } from "@/lib/reports";
+
+export type { ReportReason, ReportStatus } from "@/lib/reports";
 
 export type PageStatus = "active" | "deactivated";
 
@@ -62,6 +65,8 @@ export type AdminPageSummary = {
   paymentDetailsConfirmedAt: Date | null;
   confirmationDueAt: Date | null;
   deleteAfterAt: Date | null;
+  /** Open + reviewing reports awaiting operator attention. */
+  openReportCount: number;
 };
 
 export type AdminPageDetail = PublicPage & {
@@ -71,6 +76,31 @@ export type AdminPageDetail = PublicPage & {
 };
 
 export type AdminStatusFilter = "all" | PageStatus | "expired";
+
+export type PageReport = {
+  id: string;
+  /** Null when the reported page has been deleted; snapshots remain. */
+  pageId: string | null;
+  pagePublicCode: string;
+  pageSlug: string;
+  pageTitle: string;
+  reason: ReportReason;
+  description: string;
+  reporterEmail: string | null;
+  identityProofUrl: string | null;
+  status: ReportStatus;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type AdminPageReportSummary = PageReport & {
+  /** Live page fields when the page still exists; otherwise the report snapshot. */
+  publicCode: string;
+  slug: string;
+  pageStatus: PageStatus | "deleted";
+};
+
+export type AdminReportStatusFilter = "all" | ReportStatus;
 
 export type PageDraft = {
   title: string;
