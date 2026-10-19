@@ -64,7 +64,7 @@ Donation pages require explicit payment-details confirmation every 12 months. Un
 
 ### GitHub link verification
 
-Creators can optionally verify a personal GitHub profile link from Manage by publishing a page-specific proof token in a public gist named `bitcoindonationpage-proof`, their profile bio, or profile README. The public page shows a per-link “GitHub account connected” badge (never a page-wide verified mark). A daily cron re-checks proofs and drops badges when the token disappears.
+Creators can optionally verify a personal GitHub profile link from Manage by adding their donation page URL to GitHub’s **Website** field or a **Link to social profile** slot, then clicking Check now. (A proof token in a public gist / bio / profile README still works as a fallback.) The public page shows a per-link “GitHub account connected” badge (never a page-wide verified mark). A daily cron re-checks proofs and drops badges when the link-back or token disappears.
 
 ### Bot protection (application BotID)
 

@@ -3,7 +3,11 @@ import {
   haystackContainsProofToken,
 } from "@/lib/link-verification/tokens";
 import { parseGithubProfileUrl } from "@/lib/link-verification/github-profile";
-import type { GithubProofCheckResult } from "@/lib/link-verification/types";
+import { urlsMatchDonationPage } from "@/lib/link-verification/page-url-match";
+import type {
+  GithubProofCheckResult,
+  LinkVerificationMethod,
+} from "@/lib/link-verification/types";
 
 const GITHUB_API = "https://api.github.com";
 const FETCH_TIMEOUT_MS = 8_000;
@@ -14,7 +18,13 @@ type GithubUserResponse = {
   id?: number;
   type?: string;
   bio?: string | null;
+  blog?: string | null;
   html_url?: string;
+};
+
+type GithubSocialAccount = {
+  provider?: string;
+  url?: string;
 };
 
 type GithubGistFile = {
@@ -191,11 +201,13 @@ function decodeReadmeContent(readme: GithubReadmeResponse): string | null {
 }
 
 /**
- * Verify that the linked GitHub personal account publishes this page's proof token
- * in bio, a public proof gist, or the profile README.
+ * Verify that the linked GitHub personal account points back at this donation
+ * page (Website or social profile link). Token-in-gist/bio/README remains a
+ * fallback for accounts that prefer not to surface the page URL publicly.
  */
 export async function checkGithubProfileProof(input: {
   url: string;
+  expectedPageUrl: string;
   proofToken: string;
   fetchImpl?: GithubFetcher;
 }): Promise<GithubProofCheckResult> {
@@ -249,15 +261,32 @@ export async function checkGithubProfileProof(input: {
   const subjectLogin = user.login;
   const subjectId = String(user.id);
   const canonicalUrl = `https://github.com/${subjectLogin.toLowerCase()}`;
+  const success = (method: LinkVerificationMethod): GithubProofCheckResult => ({
+    ok: true,
+    method,
+    subjectId,
+    subjectLogin,
+    canonicalUrl,
+  });
+
+  if (urlsMatchDonationPage(user.blog, input.expectedPageUrl)) {
+    return success("profile_link");
+  }
+
+  const socialResult = await githubFetchJson<GithubSocialAccount[]>(
+    `${GITHUB_API}/users/${encodeURIComponent(subjectLogin)}/social_accounts`,
+    fetchImpl
+  );
+  if (socialResult.ok) {
+    for (const account of socialResult.data) {
+      if (urlsMatchDonationPage(account.url, input.expectedPageUrl)) {
+        return success("profile_link");
+      }
+    }
+  }
 
   if (haystackContainsProofToken(user.bio, input.proofToken)) {
-    return {
-      ok: true,
-      method: "bio",
-      subjectId,
-      subjectLogin,
-      canonicalUrl,
-    };
+    return success("bio");
   }
 
   const gistsResult = await githubFetchJson<GithubGistResponse[]>(
@@ -276,13 +305,7 @@ export async function checkGithubProfileProof(input: {
         continue;
       }
       if (haystackContainsProofToken(raw, input.proofToken)) {
-        return {
-          ok: true,
-          method: "gist",
-          subjectId,
-          subjectLogin,
-          canonicalUrl,
-        };
+        return success("gist");
       }
     }
   }
@@ -294,19 +317,13 @@ export async function checkGithubProfileProof(input: {
   if (readmeResult.ok) {
     const readmeText = decodeReadmeContent(readmeResult.data);
     if (haystackContainsProofToken(readmeText, input.proofToken)) {
-      return {
-        ok: true,
-        method: "readme",
-        subjectId,
-        subjectLogin,
-        canonicalUrl,
-      };
+      return success("readme");
     }
   }
 
   return {
     ok: false,
     error:
-      "Proof token not found. Add it to your GitHub bio, a public gist named bitcoindonationpage-proof, or your profile README, then check again.",
+      "Donation page URL not found on that GitHub profile. Add it under Website or Link to social profile, save on GitHub, then check again.",
   };
 }

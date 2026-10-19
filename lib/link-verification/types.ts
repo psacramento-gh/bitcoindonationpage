@@ -2,7 +2,12 @@ export const LINK_VERIFICATION_PROVIDERS = ["github"] as const;
 export type LinkVerificationProvider =
   (typeof LINK_VERIFICATION_PROVIDERS)[number];
 
-export const LINK_VERIFICATION_METHODS = ["gist", "bio", "readme"] as const;
+export const LINK_VERIFICATION_METHODS = [
+  "profile_link",
+  "gist",
+  "bio",
+  "readme",
+] as const;
 export type LinkVerificationMethod =
   (typeof LINK_VERIFICATION_METHODS)[number];
 

@@ -25,6 +25,8 @@ export function githubVerificationMethodLabel(
   method: LinkVerificationMethod | null
 ): string {
   switch (method) {
+    case "profile_link":
+      return "Website or social profile link back to this donation page";
     case "gist":
       return "public gist named bitcoindonationpage-proof";
     case "bio":
@@ -50,5 +52,8 @@ export function githubVerificationHowText(
   const when = verifiedAt
     ? ` Verified on ${formatLifecycleDate(verifiedAt)}.`
     : "";
+  if (verification.method === "profile_link") {
+    return `Control of ${account} was checked because that GitHub profile lists this donation page under Website or Link to social profile.${when} This does not prove real-world identity, ownership of Bitcoin payment methods, or that donations will be delivered.`;
+  }
   return `Control of ${account} was checked by finding a page-specific proof token in the ${method}.${when} This does not prove real-world identity, ownership of Bitcoin payment methods, or that donations will be delivered.`;
 }

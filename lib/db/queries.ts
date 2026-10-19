@@ -682,7 +682,14 @@ function asStatus(value: string): LinkVerificationStatus {
 }
 
 function asMethod(value: string | null): LinkVerificationMethod | null {
-  if (value === "gist" || value === "bio" || value === "readme") return value;
+  if (
+    value === "profile_link" ||
+    value === "gist" ||
+    value === "bio" ||
+    value === "readme"
+  ) {
+    return value;
+  }
   return null;
 }
 

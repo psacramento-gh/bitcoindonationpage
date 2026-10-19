@@ -437,6 +437,7 @@ export function ManageForm({
                 savedLinks={savedDraft.links}
                 verifications={verifications}
                 onVerificationsChange={setVerifications}
+                pageUrl={viewFullPageUrl}
               />
               <SlugField
                 id="slug"

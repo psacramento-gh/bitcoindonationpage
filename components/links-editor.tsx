@@ -28,6 +28,7 @@ export function LinksEditor({
   savedLinks = [],
   verifications = [],
   onVerificationsChange,
+  pageUrl = "",
 }: {
   links: DraftLink[];
   onChange: (links: DraftLink[]) => void;
@@ -39,6 +40,8 @@ export function LinksEditor({
   savedLinks?: Array<{ label: string; url: string }>;
   verifications?: LinkVerificationManageView[];
   onVerificationsChange?: (next: LinkVerificationManageView[]) => void;
+  /** Public donation page URL used for GitHub profile link-back verification. */
+  pageUrl?: string;
 }) {
   const [seededIds] = useState(() => new Set(links.map((link) => link.id)));
   const [ghosts, setGhosts] = useState<DraftLink[]>([]);
@@ -197,6 +200,7 @@ export function LinksEditor({
                 {showGithubVerify ? (
                   <GithubLinkVerifyPanel
                     url={link.url}
+                    pageUrl={pageUrl}
                     savedUrlMatches={savedMatches}
                     verification={verification}
                     onVerificationChange={(next) => upsertVerification(next, link.url)}

@@ -4,8 +4,7 @@ import {
   canonicalGithubProfileUrl,
   isVerifiableGithubProfileUrl,
 } from "@/lib/link-verification/github-profile";
-import { GITHUB_PROOF_GIST_FILENAME } from "@/lib/link-verification/tokens";
-import { isAllowedOrigin, requestIp } from "@/lib/http";
+import { isAllowedOrigin, publicPageUrl, requestIp } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { getAuthenticatedPage } from "@/lib/session";
 
@@ -57,15 +56,16 @@ export async function POST(request: Request) {
       linkUrl: url,
     });
 
+    const pageUrl = publicPageUrl(page.publicCode, page.slug);
+
     return NextResponse.json({
       verification,
       instructions: {
-        token: verification.proofToken,
-        gistFilename: GITHUB_PROOF_GIST_FILENAME,
+        pageUrl,
         steps: [
-          `Create a public GitHub gist whose file is named ${GITHUB_PROOF_GIST_FILENAME} (or ${GITHUB_PROOF_GIST_FILENAME}.txt) and paste this exact token as the file contents.`,
-          "Alternatively, put the same token in your GitHub profile bio, or in your profile README (the special username/username repository).",
-          "Click Check now. We look up only the personal account in this link — organization and repository URLs cannot be verified.",
+          "On GitHub, open Edit profile.",
+          "Paste your donation page URL into Website, or into an empty Link to social profile field.",
+          "Save on GitHub, then click Check now here.",
         ],
       },
     });

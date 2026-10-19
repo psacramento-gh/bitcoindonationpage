@@ -4,7 +4,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
-import { GITHUB_PROOF_GIST_FILENAME } from "@/lib/link-verification/tokens";
 import {
   githubVerificationBadgeLabel,
   githubVerificationHowText,
@@ -12,19 +11,21 @@ import {
 import type { LinkVerificationManageView } from "@/lib/link-verification/types";
 
 type Instructions = {
-  token: string;
-  gistFilename: string;
+  pageUrl: string;
   steps: string[];
 };
 
 export function GithubLinkVerifyPanel({
   url,
+  pageUrl,
   savedUrlMatches,
   verification,
   onVerificationChange,
   disabled,
 }: {
   url: string;
+  /** Public donation page URL the creator should paste on GitHub. */
+  pageUrl: string;
   /** True when the current draft URL matches a saved page link (required to verify). */
   savedUrlMatches: boolean;
   verification: LinkVerificationManageView | null;
@@ -32,21 +33,21 @@ export function GithubLinkVerifyPanel({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(
-    () => verification?.status === "verified" || Boolean(verification?.proofToken)
+    () => verification?.status === "verified" || Boolean(verification)
   );
   const [busy, setBusy] = useState<"prepare" | "check" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [instructions, setInstructions] = useState<Instructions | null>(
-    verification
+    pageUrl
       ? {
-          token: verification.proofToken,
-          gistFilename: GITHUB_PROOF_GIST_FILENAME,
+          pageUrl,
           steps: [],
         }
       : null
   );
 
   const verified = verification?.status === "verified";
+  const displayPageUrl = instructions?.pageUrl || pageUrl;
 
   async function prepare() {
     setBusy("prepare");
@@ -151,11 +152,8 @@ export function GithubLinkVerifyPanel({
               size="sm"
               disabled={disabled || busy !== null}
               onClick={() => {
-                if (verification?.proofToken) {
-                  setOpen(true);
-                  return;
-                }
-                void prepare();
+                setOpen(true);
+                if (!verification) void prepare();
               }}
             >
               {busy === "prepare" ? "Preparing…" : "Verify GitHub"}
@@ -182,29 +180,21 @@ export function GithubLinkVerifyPanel({
           ) : (
             <>
               <p>
-                Publish this page-specific token where only you can put it on
-                GitHub, then check again:
+                On GitHub → Edit profile, paste this donation page URL into{" "}
+                <span className="text-foreground">Website</span> or an empty{" "}
+                <span className="text-foreground">Link to social profile</span>{" "}
+                field, then save:
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <code className="max-w-full break-all rounded-md bg-background px-2 py-1 font-mono text-[11px] text-foreground">
-                  {instructions?.token ?? verification?.proofToken ?? "…"}
+                  {displayPageUrl || "…"}
                 </code>
-                {(instructions?.token || verification?.proofToken) && (
-                  <CopyButton
-                    value={instructions?.token ?? verification?.proofToken ?? ""}
-                    label="Copy token"
-                  />
-                )}
+                {displayPageUrl ? (
+                  <CopyButton value={displayPageUrl} label="Copy page URL" />
+                ) : null}
               </div>
               <ol className="list-decimal space-y-1 pl-4">
-                <li>
-                  Create a public gist with filename{" "}
-                  <code className="font-mono text-foreground">
-                    {instructions?.gistFilename ?? GITHUB_PROOF_GIST_FILENAME}
-                  </code>{" "}
-                  containing the token, or put the token in your bio / profile
-                  README.
-                </li>
+                <li>Save the profile on GitHub.</li>
                 <li>Click Check now.</li>
               </ol>
             </>

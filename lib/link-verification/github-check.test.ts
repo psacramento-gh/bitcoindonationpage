@@ -3,6 +3,7 @@ import { checkGithubProfileProof } from "@/lib/link-verification/github-check";
 import type { GithubFetcher } from "@/lib/link-verification/github-check";
 
 const TOKEN = "bdp-verify=abc123-secretproof";
+const PAGE_URL = "https://donations.example.com/t6hbnu/alice-page";
 
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -25,10 +26,11 @@ describe("checkGithubProfileProof", () => {
         login: "acme",
         id: 99,
         type: "Organization",
-        bio: TOKEN,
+        blog: PAGE_URL,
       });
     const result = await checkGithubProfileProof({
       url: "https://github.com/acme",
+      expectedPageUrl: PAGE_URL,
       proofToken: TOKEN,
       fetchImpl,
     });
@@ -38,42 +40,77 @@ describe("checkGithubProfileProof", () => {
     }
   });
 
-  it("verifies a token in the profile bio", async () => {
+  it("verifies when the Website field links back to the donation page", async () => {
     const fetchImpl: GithubFetcher = async (url) => {
-      if (url.includes("/users/alice") && !url.includes("/gists")) {
+      if (url.includes("/users/alice") && !url.includes("/social") && !url.includes("/gists")) {
         return jsonResponse({
           login: "Alice",
           id: 42,
           type: "User",
-          bio: `Building stuff ${TOKEN}`,
+          bio: null,
+          blog: PAGE_URL,
         });
       }
       throw new Error(`Unexpected fetch: ${url}`);
     };
     const result = await checkGithubProfileProof({
       url: "https://github.com/alice",
+      expectedPageUrl: PAGE_URL,
       proofToken: TOKEN,
       fetchImpl,
     });
     expect(result).toEqual({
       ok: true,
-      method: "bio",
+      method: "profile_link",
       subjectId: "42",
       subjectLogin: "Alice",
       canonicalUrl: "https://github.com/alice",
     });
   });
 
-  it("verifies a public proof gist", async () => {
-    const rawUrl =
-      "https://gist.githubusercontent.com/alice/abc/raw/bitcoindonationpage-proof";
+  it("verifies a social profile link back to the donation page", async () => {
     const fetchImpl: GithubFetcher = async (url) => {
+      if (url.includes("/social_accounts")) {
+        return jsonResponse([
+          { provider: "twitter", url: "https://x.com/alice" },
+          { provider: "generic", url: `${PAGE_URL}/` },
+        ]);
+      }
       if (url.includes("/users/alice") && !url.includes("/gists")) {
         return jsonResponse({
           login: "alice",
           id: 7,
           type: "User",
           bio: null,
+          blog: "https://alice.dev",
+        });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    };
+    const result = await checkGithubProfileProof({
+      url: "https://github.com/alice",
+      expectedPageUrl: PAGE_URL,
+      proofToken: TOKEN,
+      fetchImpl,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.method).toBe("profile_link");
+    }
+  });
+
+  it("falls back to a public proof gist when no profile link exists", async () => {
+    const rawUrl =
+      "https://gist.githubusercontent.com/alice/abc/raw/bitcoindonationpage-proof";
+    const fetchImpl: GithubFetcher = async (url) => {
+      if (url.includes("/social_accounts")) return jsonResponse([]);
+      if (url.includes("/users/alice") && !url.includes("/gists")) {
+        return jsonResponse({
+          login: "alice",
+          id: 7,
+          type: "User",
+          bio: null,
+          blog: "",
         });
       }
       if (url.includes("/users/alice/gists")) {
@@ -99,6 +136,7 @@ describe("checkGithubProfileProof", () => {
     };
     const result = await checkGithubProfileProof({
       url: "https://github.com/alice",
+      expectedPageUrl: PAGE_URL,
       proofToken: TOKEN,
       fetchImpl,
     });
@@ -108,14 +146,16 @@ describe("checkGithubProfileProof", () => {
     }
   });
 
-  it("does not verify when the token is missing", async () => {
+  it("does not verify when the page URL and token are both missing", async () => {
     const fetchImpl: GithubFetcher = async (url) => {
+      if (url.includes("/social_accounts")) return jsonResponse([]);
       if (url.includes("/users/alice") && !url.includes("/gists")) {
         return jsonResponse({
           login: "alice",
           id: 7,
           type: "User",
           bio: "nope",
+          blog: "https://alice.dev",
         });
       }
       if (url.includes("/gists")) return jsonResponse([]);
@@ -124,6 +164,7 @@ describe("checkGithubProfileProof", () => {
     };
     const result = await checkGithubProfileProof({
       url: "https://github.com/alice",
+      expectedPageUrl: PAGE_URL,
       proofToken: TOKEN,
       fetchImpl,
     });
@@ -138,6 +179,7 @@ describe("checkGithubProfileProof", () => {
     };
     const result = await checkGithubProfileProof({
       url: "https://github.com/alice/repo",
+      expectedPageUrl: PAGE_URL,
       proofToken: TOKEN,
       fetchImpl,
     });

@@ -10,7 +10,7 @@ import {
   canonicalGithubProfileUrl,
   isVerifiableGithubProfileUrl,
 } from "@/lib/link-verification/github-profile";
-import { isAllowedOrigin, requestIp } from "@/lib/http";
+import { isAllowedOrigin, publicPageUrl, requestIp } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { getAuthenticatedPage } from "@/lib/session";
 
@@ -83,6 +83,7 @@ export async function POST(request: Request) {
 
     const result = await checkGithubProfileProof({
       url,
+      expectedPageUrl: publicPageUrl(page.publicCode, page.slug),
       proofToken: row.proofToken,
     });
 

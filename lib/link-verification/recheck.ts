@@ -1,9 +1,11 @@
 import {
+  getPageById,
   listGithubVerificationsDueForRecheck,
   markGithubLinkUnverified,
   markGithubLinkVerified,
   type RecheckLinkVerificationsResult,
 } from "@/lib/db/queries";
+import { publicPageUrl } from "@/lib/http";
 import { checkGithubProfileProof } from "@/lib/link-verification/github-check";
 
 /**
@@ -20,8 +22,19 @@ export async function recheckDueGithubLinkVerifications(input?: {
 
   for (const row of due) {
     checked += 1;
+    const page = await getPageById(row.pageId);
+    if (!page) {
+      await markGithubLinkUnverified({
+        pageId: row.pageId,
+        linkUrl: row.linkUrl,
+        error: "Page no longer exists.",
+      });
+      downgraded += 1;
+      continue;
+    }
     const result = await checkGithubProfileProof({
       url: row.linkUrl,
+      expectedPageUrl: publicPageUrl(page.publicCode, page.slug),
       proofToken: row.proofToken,
     });
     if (result.ok) {
