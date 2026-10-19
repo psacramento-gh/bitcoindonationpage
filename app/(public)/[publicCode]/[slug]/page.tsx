@@ -92,10 +92,12 @@ export default async function PublicDonationPage({ params }: Props) {
           sharePageUrl={sharePageUrl}
           reportPageHref={reportPageHref}
           linkVerifications={linkVerifications}
+          footerNote={
+            <p className="text-xs text-muted-foreground">
+              {APP_NAME} does not process, track, or confirm payments.
+            </p>
+          }
         />
-        <p className="text-xs text-muted-foreground">
-          {APP_NAME} does not process, track, or confirm payments.
-        </p>
       </div>
     </div>
   );

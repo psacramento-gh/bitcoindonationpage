@@ -1,3 +1,4 @@
+import { FlagIcon } from "lucide-react";
 import { PAGE_TITLE_CLASS } from "@/components/site-chrome";
 import { APP_NAME } from "@/lib/constants";
 
@@ -10,8 +11,9 @@ export function DeactivatedPageNotice({ reportPageHref }: { reportPageHref?: str
         <p>
           <a
             href={reportPageHref}
-            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            className="inline-flex h-7 items-center gap-1 rounded-lg px-2 -mx-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
+            <FlagIcon className="size-3.5" aria-hidden="true" />
             Report this page
           </a>
         </p>
