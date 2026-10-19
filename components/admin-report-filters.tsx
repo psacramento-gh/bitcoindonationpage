@@ -2,15 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { nativeSelectClassName } from "@/lib/native-select";
 import type { AdminReportStatusFilter } from "@/lib/types";
 import { REPORT_STATUSES, REPORT_STATUS_LABELS } from "@/lib/reports";
 import { cn } from "@/lib/utils";
-
-const selectClassName = cn(
-  "h-11 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none",
-  "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-  "dark:bg-input/30"
-);
 
 export function AdminReportFilters({ status }: { status: AdminReportStatusFilter }) {
   const router = useRouter();
@@ -35,7 +30,7 @@ export function AdminReportFilters({ status }: { status: AdminReportStatusFilter
         value={status}
         disabled={pending}
         onChange={(event) => onStatusChange(event.target.value)}
-        className={selectClassName}
+        className={cn(nativeSelectClassName, "w-auto")}
       >
         <option value="all">All</option>
         {REPORT_STATUSES.map((value) => (

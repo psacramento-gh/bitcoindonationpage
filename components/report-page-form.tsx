@@ -6,6 +6,7 @@ import { AreaField, Field } from "@/components/form-fields";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { nativeSelectClassName } from "@/lib/native-select";
 import {
   ABUSE_CONTACT_EMAIL,
   REPORT_DESCRIPTION_MAX,
@@ -13,13 +14,6 @@ import {
   REPORT_REASONS,
   type ReportReason,
 } from "@/lib/reports";
-import { cn } from "@/lib/utils";
-
-const selectClassName = cn(
-  "h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none",
-  "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-  "dark:bg-input/30"
-);
 
 export function ReportPageForm({
   publicCode,
@@ -129,7 +123,7 @@ export function ReportPageForm({
             setReason(next);
             if (next !== "impersonation") setIdentityProofUrl("");
           }}
-          className={selectClassName}
+          className={nativeSelectClassName}
           disabled={pending}
         >
           <option value="">Select a reason</option>

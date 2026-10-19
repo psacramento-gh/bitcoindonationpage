@@ -17,18 +17,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MODERATION_REASON_LABELS } from "@/lib/moderation";
+import { nativeSelectClassName } from "@/lib/native-select";
 import {
   REPORT_STATUSES,
   REPORT_STATUS_LABELS,
   type ReportStatus,
 } from "@/lib/reports";
-import { cn } from "@/lib/utils";
-
-const selectClassName = cn(
-  "h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none",
-  "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-  "dark:bg-input/30"
-);
 
 export function AdminReportActions({
   reportId,
@@ -76,7 +70,7 @@ export function AdminReportActions({
           id="report-status"
           value={nextStatus}
           onChange={(event) => setNextStatus(event.target.value as ReportStatus)}
-          className={selectClassName}
+          className={nativeSelectClassName}
           disabled={pending}
         >
           {REPORT_STATUSES.map((value) => (
@@ -119,7 +113,7 @@ export function AdminReportActions({
                 id="report-moderation-reason"
                 value={moderationReason}
                 onChange={(event) => setModerationReason(event.target.value)}
-                className={selectClassName}
+                className={nativeSelectClassName}
               >
                 <option value="">No reason</option>
                 {MODERATION_REASON_LABELS.map((label) => (
