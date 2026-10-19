@@ -141,4 +141,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS legal_documents_kind_version_unique
   ON legal_documents (kind, version);
 CREATE INDEX IF NOT EXISTS legal_documents_kind_published_at_idx
   ON legal_documents (kind, published_at);
+
+CREATE TABLE IF NOT EXISTS page_reports (
+  id text PRIMARY KEY,
+  page_id text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  reason text NOT NULL,
+  description text NOT NULL,
+  reporter_email text,
+  identity_proof_url text,
+  status text NOT NULL DEFAULT 'open',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS page_reports_page_id_idx ON page_reports (page_id);
+CREATE INDEX IF NOT EXISTS page_reports_status_idx ON page_reports (status);
+CREATE INDEX IF NOT EXISTS page_reports_created_at_idx ON page_reports (created_at);
 `;

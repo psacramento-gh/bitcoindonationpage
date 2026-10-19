@@ -117,6 +117,16 @@ describe("schema bootstrap", () => {
     expect(result.rows[0]?.column_name).toBe("bip47_paynym");
   });
 
+  it("creates page_reports for abuse submissions", async () => {
+    const client = new PGlite();
+    await client.exec(SCHEMA_SQL);
+    const result = await client.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables
+       WHERE table_name = 'page_reports'`
+    );
+    expect(result.rows[0]?.table_name).toBe("page_reports");
+  });
+
   it("adds terms acceptance columns to an existing pages table", async () => {
     const client = new PGlite();
     await client.exec(LEGACY_PAGES_SQL);

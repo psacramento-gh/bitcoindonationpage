@@ -1,4 +1,7 @@
 import { parseBip353Address, stripBip353Prefix } from "@/lib/bip353";
+import type { ReportReason, ReportStatus } from "@/lib/reports";
+
+export type { ReportReason, ReportStatus } from "@/lib/reports";
 
 export type PageStatus = "active" | "deactivated";
 
@@ -71,6 +74,27 @@ export type AdminPageDetail = PublicPage & {
 };
 
 export type AdminStatusFilter = "all" | PageStatus | "expired";
+
+export type PageReport = {
+  id: string;
+  pageId: string;
+  reason: ReportReason;
+  description: string;
+  reporterEmail: string | null;
+  identityProofUrl: string | null;
+  status: ReportStatus;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type AdminPageReportSummary = PageReport & {
+  publicCode: string;
+  slug: string;
+  pageTitle: string;
+  pageStatus: PageStatus;
+};
+
+export type AdminReportStatusFilter = "all" | ReportStatus;
 
 export type PageDraft = {
   title: string;

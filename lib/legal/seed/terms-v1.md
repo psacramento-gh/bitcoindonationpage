@@ -143,9 +143,11 @@ The operator retains discretion over moderation decisions, subject to applicable
 
 Deactivating a page prevents its normal display through the hosted service but does not affect the recipient's Bitcoin wallet or funds.
 
-Users and visitors may report potentially illegal or abusive content using the reporting mechanism provided by the service.
+Each public donation page includes a **Report this page** link. Use that link to report impersonation, scams or fraud, other criminal activity, or other Terms of service violations on that specific page. There is no general “report abuse” form for unrelated messages.
 
-Reports will be assessed in accordance with applicable legal requirements.
+Reports will be assessed in accordance with applicable legal requirements. The operator may deactivate a reported page or dismiss a report after review. Pages are not deleted automatically based on report volume.
+
+For urgent cases where the on-page form cannot be used, contact [psacramento@proton.me](mailto:psacramento@proton.me).
 
 No general customer support or voluntary account-recovery service is provided. This does not affect reporting procedures or remedies required by law.
 
@@ -225,6 +227,6 @@ Independently hosted instances of the software are operated by their respective 
 
 Information about the service operator and legally required contact details is provided in the website's legal notice.
 
-Reports concerning potentially illegal or abusive content may be submitted through the service's reporting mechanism.
+Reports concerning a specific donation page should be submitted with that page’s **Report this page** link. For urgent cases, email [psacramento@proton.me](mailto:psacramento@proton.me).
 
-The availability of a reporting mechanism does not imply the provision of general customer support.
+Law-enforcement requests and other serious legal notices may be sent to the same address. The availability of a reporting mechanism does not imply the provision of general customer support.

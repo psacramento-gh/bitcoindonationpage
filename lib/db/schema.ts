@@ -156,6 +156,29 @@ export const legalDocuments = pgTable(
   ]
 );
 
+/** Public reports against a specific donation page (Terms / abuse). */
+export const pageReports = pgTable(
+  "page_reports",
+  {
+    id: text("id").primaryKey(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(),
+    description: text("description").notNull(),
+    reporterEmail: text("reporter_email"),
+    identityProofUrl: text("identity_proof_url"),
+    status: text("status").notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("page_reports_page_id_idx").on(table.pageId),
+    index("page_reports_status_idx").on(table.status),
+    index("page_reports_created_at_idx").on(table.createdAt),
+  ]
+);
+
 export const schema = {
   pages,
   sessions,
@@ -164,4 +187,5 @@ export const schema = {
   adminSessions,
   linkVerifications,
   legalDocuments,
+  pageReports,
 };

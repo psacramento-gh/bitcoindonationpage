@@ -36,6 +36,7 @@ export function DonationPageView({
   visibility,
   viewFullPageUrl,
   sharePageUrl,
+  reportPageHref,
   showPaymentConfirmationDisclaimer = true,
   linkVerifications = [],
 }: {
@@ -46,6 +47,8 @@ export function DonationPageView({
   viewFullPageUrl?: string;
   /** Canonical public page URL; shown only on full pages (not embeds). */
   sharePageUrl?: string;
+  /** Relative href to the report form for this page; omitted on embeds and previews. */
+  reportPageHref?: string;
   /**
    * When false, omit the confirmation-date line. Used for create Preview before
    * first publish, when no confirmation date exists yet but publishing will set one.
@@ -242,7 +245,17 @@ export function DonationPageView({
         </p>
       ) : null}
       {!embed && sharePageUrl ? (
-        <div className="flex justify-end pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          {reportPageHref ? (
+            <a
+              href={reportPageHref}
+              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Report this page
+            </a>
+          ) : (
+            <span />
+          )}
           <SharePageButton
             url={sharePageUrl}
             title={page.title.trim() || undefined}

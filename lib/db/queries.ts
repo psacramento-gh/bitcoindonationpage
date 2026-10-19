@@ -20,6 +20,7 @@ import {
   adminSessions,
   linkVerifications,
   moderationEvents,
+  pageReports,
   pages,
   sessions,
 } from "@/lib/db/schema";
@@ -36,15 +37,24 @@ import type {
 } from "@/lib/link-verification/types";
 import { escapeLikePattern, normalizePageStatus, PAGE_STATUS } from "@/lib/moderation";
 import { lifecycleDeadlinesFrom } from "@/lib/page-lifecycle";
+import {
+  isReportReason,
+  isReportStatus,
+  type ReportReason,
+  type ReportStatus,
+} from "@/lib/reports";
 import { generatePublicCode } from "@/lib/slugs";
 import type {
   AdminPageDetail,
+  AdminPageReportSummary,
   AdminPageSummary,
+  AdminReportStatusFilter,
   AdminStatusFilter,
   ExternalLink,
   ModerationAction,
   ModerationEvent,
   PageContent,
+  PageReport,
   PublicPage,
 } from "@/lib/types";
 
@@ -1220,4 +1230,141 @@ export async function touchDomainLinkCheckAttempt(input: {
   const row = updated[0];
   if (!row) return null;
   return toLinkVerificationManageView(row);
+}
+
+function normalizeReportReason(value: string): ReportReason {
+  if (!isReportReason(value)) {
+    throw new Error(`Unknown report reason: ${value}`);
+  }
+  return value;
+}
+
+function normalizeReportStatus(value: string): ReportStatus {
+  if (!isReportStatus(value)) {
+    throw new Error(`Unknown report status: ${value}`);
+  }
+  return value;
+}
+
+function toPageReport(row: typeof pageReports.$inferSelect): PageReport {
+  return {
+    id: row.id,
+    pageId: row.pageId,
+    reason: normalizeReportReason(row.reason),
+    description: row.description,
+    reporterEmail: row.reporterEmail,
+    identityProofUrl: row.identityProofUrl,
+    status: normalizeReportStatus(row.status),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function toAdminPageReportSummary(row: {
+  report: typeof pageReports.$inferSelect;
+  publicCode: string;
+  slug: string;
+  pageTitle: string;
+  pageStatus: string;
+}): AdminPageReportSummary {
+  return {
+    ...toPageReport(row.report),
+    publicCode: row.publicCode,
+    slug: row.slug,
+    pageTitle: row.pageTitle,
+    pageStatus: normalizePageStatus(row.pageStatus),
+  };
+}
+
+export async function createPageReport(input: {
+  pageId: string;
+  reason: ReportReason;
+  description: string;
+  reporterEmail: string | null;
+  identityProofUrl: string | null;
+}): Promise<PageReport> {
+  const db = await getDb();
+  const now = new Date();
+  const row = {
+    id: crypto.randomUUID(),
+    pageId: input.pageId,
+    reason: input.reason,
+    description: input.description,
+    reporterEmail: input.reporterEmail,
+    identityProofUrl: input.identityProofUrl,
+    status: "open" as const,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await db.insert(pageReports).values(row);
+  return toPageReport(row);
+}
+
+export async function listPageReportsForAdmin(input?: {
+  status?: AdminReportStatusFilter;
+}): Promise<AdminPageReportSummary[]> {
+  const db = await getDb();
+  const status = input?.status ?? "all";
+  const base = db
+    .select({
+      report: pageReports,
+      publicCode: pages.publicCode,
+      slug: pages.slug,
+      pageTitle: pages.title,
+      pageStatus: pages.status,
+    })
+    .from(pageReports)
+    .innerJoin(pages, eq(pageReports.pageId, pages.id));
+  const rows =
+    status === "all"
+      ? await base.orderBy(desc(pageReports.createdAt))
+      : await base
+          .where(eq(pageReports.status, status))
+          .orderBy(desc(pageReports.createdAt));
+  return rows.map(toAdminPageReportSummary);
+}
+
+export async function getPageReportForAdmin(
+  id: string
+): Promise<AdminPageReportSummary | null> {
+  const db = await getDb();
+  const rows = await db
+    .select({
+      report: pageReports,
+      publicCode: pages.publicCode,
+      slug: pages.slug,
+      pageTitle: pages.title,
+      pageStatus: pages.status,
+    })
+    .from(pageReports)
+    .innerJoin(pages, eq(pageReports.pageId, pages.id))
+    .where(eq(pageReports.id, id))
+    .limit(1);
+  const row = rows[0];
+  return row ? toAdminPageReportSummary(row) : null;
+}
+
+export async function updatePageReportStatus(
+  id: string,
+  status: ReportStatus
+): Promise<AdminPageReportSummary> {
+  const db = await getDb();
+  const now = new Date();
+  const updated = await db
+    .update(pageReports)
+    .set({ status, updatedAt: now })
+    .where(eq(pageReports.id, id))
+    .returning({ id: pageReports.id });
+  if (updated.length === 0) {
+    const error = new Error("Report not found.");
+    error.name = "NotFoundError";
+    throw error;
+  }
+  const result = await getPageReportForAdmin(id);
+  if (!result) {
+    const error = new Error("Report not found.");
+    error.name = "NotFoundError";
+    throw error;
+  }
+  return result;
 }

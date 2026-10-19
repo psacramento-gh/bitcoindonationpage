@@ -91,7 +91,7 @@ Application-level rate limits remain configurable through environment variables.
 ADMIN_PASSWORD=a-long-random-secret
 ```
 
-Treat this as a high-entropy secret. The admin area lists donation pages, can search by slug, title, or payment information, and can deactivate or reactivate hosting. Deactivation does not delete page data, does not expose Edit Keys, and has no effect on the recipient's wallet or Bitcoin funds.
+Treat this as a high-entropy secret. The admin area lists donation pages, can search by slug, title, or payment information, and can deactivate or reactivate hosting. Deactivation does not delete page data, does not expose Edit Keys, and has no effect on the recipient's wallet or Bitcoin funds. Public donation pages include a **Report this page** link; submissions appear under `/admin/reports`.
 
 ## Export / Embed
 

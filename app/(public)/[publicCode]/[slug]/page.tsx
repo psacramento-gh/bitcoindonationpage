@@ -89,6 +89,7 @@ export default async function PublicDonationPage({ params }: Props) {
         <DonationPageView
           page={page}
           sharePageUrl={sharePageUrl}
+          reportPageHref={`/report?code=${page.publicCode}`}
           linkVerifications={linkVerifications}
         />
         <p className="text-xs text-muted-foreground">
