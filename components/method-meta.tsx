@@ -1,7 +1,12 @@
 import { Link2Icon, ZapIcon } from "lucide-react";
+import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { Badge } from "@/components/ui/badge";
 import { RatingDots } from "@/components/rating-dots";
-import type { NetworkKind, PaymentMethodCopy } from "@/lib/payment-methods";
+import {
+  recommendedVideoHref,
+  type NetworkKind,
+  type PaymentMethodCopy,
+} from "@/lib/payment-methods";
 
 const NETWORK_ICONS = {
   Lightning: ZapIcon,
@@ -23,6 +28,8 @@ export function PaymentMethodBadges({ method }: { method: PaymentMethodCopy }) {
 }
 
 export function PaymentMethodFacts({ method }: { method: PaymentMethodCopy }) {
+  const video = method.recommendedVideo;
+
   return (
     <div className="grid gap-3">
       <dl className="grid gap-2 text-sm sm:grid-cols-2">
@@ -51,12 +58,16 @@ export function PaymentMethodFacts({ method }: { method: PaymentMethodCopy }) {
           <span className="text-muted-foreground">{method.limitations}</span>
         </p>
       </div>
-      <p className="text-sm">
-        <span className="text-muted-foreground">Recommended wallets: </span>
-        <span>📱 {method.wallets.mobile}</span>
-        <span className="mx-2 text-muted-foreground">·</span>
-        <span>🖥️ {method.wallets.desktop}</span>
-      </p>
+      <a
+        href={recommendedVideoHref(video)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex min-w-0 items-center gap-2 text-sm transition-colors hover:text-foreground"
+      >
+        <ExternalLinkSiteIcon site="youtube" className="size-4 shrink-0" />
+        <span className="min-w-0 flex-1 truncate hover:underline">{video.title}</span>
+        <span className="shrink-0 text-muted-foreground tabular-nums">{video.duration}</span>
+      </a>
     </div>
   );
 }

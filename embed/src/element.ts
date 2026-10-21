@@ -12,6 +12,7 @@ import {
 } from "../../lib/page-lifecycle";
 import {
   PAYMENT_METHODS,
+  recommendedVideoHref,
   type PaymentMethodCopy,
 } from "../../lib/payment-methods";
 import {
@@ -489,7 +490,11 @@ export class BitcoinDonationPageElement extends HTMLElement {
         </div>
         <p><strong>Strengths:</strong> <span class="bdp-muted">${escapeHtml(copy.strengths)}</span></p>
         <p><strong>Limitations:</strong> <span class="bdp-muted">${escapeHtml(copy.limitations)}</span></p>
-        <p><span class="bdp-muted">Recommended wallets:</span> ${escapeHtml(copy.wallets.mobile)} · ${escapeHtml(copy.wallets.desktop)}</p>
+        <a class="bdp-video-rec" href="${escapeHtml(recommendedVideoHref(copy.recommendedVideo))}" target="_blank" rel="noopener noreferrer">
+          <svg class="bdp-video-rec-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M23.5 7.5a3.4 3.4 0 0 0-2.4-2.4C19.2 4.6 12 4.6 12 4.6s-7.2 0-9.1.5A3.4 3.4 0 0 0 .5 7.5 35.6 35.6 0 0 0 0 12a35.6 35.6 0 0 0 .5 4.5 3.4 3.4 0 0 0 2.4 2.4c1.9.5 9.1.5 9.1.5s7.2 0 9.1-.5a3.4 3.4 0 0 0 2.4-2.4A35.6 35.6 0 0 0 24 12a35.6 35.6 0 0 0-.5-4.5ZM9.75 15.5v-7l6.2 3.5-6.2 3.5Z"/></svg>
+          <span class="bdp-video-rec-title">${escapeHtml(copy.recommendedVideo.title)}</span>
+          <span class="bdp-muted bdp-video-rec-duration">${escapeHtml(copy.recommendedVideo.duration)}</span>
+        </a>
       </div>
     `;
     card.append(details);

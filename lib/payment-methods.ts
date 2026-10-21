@@ -6,6 +6,15 @@ export type PaymentMethodId =
 
 export type NetworkKind = "Lightning" | "On-chain";
 
+export type RecommendedVideo = {
+  id: string;
+  title: string;
+  /** Display duration, e.g. "15:21" or "1:06:46". */
+  duration: string;
+  /** Optional start offset in seconds (appended as `t=` on the watch URL). */
+  startSeconds?: number;
+};
+
 export type PaymentMethodCopy = {
   id: PaymentMethodId;
   name: string;
@@ -15,16 +24,21 @@ export type PaymentMethodCopy = {
   compatibility: 1 | 2 | 3 | 4;
   fees: string;
   speed: string;
-  wallets: {
-    mobile: string;
-    desktop: string;
-  };
+  recommendedVideo: RecommendedVideo;
   strengths: string;
   limitations: string;
   expectedFormat: string;
   placeholder: string;
   inputLabel: string;
 };
+
+export function recommendedVideoHref(video: RecommendedVideo): string {
+  const url = new URL(`https://www.youtube.com/watch?v=${video.id}`);
+  if (video.startSeconds != null && video.startSeconds > 0) {
+    url.searchParams.set("t", `${video.startSeconds}s`);
+  }
+  return url.toString();
+}
 
 export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
   lightning: {
@@ -35,9 +49,11 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
     compatibility: 4,
     fees: "Very low",
     speed: "Instant",
-    wallets: {
-      mobile: "Wallet of Satoshi",
-      desktop: "Alby Hub",
+    recommendedVideo: {
+      id: "3yQUhHdjNuc",
+      title:
+        "Wallet of Satoshi Made Simple: Send Bitcoin Fast, Even If You’re New!",
+      duration: "1:06:46",
     },
     strengths: "Human-readable and easy to share. Fast payments with very low fees.",
     limitations:
@@ -54,9 +70,11 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
     compatibility: 2,
     fees: "Very low",
     speed: "Instant",
-    wallets: {
-      mobile: "Phoenix",
-      desktop: "Alby Hub",
+    recommendedVideo: {
+      id: "TpwnoPUyumA",
+      title:
+        "Phoenix BITCOIN Wallet: Lightning Self Custody MADE EASY! FULL TUTORIAL 2025",
+      duration: "1:09:17",
     },
     strengths:
       "Reusable Lightning payment method with strong privacy properties. Can be shared as a BIP 353 human-readable address or a raw offer. Generates a fresh invoice for each payment.",
@@ -74,9 +92,11 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
     compatibility: 2,
     fees: "Network fee",
     speed: "Confirmation-based",
-    wallets: {
-      mobile: "Cake Wallet",
-      desktop: "Sparrow",
+    recommendedVideo: {
+      id: "QAGUyK9ArUQ",
+      title:
+        "Bitcoin Silent Payments: Sparrow, BlueWallet & Cake Wallet Tutorial",
+      duration: "15:21",
     },
     strengths:
       "Reusable on-chain identifier that generates a unique destination for every payment. No interaction with the receiver is required.",
@@ -94,9 +114,12 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
     compatibility: 1,
     fees: "Higher initially",
     speed: "Confirmation-based",
-    wallets: {
-      mobile: "BlueWallet",
-      desktop: "Sparrow",
+    recommendedVideo: {
+      id: "ppZ9cPvGTVU",
+      title:
+        "Unlock Sparrow Bitcoin Wallet’s Hidden Power: Advanced Features Tutorial",
+      duration: "1:08:30",
+      startSeconds: 2645,
     },
     strengths:
       "Reusable payment code that generates unique addresses between sender and receiver. Can be shared as a PayNym or a raw BIP47 payment code.",
