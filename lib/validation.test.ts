@@ -27,7 +27,7 @@ import {
   hallmarkIdentityFromEditKey,
   verifyAdminPassword,
 } from "@/lib/crypto";
-import { linkSiteFromUrl } from "@/lib/external-links";
+import { linkSiteFromUrl, linkUrlLabel } from "@/lib/external-links";
 
 const BIP47_EXAMPLE =
   "PM8TJTLJbPRGxSbc8EJi42Wrr6QbNSaSSVJ5Y3E4pbCYiTHUskHg13935Ubb7q8tx9GVbh2UuRnBc3WSyJHhUrw8KhprKnn9eDznYGieTzFcwQRya4GA";
@@ -483,6 +483,22 @@ describe("recognized link sites", () => {
     expect(linkSiteFromUrl("https://twitter.com/alice")).toBe("x");
     expect(linkSiteFromUrl("https://twitch.tv/alice")).toBe("twitch");
     expect(linkSiteFromUrl("https://example.com")).toBe("other");
+  });
+});
+
+describe("linkUrlLabel", () => {
+  it("shows hostname plus path without query or trailing slash", () => {
+    expect(linkUrlLabel("https://github.com/psacramento")).toBe(
+      "github.com/psacramento"
+    );
+    expect(linkUrlLabel("https://www.example.com/path/")).toBe(
+      "example.com/path"
+    );
+    expect(linkUrlLabel("https://example.com/?q=1#hash")).toBe("example.com");
+  });
+
+  it("falls back to the raw string when the URL cannot be parsed", () => {
+    expect(linkUrlLabel("not a url")).toBe("not a url");
   });
 });
 

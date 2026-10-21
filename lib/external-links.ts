@@ -26,6 +26,19 @@ export function linkDomainLabel(url: string): string {
   return hostnameOf(url) ?? url;
 }
 
+/** Hostname plus path for compact public link rows (e.g. github.com/user). */
+export function linkUrlLabel(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const path = parsed.pathname.replace(/\/+$/u, "");
+    if (!path || path === "/") return host;
+    return `${host}${path}`;
+  } catch {
+    return url;
+  }
+}
+
 export function linkSiteFromUrl(url: string): RecognizedLinkSite {
   const host = hostnameOf(url);
   if (!host) return "other";
