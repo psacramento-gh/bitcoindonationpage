@@ -87,6 +87,7 @@ export function ManageForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [preview, setPreview] = useState(false);
   const [deleteSlug, setDeleteSlug] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -138,6 +139,7 @@ export function ManageForm({
           : null,
         deleteAfterAt: data.deleteAfterAt ? new Date(data.deleteAfterAt) : null,
       });
+      setConfirmOpen(false);
       toast.success("Payment details confirmed", {
         description: "Your donation page is active again with a new confirmation deadline.",
       });
@@ -350,7 +352,7 @@ export function ManageForm({
               the currently published payment information.
             </p>
           ) : null}
-          <AlertDialog>
+          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
             <AlertDialogTrigger
               render={
                 <Button
@@ -377,14 +379,14 @@ export function ManageForm({
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel disabled={confirming}>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => {
                     void confirmPaymentDetails();
                   }}
-                  disabled={isDirty}
+                  disabled={isDirty || confirming}
                 >
-                  Confirm
+                  {confirming ? "Confirming…" : "Confirm"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
