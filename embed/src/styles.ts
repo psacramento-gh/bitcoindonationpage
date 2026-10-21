@@ -343,6 +343,36 @@ export const EMBED_STYLES = `
   opacity: 0.7;
 }
 
+.bdp-video-rec {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.bdp-video-rec:hover .bdp-video-rec-title {
+  text-decoration: underline;
+}
+
+.bdp-video-rec-icon {
+  flex-shrink: 0;
+}
+
+.bdp-video-rec-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bdp-video-rec-duration {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .bdp-disclaimer {
   margin: 0;
   font-size: 0.75rem;
