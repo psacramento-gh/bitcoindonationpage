@@ -210,7 +210,7 @@ export function DonationPageView({
               Websites & profiles
             </SectionTag>
             <ul className="flex min-w-0 flex-wrap items-center gap-y-2">
-              {links.map((link, index) => {
+              {links.map((link) => {
                 const site = linkSiteFromUrl(link.url);
                 const display = linkUrlLabel(link.url);
                 const verification = findVerificationForUrl(
@@ -220,11 +220,7 @@ export function DonationPageView({
                 return (
                   <li
                     key={`${link.label}-${link.url}`}
-                    className={
-                      index === 0
-                        ? "min-w-0"
-                        : "min-w-0 border-l border-border pl-3 ml-3"
-                    }
+                    className="flex min-w-0 items-center after:mx-3 after:h-4 after:w-px after:shrink-0 after:bg-border after:content-[''] last:after:hidden"
                   >
                     <span className="inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
                       <a
