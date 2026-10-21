@@ -62,7 +62,7 @@ export function SharePageButton({
           ) : (
             <Link2Icon className="size-3.5" aria-hidden="true" />
           )}
-          <span className="sr-only sm:not-sr-only">{idleLabel}</span>
+          {idleLabel}
         </>
       )}
     </Button>
