@@ -1,8 +1,15 @@
 import Link from "next/link";
 import { DonationPageView } from "@/components/donation-page-view";
 import { APP_NAME, EXAMPLE_PAGE_SLUG } from "@/lib/constants";
-import { getPageByLegacySlug } from "@/lib/db/queries";
-import { EXAMPLE_PAGE_PREVIEW } from "@/lib/example-page";
+import {
+  getPageByLegacySlug,
+  listLinkVerificationsForPage,
+} from "@/lib/db/queries";
+import {
+  EXAMPLE_PAGE_PREVIEW,
+  EXAMPLE_PAGE_PREVIEW_VERIFICATIONS,
+} from "@/lib/example-page";
+import type { LinkVerificationView } from "@/lib/link-verification/types";
 import { isPagePubliclyAvailable } from "@/lib/page-lifecycle";
 import { publicPagePath } from "@/lib/page-urls";
 import type { PageContent } from "@/lib/types";
@@ -10,6 +17,8 @@ import type { PageContent } from "@/lib/types";
 export async function ExampleDonationPage() {
   let page: PageContent & { paymentDetailsConfirmedAt?: Date | null } =
     EXAMPLE_PAGE_PREVIEW;
+  let linkVerifications: LinkVerificationView[] =
+    EXAMPLE_PAGE_PREVIEW_VERIFICATIONS;
   let liveHref: string | null = null;
   let addressBar = `${APP_NAME.toLowerCase().replaceAll(" ", "")}.org/${EXAMPLE_PAGE_SLUG}`;
 
@@ -17,6 +26,7 @@ export async function ExampleDonationPage() {
     const live = await getPageByLegacySlug(EXAMPLE_PAGE_SLUG);
     if (live && isPagePubliclyAvailable(live)) {
       page = live;
+      linkVerifications = await listLinkVerificationsForPage(live.id);
       liveHref = publicPagePath(live.publicCode, live.slug);
       addressBar = `${APP_NAME.toLowerCase().replaceAll(" ", "")}.org${liveHref}`;
     }
@@ -50,13 +60,7 @@ export async function ExampleDonationPage() {
           <DonationPageView
             page={page}
             headingLevel="none"
-            variant="embed"
-            visibility={{
-              title: true,
-              description: true,
-              links: false,
-              viewFullPage: false,
-            }}
+            linkVerifications={linkVerifications}
           />
         </div>
       </div>

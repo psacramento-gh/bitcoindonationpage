@@ -64,7 +64,8 @@ export function DonationPageView({
    */
   showPaymentConfirmationDisclaimer?: boolean;
   /**
-   * Server-verified link states. Embeds must omit this (no verification badges).
+   * Server-verified link states. Shown on full pages (and the homepage sample).
+   * Real embeds omit this so badges stay off third-party hosts.
    */
   linkVerifications?: LinkVerificationView[];
 }) {
