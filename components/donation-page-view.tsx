@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FlagIcon } from "lucide-react";
+import { ArrowUpRight, FlagIcon } from "lucide-react";
 import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { LinkVerificationBadge } from "@/components/link-verification-badge";
@@ -12,6 +12,7 @@ import {
   completedLinks,
   linkDomainLabel,
   linkSiteFromUrl,
+  linkUrlLabel,
 } from "@/lib/external-links";
 import { findVerificationForUrl } from "@/lib/link-verification/match";
 import type { LinkVerificationView } from "@/lib/link-verification/types";
@@ -151,33 +152,29 @@ export function DonationPageView({
         </header>
       ) : null}
       {links.length > 0 ? (
-        <section className="grid gap-3" aria-labelledby="elsewhere-heading">
-          <SectionTag id="elsewhere-heading" className="text-xl font-medium">
-            Find me elsewhere
-          </SectionTag>
-          <ul className="grid gap-2">
-            {links.map((link) => {
-              const site = linkSiteFromUrl(link.url);
-              const domain = linkDomainLabel(link.url);
-              const verification =
-                variant === "embed"
-                  ? undefined
-                  : findVerificationForUrl(linkVerifications, link.url);
-              return (
-                <li key={`${link.label}-${link.url}`}>
-                  <div className="flex items-start gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/60">
-                    <a
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-0.5 text-muted-foreground"
-                      aria-hidden
-                      tabIndex={-1}
-                    >
-                      <ExternalLinkSiteIcon site={site} />
-                    </a>
-                    <div className="grid min-w-0 flex-1 gap-0.5">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        embed ? (
+          <section className="grid gap-3" aria-labelledby="elsewhere-heading">
+            <SectionTag id="elsewhere-heading" className="text-xl font-medium">
+              Find me elsewhere
+            </SectionTag>
+            <ul className="grid gap-2">
+              {links.map((link) => {
+                const site = linkSiteFromUrl(link.url);
+                const domain = linkDomainLabel(link.url);
+                return (
+                  <li key={`${link.label}-${link.url}`}>
+                    <div className="flex items-start gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/60">
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-0.5 text-muted-foreground"
+                        aria-hidden
+                        tabIndex={-1}
+                      >
+                        <ExternalLinkSiteIcon site={site} />
+                      </a>
+                      <div className="grid min-w-0 flex-1 gap-0.5">
                         <a
                           href={link.url}
                           target="_blank"
@@ -186,25 +183,78 @@ export function DonationPageView({
                         >
                           {link.label}
                         </a>
-                        {verification?.status === "verified" ? (
-                          <LinkVerificationBadge verification={verification} />
-                        ) : null}
+                        <a
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="truncate text-xs text-muted-foreground hover:underline"
+                        >
+                          {domain}
+                        </a>
                       </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : (
+          <section
+            className="grid gap-3"
+            aria-labelledby="websites-profiles-heading"
+          >
+            <SectionTag
+              id="websites-profiles-heading"
+              className="text-xl font-medium"
+            >
+              Websites & profiles
+            </SectionTag>
+            <ul className="flex min-w-0 flex-wrap items-center gap-y-2">
+              {links.map((link) => {
+                const site = linkSiteFromUrl(link.url);
+                const display = linkUrlLabel(link.url);
+                const verification = findVerificationForUrl(
+                  linkVerifications,
+                  link.url
+                );
+                return (
+                  <li
+                    key={`${link.label}-${link.url}`}
+                    className="flex min-w-0 items-center after:mx-3 after:h-4 after:w-px after:shrink-0 after:bg-border after:content-[''] last:after:hidden"
+                  >
+                    <span className="inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
                       <a
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="truncate text-xs text-muted-foreground hover:underline"
+                        className="inline-flex min-w-0 items-center gap-1.5 transition-colors hover:text-foreground"
                       >
-                        {domain}
+                        <ExternalLinkSiteIcon
+                          site={site}
+                          className="size-4 shrink-0"
+                        />
+                        <span className="min-w-0 truncate">{display}</span>
                       </a>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+                      {verification?.status === "verified" ? (
+                        <LinkVerificationBadge verification={verification} />
+                      ) : null}
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 transition-colors hover:text-foreground"
+                        aria-hidden
+                        tabIndex={-1}
+                      >
+                        <ArrowUpRight className="size-3.5 opacity-70" />
+                      </a>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )
       ) : null}
       {methods.length > 0 ? (
         <section
