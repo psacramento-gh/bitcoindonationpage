@@ -13,6 +13,8 @@ const COLLAPSED_CHAR_BUDGET = 28;
 const HEIGHT_TRANSITION = "height 380ms cubic-bezier(0.45, 0, 0.2, 1)";
 const COLLAPSED_TEXT_CLASS = "overflow-hidden whitespace-nowrap select-text";
 const EXPANDED_TEXT_CLASS = "break-all select-text";
+/** Tailwind `md` — expand payment values by default at this width and up. */
+const DESKTOP_MQ = "(min-width: 768px)";
 
 function collapsedFallback(value: string) {
   return value.length > COLLAPSED_CHAR_BUDGET
@@ -56,6 +58,15 @@ function PaymentValuePanel({
   const [revealed, setRevealed] = useState(false);
   const [collapsedText, setCollapsedText] = useState(() => collapsedFallback(value));
   const truncated = collapsedText !== value;
+
+  // Desktop: show the full value by default (match roomy two-column layout).
+  // Mobile stays collapsed until the user expands.
+  useLayoutEffect(() => {
+    if (window.matchMedia(DESKTOP_MQ).matches) {
+      setExpanded(true);
+      setRevealed(true);
+    }
+  }, []);
 
   useLayoutEffect(() => {
     const clip = clipRef.current;
@@ -230,8 +241,8 @@ function PaymentValuePanel({
     <div
       className={
         compact
-          ? "grid min-w-0 gap-3 @min-[16rem]:grid-cols-[168px_minmax(0,1fr)] @min-[16rem]:items-center"
-          : "grid min-w-0 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-center md:gap-6"
+          ? "grid min-w-0 gap-3 @min-[16rem]:grid-cols-[168px_minmax(0,1fr)] @min-[16rem]:items-start"
+          : "grid min-w-0 gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-start md:gap-6"
       }
     >
       <PaymentQr value={value} label={label} compact={compact} />
@@ -291,7 +302,7 @@ export function PaymentOutput({
       <Tabs defaultValue="paynym" className="grid min-w-0 gap-4">
         <TabsList className="w-full max-w-md">
           <TabsTrigger value="paynym">PayNym</TabsTrigger>
-          <TabsTrigger value="code">Payment code</TabsTrigger>
+          <TabsTrigger value="code">Raw payment code</TabsTrigger>
         </TabsList>
         <div
           className={
@@ -337,8 +348,8 @@ export function PaymentOutput({
   return (
     <Tabs defaultValue="address" className="grid min-w-0 gap-4">
       <TabsList className="w-full max-w-md">
-        <TabsTrigger value="address">BOLT 12 address</TabsTrigger>
-        <TabsTrigger value="offer">Raw offer</TabsTrigger>
+        <TabsTrigger value="address">Human Readable Address</TabsTrigger>
+        <TabsTrigger value="offer">Raw BOLT12 offer</TabsTrigger>
       </TabsList>
       <TabsContent value="address" className="min-w-0 outline-none">
         <PaymentValuePanel value={value} label={label} actions={actions} compact={compact} />

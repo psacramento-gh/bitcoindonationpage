@@ -64,7 +64,7 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
   },
   bolt12: {
     id: "bolt12",
-    name: "BOLT 12 Offer",
+    name: "Human Readable Address (BIP353)",
     network: "Lightning",
     privacy: 4,
     compatibility: 2,
@@ -108,7 +108,7 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethodCopy> = {
   },
   bip47: {
     id: "bip47",
-    name: "BIP47",
+    name: "PayNym (BIP47)",
     network: "On-chain",
     privacy: 4,
     compatibility: 1,

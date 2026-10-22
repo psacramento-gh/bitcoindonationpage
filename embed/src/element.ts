@@ -305,7 +305,7 @@ export class BitcoinDonationPageElement extends HTMLElement {
       primary.className = "bdp-tab";
       primary.setAttribute("role", "tab");
       primary.setAttribute("aria-selected", String(selected === "primary"));
-      primary.textContent = bip47Dual ? "PayNym" : "BOLT 12 address";
+      primary.textContent = bip47Dual ? "PayNym" : "Human Readable Address";
       primary.addEventListener("click", () => {
         this.#selected.set(key, "primary");
         this.#expanded.delete(key);
@@ -316,7 +316,7 @@ export class BitcoinDonationPageElement extends HTMLElement {
       raw.className = "bdp-tab";
       raw.setAttribute("role", "tab");
       raw.setAttribute("aria-selected", String(selected === "raw"));
-      raw.textContent = bip47Dual ? "Payment code" : "Raw offer";
+      raw.textContent = bip47Dual ? "Raw payment code" : "Raw BOLT12 offer";
       raw.addEventListener("click", () => {
         this.#selected.set(key, "raw");
         this.#expanded.delete(key);
