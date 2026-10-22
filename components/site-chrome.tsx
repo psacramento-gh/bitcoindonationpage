@@ -15,12 +15,22 @@ export const PAGE_TITLE_CLASS = "text-2xl font-medium tracking-tight";
 /** Slightly distinct from page `background` for header and footer chrome. */
 export const SITE_CHROME_SURFACE_CLASS = "bg-muted";
 
-export function SiteHeader({ compact = false }: { compact?: boolean }) {
+export type SiteHeaderMode = "full" | "admin" | "donation";
+
+export function SiteHeader({ mode = "full" }: { mode?: SiteHeaderMode }) {
+  const minimalNav = mode !== "full";
+  const innerClass =
+    mode === "admin"
+      ? ADMIN_SHELL_INNER_CLASS
+      : mode === "donation"
+        ? SHELL_INNER_CLASS
+        : HOME_SHELL_INNER_CLASS;
+
   return (
     <header className={cn("border-b", SITE_CHROME_SURFACE_CLASS)}>
       <div
         className={cn(
-          compact ? ADMIN_SHELL_INNER_CLASS : HOME_SHELL_INNER_CLASS,
+          innerClass,
           "flex h-14 items-center justify-between gap-3"
         )}
       >
@@ -30,7 +40,7 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
         >
           {APP_NAME}
         </Link>
-        {!compact ? (
+        {!minimalNav ? (
           <nav className="flex shrink-0 items-center gap-1" aria-label="Primary">
             <div className="mr-1 hidden items-center gap-1 md:flex">
               <NavLink href="/#how-it-works" className="px-2.5">

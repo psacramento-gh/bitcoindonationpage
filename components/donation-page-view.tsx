@@ -4,6 +4,7 @@ import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { LinkVerificationBadge } from "@/components/link-verification-badge";
 import { PaymentIdentifierCard } from "@/components/payment-identifier-card";
+import { PlatformPromoCallout } from "@/components/platform-promo-callout";
 import { SharePageButton } from "@/components/share-page-button";
 import { formatBip353Display } from "@/lib/bip353";
 import { PAYMENT_INFO_DISCLAIMER, PRIVACY_DISCLAIMER } from "@/lib/constants";
@@ -54,8 +55,8 @@ export function DonationPageView({
   /** Relative href to the report form for this page; omitted on embeds and previews. */
   reportPageHref?: string;
   /**
-   * Extra note rendered after the standard disclaimers and before Report / Share,
-   * so those actions stay last on the public page.
+   * Extra note rendered after the standard disclaimers and before the platform
+   * promo / Report / Share block on live public pages.
    */
   footerNote?: ReactNode;
   /**
@@ -305,25 +306,28 @@ export function DonationPageView({
       ) : null}
       {footerNote}
       {!embed && (sharePageUrl || reportPageHref) ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          {reportPageHref ? (
-            <a
-              href={reportPageHref}
-              className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <FlagIcon className="size-3.5" aria-hidden="true" />
-              Report this page
-            </a>
-          ) : (
-            <span />
-          )}
-          {sharePageUrl ? (
-            <SharePageButton
-              url={sharePageUrl}
-              title={page.title.trim() || undefined}
-            />
-          ) : null}
-        </div>
+        <>
+          <PlatformPromoCallout />
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            {reportPageHref ? (
+              <a
+                href={reportPageHref}
+                className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <FlagIcon className="size-3.5" aria-hidden="true" />
+                Report this page
+              </a>
+            ) : (
+              <span />
+            )}
+            {sharePageUrl ? (
+              <SharePageButton
+                url={sharePageUrl}
+                title={page.title.trim() || undefined}
+              />
+            ) : null}
+          </div>
+        </>
       ) : null}
     </article>
   );
