@@ -291,7 +291,7 @@ export function PaymentOutput({
       <Tabs defaultValue="paynym" className="grid min-w-0 gap-4">
         <TabsList className="w-full max-w-md">
           <TabsTrigger value="paynym">PayNym</TabsTrigger>
-          <TabsTrigger value="code">Payment code</TabsTrigger>
+          <TabsTrigger value="code">Raw payment code</TabsTrigger>
         </TabsList>
         <div
           className={
@@ -337,8 +337,8 @@ export function PaymentOutput({
   return (
     <Tabs defaultValue="address" className="grid min-w-0 gap-4">
       <TabsList className="w-full max-w-md">
-        <TabsTrigger value="address">BOLT 12 address</TabsTrigger>
-        <TabsTrigger value="offer">Raw offer</TabsTrigger>
+        <TabsTrigger value="address">Human Readable Address</TabsTrigger>
+        <TabsTrigger value="offer">Raw BOLT12 offer</TabsTrigger>
       </TabsList>
       <TabsContent value="address" className="min-w-0 outline-none">
         <PaymentValuePanel value={value} label={label} actions={actions} compact={compact} />
