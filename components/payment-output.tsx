@@ -13,8 +13,6 @@ const COLLAPSED_CHAR_BUDGET = 28;
 const HEIGHT_TRANSITION = "height 380ms cubic-bezier(0.45, 0, 0.2, 1)";
 const COLLAPSED_TEXT_CLASS = "overflow-hidden whitespace-nowrap select-text";
 const EXPANDED_TEXT_CLASS = "break-all select-text";
-/** Tailwind `md` — expand payment values by default at this width and up. */
-const DESKTOP_MQ = "(min-width: 768px)";
 
 function collapsedFallback(value: string) {
   return value.length > COLLAPSED_CHAR_BUDGET
@@ -58,15 +56,6 @@ function PaymentValuePanel({
   const [revealed, setRevealed] = useState(false);
   const [collapsedText, setCollapsedText] = useState(() => collapsedFallback(value));
   const truncated = collapsedText !== value;
-
-  // Desktop: show the full value by default (match roomy two-column layout).
-  // Mobile stays collapsed until the user expands.
-  useLayoutEffect(() => {
-    if (window.matchMedia(DESKTOP_MQ).matches) {
-      setExpanded(true);
-      setRevealed(true);
-    }
-  }, []);
 
   useLayoutEffect(() => {
     const clip = clipRef.current;
