@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import { ArrowUpRight, FlagIcon } from "lucide-react";
+import { DonationPageDisclaimer } from "@/components/donation-page-disclaimer";
 import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { LightningWalletButton } from "@/components/lightning-wallet-button";
 import { LinkVerificationBadge } from "@/components/link-verification-badge";
@@ -41,7 +41,6 @@ export function DonationPageView({
   viewFullPageUrl,
   sharePageUrl,
   reportPageHref,
-  footerNote,
   showPaymentConfirmationDisclaimer = true,
   linkVerifications = [],
 }: {
@@ -54,11 +53,6 @@ export function DonationPageView({
   sharePageUrl?: string;
   /** Relative href to the report form for this page; omitted on embeds and previews. */
   reportPageHref?: string;
-  /**
-   * Extra note rendered after the standard disclaimers and before the platform
-   * promo / Report / Share block on live public pages.
-   */
-  footerNote?: ReactNode;
   /**
    * When false, omit the confirmation-date line. Used for create Preview before
    * first publish, when no confirmation date exists yet but publishing will set one.
@@ -135,8 +129,11 @@ export function DonationPageView({
     }
   }
 
+  const disclaimerHeadingLevel: 2 | 3 | "none" =
+    headingLevel === 1 ? 2 : headingLevel === 2 ? 3 : "none";
+
   return (
-    <article className={embed ? "@container grid gap-4" : "grid gap-8"}>
+    <article className={embed ? "@container grid gap-4" : "grid gap-6"}>
       {showHeader ? (
         <header className={embed ? "grid gap-3" : "grid gap-4"}>
           {show.title || show.description ? (
@@ -297,18 +294,27 @@ export function DonationPageView({
           </a>
         </p>
       ) : null}
-      <p className="text-xs text-muted-foreground">{PRIVACY_DISCLAIMER}</p>
-      <p className="text-xs text-muted-foreground">{PAYMENT_INFO_DISCLAIMER}</p>
-      {showPaymentConfirmationDisclaimer ? (
-        <p className="text-xs text-muted-foreground">
-          {paymentConfirmationDisclaimer(page.paymentDetailsConfirmedAt)}
-        </p>
-      ) : null}
-      {footerNote}
+      {embed ? (
+        <>
+          <p className="text-xs text-muted-foreground">{PRIVACY_DISCLAIMER}</p>
+          <p className="text-xs text-muted-foreground">{PAYMENT_INFO_DISCLAIMER}</p>
+          {showPaymentConfirmationDisclaimer ? (
+            <p className="text-xs text-muted-foreground">
+              {paymentConfirmationDisclaimer(page.paymentDetailsConfirmedAt)}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <DonationPageDisclaimer
+          paymentDetailsConfirmedAt={page.paymentDetailsConfirmedAt}
+          showConfirmationDate={showPaymentConfirmationDisclaimer}
+          headingLevel={disclaimerHeadingLevel}
+        />
+      )}
       {!embed && (sharePageUrl || reportPageHref) ? (
         <>
           <PlatformPromoCallout />
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             {reportPageHref ? (
               <a
                 href={reportPageHref}

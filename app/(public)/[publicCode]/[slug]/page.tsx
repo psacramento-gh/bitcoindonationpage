@@ -4,7 +4,6 @@ import { DeactivatedPageNotice } from "@/components/deactivated-page-notice";
 import { DonationPageView } from "@/components/donation-page-view";
 import { ExpiredPageNotice } from "@/components/expired-page-notice";
 import { SHELL_INNER_CLASS } from "@/components/site-chrome";
-import { APP_NAME } from "@/lib/constants";
 import {
   getPageByPublicCode,
   listLinkVerificationsForPage,
@@ -92,11 +91,6 @@ export default async function PublicDonationPage({ params }: Props) {
           sharePageUrl={sharePageUrl}
           reportPageHref={reportPageHref}
           linkVerifications={linkVerifications}
-          footerNote={
-            <p className="text-xs text-muted-foreground">
-              {APP_NAME} does not process, track, or confirm payments.
-            </p>
-          }
         />
       </div>
     </div>
