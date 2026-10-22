@@ -3,7 +3,9 @@ import type { LinkVerificationView } from "@/lib/link-verification/types";
 import type { PageContent } from "@/lib/types";
 
 /** Homepage preview content when the live example page is unavailable locally. */
-export const EXAMPLE_PAGE_PREVIEW: PageContent = {
+export const EXAMPLE_PAGE_PREVIEW: PageContent & {
+  paymentDetailsConfirmedAt: Date;
+} = {
   slug: EXAMPLE_PAGE_SLUG,
   title: "Support my work",
   intro: "Independent research about privacy and Bitcoin",
@@ -19,6 +21,7 @@ export const EXAMPLE_PAGE_PREVIEW: PageContent = {
   bip47Paynym: null,
   bip47PaymentCode:
     "PM8TJL9vy9y8FJg2K6P9sR3mN4bV7cX1zA5dE8fG0hI2jK4lM6nO8pQ0rS2tU4vW6xY8z",
+  paymentDetailsConfirmedAt: new Date("2026-10-20T00:00:00.000Z"),
 };
 
 /**

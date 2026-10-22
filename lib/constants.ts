@@ -44,6 +44,8 @@ export const PRIVACY_DISCLAIMER =
 export const PAYMENT_INFO_DISCLAIMER =
   "The page creator is responsible for keeping the payment information up to date. If you are unsure, consider confirming the details with them before sending a payment.";
 
+export const PLATFORM_PAYMENT_DISCLAIMER = `${APP_NAME} does not process, track, or confirm payments.`;
+
 export function envInt(name: string, fallback: number): number {
   const raw = process.env[name];
   if (!raw) return fallback;
