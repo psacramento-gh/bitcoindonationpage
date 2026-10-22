@@ -45,7 +45,7 @@ export function DonationPageDisclaimer({
         {showConfirmationDate ? (
           confirmedLabel && confirmedAt ? (
             <p className="text-xs text-muted-foreground">
-              Last confirmed by creator:{" "}
+              Payment details last confirmed by the creator:{" "}
               <time
                 dateTime={confirmedAt.toISOString()}
                 className="font-medium text-foreground"
