@@ -196,28 +196,31 @@ function PaymentValuePanel({
       </div>
     </div>
   );
+  const expandToggle = showToggle ? (
+    <button
+      type="button"
+      className="justify-self-end inline-flex items-center gap-1 rounded-md px-0.5 py-0.5 text-[12px] leading-4 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      aria-expanded={expanded}
+      aria-controls={valueId}
+      onClick={toggleExpanded}
+    >
+      {expanded ? "Show less" : "Show full"}
+      {expanded ? (
+        <ChevronUpIcon className="size-3.5" aria-hidden="true" />
+      ) : (
+        <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+      )}
+    </button>
+  ) : null;
   const textColumn = (
     <div className="grid min-w-0 gap-4">
-      {valueField}
+      <div className="grid min-w-0 gap-1.5">
+        {valueField}
+        {expandToggle}
+      </div>
       <div className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
         <CopyButton value={value} variant="default" showCheck resetMs={2000} />
         {actions}
-        {showToggle ? (
-          <button
-            type="button"
-            className="ml-auto inline-flex h-11 shrink-0 items-center gap-1 rounded-lg px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-            aria-expanded={expanded}
-            aria-controls={valueId}
-            onClick={toggleExpanded}
-          >
-            {expanded ? "Hide" : "Show full"}
-            {expanded ? (
-              <ChevronUpIcon className="size-4" aria-hidden="true" />
-            ) : (
-              <ChevronDownIcon className="size-4" aria-hidden="true" />
-            )}
-          </button>
-        ) : null}
       </div>
     </div>
   );
