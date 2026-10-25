@@ -88,6 +88,7 @@ function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
     silentPaymentAddress: row.silentPaymentAddress,
     bip47Paynym: row.bip47Paynym,
     bip47PaymentCode: row.bip47PaymentCode,
+    showPaymentMethodDetails: row.showPaymentMethodDetails !== false,
     hallmarkIdentity: row.hallmarkIdentity,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -203,6 +204,7 @@ export async function createPage(input: {
     silentPaymentAddress: input.content.silentPaymentAddress,
     bip47Paynym: input.content.bip47Paynym,
     bip47PaymentCode: input.content.bip47PaymentCode,
+    showPaymentMethodDetails: input.content.showPaymentMethodDetails !== false,
     editKeyVerifier: editKeyVerifier(input.editKey),
     hallmarkIdentity: hallmarkIdentityFromEditKey(input.editKey),
     status: PAGE_STATUS.active,
@@ -310,6 +312,7 @@ export async function updatePage(
       silentPaymentAddress: content.silentPaymentAddress,
       bip47Paynym: content.bip47Paynym,
       bip47PaymentCode: content.bip47PaymentCode,
+      showPaymentMethodDetails: content.showPaymentMethodDetails !== false,
       updatedAt: now,
     })
     .where(eq(pages.id, pageId));

@@ -492,9 +492,10 @@ export class BitcoinDonationPageElement extends HTMLElement {
     }
     card.append(output);
 
-    const details = document.createElement("details");
-    details.className = "bdp-details";
-    details.innerHTML = `
+    if (this.#snapshot?.showPaymentMethodDetails !== false) {
+      const details = document.createElement("details");
+      details.className = "bdp-details";
+      details.innerHTML = `
       <summary>About this payment method</summary>
       <div class="bdp-facts">
         <div class="bdp-facts-grid">
@@ -512,7 +513,8 @@ export class BitcoinDonationPageElement extends HTMLElement {
         </a>
       </div>
     `;
-    card.append(details);
+      card.append(details);
+    }
 
     return card;
   }

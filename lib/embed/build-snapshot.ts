@@ -77,6 +77,11 @@ export function buildEmbedSnapshot(input: {
     methods: paymentMethodsFromContent(input.page),
   };
 
+  // Only encode the opt-out so older snapshots without the field keep showing details.
+  if (input.page.showPaymentMethodDetails === false) {
+    snapshot.showPaymentMethodDetails = false;
+  }
+
   if (options.includeTitle && input.page.title.trim()) {
     snapshot.title = input.page.title.trim();
   }

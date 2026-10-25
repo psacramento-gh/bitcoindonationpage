@@ -41,6 +41,12 @@ export type EmbedSnapshot = {
   links?: EmbedLink[];
   viewFullPageUrl?: string;
   methods: EmbedPaymentMethod[];
+  /**
+   * When false, the web component omits the About accordion on every card.
+   * Omitted or true keeps current behavior (show details). Older snapshots
+   * without this field keep showing details.
+   */
+  showPaymentMethodDetails?: boolean;
   /** ISO timestamp of the creator's last explicit payment-details confirmation. */
   paymentDetailsConfirmedAt?: string;
   /**

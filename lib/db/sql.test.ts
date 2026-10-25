@@ -117,6 +117,24 @@ describe("schema bootstrap", () => {
     expect(result.rows[0]?.column_name).toBe("bip47_paynym");
   });
 
+  it("adds show_payment_method_details defaulting to true on existing pages", async () => {
+    const client = new PGlite();
+    await client.exec(LEGACY_PAGES_SQL);
+    await client.exec(`
+      INSERT INTO pages (
+        id, slug, title, intro, lightning_address, edit_key_verifier, hallmark_identity, created_at, updated_at
+      ) VALUES (
+        'page-details', 'details', 'Details', 'Intro',
+        'a@b.example', 'verifier-details', 'hallmark-details', now(), now()
+      );
+    `);
+    await client.exec(SCHEMA_SQL);
+    const result = await client.query<{ show_payment_method_details: boolean }>(
+      "SELECT show_payment_method_details FROM pages WHERE id = 'page-details'"
+    );
+    expect(result.rows[0]?.show_payment_method_details).toBe(true);
+  });
+
   it("creates page_reports for abuse submissions", async () => {
     const client = new PGlite();
     await client.exec(SCHEMA_SQL);

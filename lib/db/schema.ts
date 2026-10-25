@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -25,6 +26,10 @@ export const pages = pgTable(
     silentPaymentAddress: text("silent_payment_address"),
     bip47Paynym: text("bip47_paynym"),
     bip47PaymentCode: text("bip47_payment_code"),
+    /** When false, public pages and embeds omit the About accordion on every card. */
+    showPaymentMethodDetails: boolean("show_payment_method_details")
+      .notNull()
+      .default(true),
     editKeyVerifier: text("edit_key_verifier").notNull(),
     hallmarkIdentity: text("hallmark_identity").notNull(),
     status: text("status").notNull().default("active"),

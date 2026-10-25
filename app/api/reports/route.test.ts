@@ -36,6 +36,7 @@ const page = {
   silentPaymentAddress: null,
   bip47Paynym: null,
   bip47PaymentCode: null,
+  showPaymentMethodDetails: true,
   hallmarkIdentity: "hallmark",
   createdAt: new Date(),
   updatedAt: new Date(),

@@ -163,6 +163,7 @@ describe("validatePageContent payment methods", () => {
       silentPaymentAddress: null,
       bip47Paynym: null,
       bip47PaymentCode: null,
+      showPaymentMethodDetails: true,
     });
     expect(errors.paymentMethods).toBeTruthy();
   });
@@ -180,6 +181,7 @@ describe("validatePageContent payment methods", () => {
         silentPaymentAddress: null,
         bip47Paynym: null,
         bip47PaymentCode: null,
+        showPaymentMethodDetails: true,
       })
     ).toEqual({});
   });
@@ -313,6 +315,7 @@ describe("BIP47", () => {
       silentPaymentAddress: null,
       bip47Paynym: "+example123",
       bip47PaymentCode: null,
+      showPaymentMethodDetails: true,
     });
     expect(pageErrors.bip47Paynym || pageErrors.paymentMethods).toBeTruthy();
   });
@@ -382,8 +385,43 @@ describe("BIP47", () => {
       silentPaymentAddress: null,
       bip47Paynym: "+example123",
       bip47PaymentCode: null,
+      showPaymentMethodDetails: true,
     });
     expect(draft.bip47Enabled).toBe(false);
+  });
+
+  it("round-trips showPaymentMethodDetails and defaults missing drafts to true", () => {
+    const draft = emptyDraft();
+    draft.lightningEnabled = true;
+    draft.lightningAddress = "you@example.com";
+    draft.showPaymentMethodDetails = false;
+    expect(draftToContent(draft).showPaymentMethodDetails).toBe(false);
+
+    const legacy = {
+      ...emptyDraft(),
+      lightningEnabled: true,
+      lightningAddress: "you@example.com",
+    };
+    delete (legacy as { showPaymentMethodDetails?: boolean }).showPaymentMethodDetails;
+    expect(
+      draftToContent(legacy as ReturnType<typeof emptyDraft>).showPaymentMethodDetails
+    ).toBe(true);
+
+    expect(
+      pageToDraft({
+        slug: "demo",
+        title: "Demo",
+        intro: "Intro",
+        links: [],
+        lightningAddress: "you@example.com",
+        bolt12Offer: null,
+        bolt12Bip353Address: null,
+        silentPaymentAddress: null,
+        bip47Paynym: null,
+        bip47PaymentCode: null,
+        showPaymentMethodDetails: false,
+      }).showPaymentMethodDetails
+    ).toBe(false);
   });
 });
 

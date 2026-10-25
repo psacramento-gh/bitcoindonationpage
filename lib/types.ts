@@ -26,6 +26,11 @@ export type PageContent = {
   /** Optional human-readable PayNym; only meaningful with bip47PaymentCode. */
   bip47Paynym: string | null;
   bip47PaymentCode: string | null;
+  /**
+   * When true (default), public pages and embeds show the About accordion on
+   * every payment card. When false, that block is omitted from the response.
+   */
+  showPaymentMethodDetails: boolean;
 };
 
 export type PublicPage = PageContent & {
@@ -122,6 +127,8 @@ export type PageDraft = {
    */
   bip47ResolvedPaynym: string;
   bip47PaymentCode: string;
+  /** Mirrors PageContent.showPaymentMethodDetails; default true. */
+  showPaymentMethodDetails: boolean;
 };
 
 export function createDraftLink(
@@ -150,6 +157,7 @@ export const emptyDraft = (): PageDraft => ({
   bip47Paynym: "",
   bip47ResolvedPaynym: "",
   bip47PaymentCode: "",
+  showPaymentMethodDetails: true,
 });
 
 export function isLightningEnabled(
@@ -161,6 +169,15 @@ export function isLightningEnabled(
     return Boolean(draft.lightningAddress.trim());
   }
   return draft.lightningEnabled;
+}
+
+/** Legacy drafts may omit the flag; treat missing as shown (current behavior). */
+export function isShowPaymentMethodDetails(
+  draft: Pick<PageDraft, "showPaymentMethodDetails"> & {
+    showPaymentMethodDetails?: boolean;
+  }
+): boolean {
+  return draft.showPaymentMethodDetails !== false;
 }
 
 export function draftToContent(draft: PageDraft): PageContent {
@@ -205,6 +222,7 @@ export function draftToContent(draft: PageDraft): PageContent {
       if (paynym !== resolved) return null;
       return paynym;
     })(),
+    showPaymentMethodDetails: isShowPaymentMethodDetails(draft),
   };
 }
 
@@ -226,5 +244,6 @@ export function pageToDraft(page: PageContent): PageDraft {
     bip47Paynym: page.bip47Paynym ?? "",
     bip47ResolvedPaynym: page.bip47Paynym ?? "",
     bip47PaymentCode: page.bip47PaymentCode ?? "",
+    showPaymentMethodDetails: page.showPaymentMethodDetails !== false,
   };
 }

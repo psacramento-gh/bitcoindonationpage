@@ -277,6 +277,7 @@ export function DonationPageView({
                 heading={item.method.name}
                 actions={item.actions}
                 compact={embed}
+                showPaymentMethodDetails={page.showPaymentMethodDetails !== false}
               />
             ))}
           </div>
