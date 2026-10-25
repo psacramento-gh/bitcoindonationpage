@@ -1,3 +1,7 @@
+import {
+  accentColorCssVars,
+  normalizeAccentColor,
+} from "../../lib/accent-colors";
 import { copyText } from "../../lib/clipboard";
 import { PAYMENT_INFO_DISCLAIMER, PRIVACY_DISCLAIMER } from "../../lib/constants";
 import { decodeEmbedSnapshot } from "../../lib/embed/encode";
@@ -171,6 +175,11 @@ export class BitcoinDonationPageElement extends HTMLElement {
     const root = document.createElement("div");
     root.className = "bdp-root";
     root.setAttribute("part", "root");
+    if (snapshot) {
+      const accentId = normalizeAccentColor(snapshot.accentColor);
+      root.setAttribute("data-accent", accentId);
+      root.style.cssText = accentColorCssVars(accentId);
+    }
 
     if (!snapshot) {
       root.innerHTML = `<p class="bdp-empty">Unable to load donation embed.</p>`;
@@ -274,7 +283,7 @@ export class BitcoinDonationPageElement extends HTMLElement {
     if (snapshot.viewFullPageUrl) {
       const full = document.createElement("p");
       full.className = "bdp-full-page";
-      full.innerHTML = `<a href="${escapeHtml(snapshot.viewFullPageUrl)}" target="_blank" rel="noopener noreferrer">View full donation page</a>`;
+      full.innerHTML = `<a class="bdp-accent-link" href="${escapeHtml(snapshot.viewFullPageUrl)}" target="_blank" rel="noopener noreferrer">View full donation page</a>`;
       root.append(full);
     }
 
@@ -396,7 +405,7 @@ export class BitcoinDonationPageElement extends HTMLElement {
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
-    copyBtn.className = "bdp-btn";
+    copyBtn.className = "bdp-btn bdp-btn-primary";
     copyBtn.textContent = "Copy";
     copyBtn.addEventListener("click", async () => {
       const ok = await copyText(value);

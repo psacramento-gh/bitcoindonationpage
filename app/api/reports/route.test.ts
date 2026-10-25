@@ -30,6 +30,7 @@ const page = {
   title: "Help the cats",
   intro: "Food",
   links: [],
+  accentColor: "orange" as const,
   lightningAddress: "cats@wallet.example",
   bolt12Offer: null,
   bolt12Bip353Address: null,

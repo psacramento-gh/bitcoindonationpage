@@ -150,6 +150,44 @@ describe("BIP 353 human-readable address", () => {
   });
 });
 
+describe("validatePageContent accent color", () => {
+  it("rejects values outside the fixed palette", () => {
+    const errors = validatePageContent({
+      slug: "demo",
+      title: "Demo",
+      intro: "Intro",
+      links: [],
+      accentColor: "neon" as "orange",
+      showPaymentMethodDetails: true,
+      lightningAddress: "you@example.com",
+      bolt12Offer: null,
+      bolt12Bip353Address: null,
+      silentPaymentAddress: null,
+      bip47Paynym: null,
+      bip47PaymentCode: null,
+    });
+    expect(errors.accentColor).toBeTruthy();
+  });
+
+  it("accepts palette keys", () => {
+    const errors = validatePageContent({
+      slug: "demo",
+      title: "Demo",
+      intro: "Intro",
+      links: [],
+      accentColor: "teal",
+      showPaymentMethodDetails: true,
+      lightningAddress: "you@example.com",
+      bolt12Offer: null,
+      bolt12Bip353Address: null,
+      silentPaymentAddress: null,
+      bip47Paynym: null,
+      bip47PaymentCode: null,
+    });
+    expect(errors.accentColor).toBeUndefined();
+  });
+});
+
 describe("validatePageContent payment methods", () => {
   it("requires at least one payment method", () => {
     const errors = validatePageContent({
@@ -157,6 +195,7 @@ describe("validatePageContent payment methods", () => {
       title: "Demo",
       intro: "Intro",
       links: [],
+      accentColor: "orange",
       lightningAddress: "",
       bolt12Offer: null,
       bolt12Bip353Address: null,
@@ -175,6 +214,7 @@ describe("validatePageContent payment methods", () => {
         title: "Demo",
         intro: "Intro",
         links: [],
+        accentColor: "orange",
         lightningAddress: "",
         bolt12Offer: BOLT12_EXAMPLE,
         bolt12Bip353Address: null,
@@ -309,6 +349,7 @@ describe("BIP47", () => {
       title: "Demo",
       intro: "Intro",
       links: [],
+      accentColor: "orange",
       lightningAddress: "",
       bolt12Offer: null,
       bolt12Bip353Address: null,
@@ -379,6 +420,7 @@ describe("BIP47", () => {
       title: "Demo",
       intro: "Intro",
       links: [],
+      accentColor: "orange",
       lightningAddress: "",
       bolt12Offer: null,
       bolt12Bip353Address: null,
@@ -413,6 +455,7 @@ describe("BIP47", () => {
         title: "Demo",
         intro: "Intro",
         links: [],
+      accentColor: "orange",
         lightningAddress: "you@example.com",
         bolt12Offer: null,
         bolt12Bip353Address: null,

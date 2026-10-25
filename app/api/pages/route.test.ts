@@ -40,6 +40,8 @@ const validDraft = {
   intro: "Food and shelter",
   links: [],
   slug: "helpcats",
+  accentColor: "orange",
+  showPaymentMethodDetails: true,
   lightningEnabled: true,
   lightningAddress: "cats@wallet.example",
   bolt12Enabled: false,
@@ -154,5 +156,26 @@ describe("POST /api/pages terms acceptance", () => {
         privacyVersion: "1",
       })
     );
+  });
+
+  it("rejects accent colors outside the fixed palette", async () => {
+    const response = await POST(
+      publishRequest({
+        draft: { ...validDraft, accentColor: "neon" },
+        editKey: generateEditKey(),
+        acknowledged: true,
+        paymentDetailsAcknowledged: true,
+        termsAccepted: true,
+        termsVersion: "1",
+        privacyVersion: "1",
+      })
+    );
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as {
+      error?: string;
+      errors?: { accentColor?: string };
+    };
+    expect(body.errors?.accentColor).toBeTruthy();
+    expect(createPage).not.toHaveBeenCalled();
   });
 });

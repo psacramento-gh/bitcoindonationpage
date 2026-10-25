@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { AccentColorPicker } from "@/components/accent-color-picker";
 import { CopyButton } from "@/components/copy-button";
 import { DonationPageView } from "@/components/donation-page-view";
 import { ExportDrawer } from "@/components/export-drawer";
@@ -451,6 +452,11 @@ export function ManageForm({
                 publicCode={page.publicCode}
                 hint="Changing the readable slug keeps the same public code. Update any links you control if you change it."
                 placeholder={savedDraft.slug}
+              />
+              <AccentColorPicker
+                value={draft.accentColor}
+                onChange={(value) => update("accentColor", value)}
+                error={errors.accentColor}
               />
               <PaymentMethodsEditor
                 draft={draft}

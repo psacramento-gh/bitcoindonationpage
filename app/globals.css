@@ -123,6 +123,79 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/*
+ * Donation-page accent palette (data-accent). Site chrome keeps the default
+ * :root / .dark orange; only donation surfaces opt in via this attribute.
+ * Values and AAA contrast notes: lib/accent-colors.ts
+ */
+[data-accent="orange"] {
+  --primary: oklch(0.47 0.2 38.4);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.47 0.2 38.4);
+}
+[data-accent="teal"] {
+  --primary: oklch(0.428 0.1 195);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.428 0.1 195);
+}
+[data-accent="blue"] {
+  --primary: oklch(0.452 0.17 255);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.452 0.17 255);
+}
+[data-accent="green"] {
+  --primary: oklch(0.436 0.11 155);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.436 0.11 155);
+}
+[data-accent="rose"] {
+  --primary: oklch(0.474 0.19 20);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.474 0.19 20);
+}
+[data-accent="violet"] {
+  --primary: oklch(0.474 0.2 305);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.474 0.2 305);
+}
+
+.dark [data-accent="orange"],
+[data-accent="orange"]:is(.dark *) {
+  --primary: oklch(0.47 0.2 38.4);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.72 0.16 45);
+}
+.dark [data-accent="teal"],
+[data-accent="teal"]:is(.dark *) {
+  --primary: oklch(0.428 0.1 195);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.75 0.1 195);
+}
+.dark [data-accent="blue"],
+[data-accent="blue"]:is(.dark *) {
+  --primary: oklch(0.452 0.17 255);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.72 0.14 255);
+}
+.dark [data-accent="green"],
+[data-accent="green"]:is(.dark *) {
+  --primary: oklch(0.436 0.11 155);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.74 0.12 155);
+}
+.dark [data-accent="rose"],
+[data-accent="rose"]:is(.dark *) {
+  --primary: oklch(0.474 0.19 20);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.72 0.15 20);
+}
+.dark [data-accent="violet"],
+[data-accent="violet"]:is(.dark *) {
+  --primary: oklch(0.474 0.2 305);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: oklch(0.72 0.16 305);
+}
+
 @layer utilities {
   .text-primary {
     color: var(--primary-text);

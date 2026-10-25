@@ -1,3 +1,7 @@
+import {
+  DEFAULT_ACCENT_COLOR,
+  normalizeAccentColor,
+} from "@/lib/accent-colors";
 import { formatBip353Display } from "@/lib/bip353";
 import { completedLinks } from "@/lib/external-links";
 import type { PageContent } from "@/lib/types";
@@ -72,6 +76,7 @@ export function buildEmbedSnapshot(input: {
     ...input.options,
   };
 
+  const accentColor = normalizeAccentColor(input.page.accentColor);
   const snapshot: EmbedSnapshot = {
     v: 1,
     methods: paymentMethodsFromContent(input.page),
@@ -80,6 +85,11 @@ export function buildEmbedSnapshot(input: {
   // Only encode the opt-out so older snapshots without the field keep showing details.
   if (input.page.showPaymentMethodDetails === false) {
     snapshot.showPaymentMethodDetails = false;
+  }
+
+  // Omit the default to keep older-looking snapshots small; renderer defaults to orange.
+  if (accentColor !== DEFAULT_ACCENT_COLOR) {
+    snapshot.accentColor = accentColor;
   }
 
   if (options.includeTitle && input.page.title.trim()) {
