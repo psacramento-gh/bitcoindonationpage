@@ -97,6 +97,40 @@ export function paynymProfileUrl(
   return `${base}/${encodeURIComponent(id).replace(/%2B/gi, "+")}`;
 }
 
+export type PaynymDirectoryAvatar = {
+  src: string;
+  href: string;
+  alt: string;
+};
+
+/**
+ * Avatar + profile link for a BIP47 payment card.
+ *
+ * Only when a PayNym (`+name`) is present. The directory still serves a
+ * deterministic avatar for any payment code, but the profile page errors when
+ * no nym is registered — so payment-code-only cards must not show either.
+ */
+export function paynymDirectoryAvatar(
+  options: {
+    paynym: string | null | undefined;
+    paymentCode: string;
+  },
+  baseUrl: string = paynymDirectoryBaseUrl()
+): PaynymDirectoryAvatar | null {
+  const paynym = options.paynym?.trim();
+  if (!paynym || !paynym.startsWith("+")) return null;
+  const paymentCode = options.paymentCode.trim();
+  if (!paymentCode) return null;
+  const src = paynymAvatarUrl(paymentCode, baseUrl);
+  const href = paynymProfileUrl(paynym, baseUrl);
+  if (!src || !href) return null;
+  return {
+    src,
+    href,
+    alt: `PayNym avatar for ${paynym}`,
+  };
+}
+
 /**
  * Lightweight local PayNym checks. Existence is determined by directory lookup.
  */

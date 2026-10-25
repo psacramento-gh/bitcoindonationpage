@@ -3,6 +3,7 @@ import {
   DEFAULT_PAYNYM_API_BASE,
   parsePaynym,
   paynymAvatarUrl,
+  paynymDirectoryAvatar,
   paynymDirectoryBaseUrl,
   paynymProfileUrl,
   resolvePaynym,
@@ -64,6 +65,51 @@ describe("paynymProfileUrl", () => {
   it("returns null for blank identifiers", () => {
     expect(paynymProfileUrl("")).toBeNull();
     expect(paynymProfileUrl("   ")).toBeNull();
+  });
+});
+
+describe("paynymDirectoryAvatar", () => {
+  it("returns avatar + profile link when a PayNym is present", () => {
+    expect(
+      paynymDirectoryAvatar({
+        paynym: "+example123",
+        paymentCode: BIP47_EXAMPLE,
+      })
+    ).toEqual({
+      src: `${DEFAULT_PAYNYM_API_BASE}/${encodeURIComponent(BIP47_EXAMPLE)}/avatar`,
+      href: `${DEFAULT_PAYNYM_API_BASE}/+example123`,
+      alt: "PayNym avatar for +example123",
+    });
+  });
+
+  it("returns null for payment-code-only cards (no registered PayNym)", () => {
+    expect(
+      paynymDirectoryAvatar({
+        paynym: null,
+        paymentCode: BIP47_EXAMPLE,
+      })
+    ).toBeNull();
+    expect(
+      paynymDirectoryAvatar({
+        paynym: "",
+        paymentCode: BIP47_EXAMPLE,
+      })
+    ).toBeNull();
+    expect(
+      paynymDirectoryAvatar({
+        paynym: BIP47_EXAMPLE,
+        paymentCode: BIP47_EXAMPLE,
+      })
+    ).toBeNull();
+  });
+
+  it("returns null when payment code is blank", () => {
+    expect(
+      paynymDirectoryAvatar({
+        paynym: "+example123",
+        paymentCode: "   ",
+      })
+    ).toBeNull();
   });
 });
 

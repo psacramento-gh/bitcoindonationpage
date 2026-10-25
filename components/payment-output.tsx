@@ -6,7 +6,7 @@ import { CopyButton } from "@/components/copy-button";
 import { PaynymAvatar } from "@/components/paynym-avatar";
 import { PaymentQr } from "@/components/payment-qr";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { paynymAvatarUrl, paynymProfileUrl } from "@/lib/paynym";
+import { paynymDirectoryAvatar } from "@/lib/paynym";
 import { fitMiddleTruncate, truncateMiddle } from "@/lib/truncate-middle";
 
 const COLLAPSED_CHAR_BUDGET = 28;
@@ -294,25 +294,23 @@ export function PaymentOutput({
   const hasBothRepresentations = Boolean(rawOffer && rawOffer !== value);
 
   if (!hasBothRepresentations) {
-    const bip47Avatar =
-      dualMode === "bip47" ? paynymAvatarUrl(value) : null;
+    // Payment-code only (or single BOLT12 value): no PayNym avatar/link.
     return (
       <PaymentValuePanel
         value={value}
         label={label}
         actions={actions}
         compact={compact}
-        avatarUrl={bip47Avatar}
-        avatarAlt="PayNym avatar for this BIP47 payment code"
-        avatarHref={dualMode === "bip47" ? paynymProfileUrl(value) : null}
       />
     );
   }
 
   if (dualMode === "bip47") {
     const paymentCode = rawOffer!;
-    const avatarSrc = paynymAvatarUrl(paymentCode);
-    const avatarAlt = `PayNym avatar for ${value}`;
+    const avatar = paynymDirectoryAvatar({
+      paynym: value,
+      paymentCode,
+    });
     return (
       <Tabs defaultValue="paynym" className="grid min-w-0 gap-4">
         <TabsList className="w-full max-w-md">
@@ -340,9 +338,9 @@ export function PaymentOutput({
                 actions={actions}
                 compact={compact}
                 showQr={false}
-                avatarUrl={avatarSrc}
-                avatarAlt={avatarAlt}
-                avatarHref={paynymProfileUrl(value)}
+                avatarUrl={avatar?.src}
+                avatarAlt={avatar?.alt}
+                avatarHref={avatar?.href}
               />
             </TabsContent>
             <TabsContent value="code" className="min-w-0 outline-none">
