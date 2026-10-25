@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ACCENT_COLORS,
   ACCENT_COLOR_IDS,
+  accentColorCssVars,
   DEFAULT_ACCENT_COLOR,
   getAccentColor,
   isAccentColorId,
@@ -39,5 +40,12 @@ describe("accent colors", () => {
       }
       expect(getAccentColor(entry.id).id).toBe(entry.id);
     }
+  });
+
+  it("emits light/dark text sources without fixing --bdp-primary-text inline", () => {
+    const css = accentColorCssVars("teal");
+    expect(css).toContain("--bdp-primary-text-light:");
+    expect(css).toContain("--bdp-primary-text-dark:");
+    expect(css).not.toMatch(/(?:^|;)\s*--bdp-primary-text:/);
   });
 });

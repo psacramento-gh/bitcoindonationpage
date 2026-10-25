@@ -248,18 +248,17 @@ export function accentSwatchColor(id: AccentColorId): string {
 /**
  * Inline CSS custom properties for embeds / non-Tailwind surfaces.
  * Prefer `data-accent` + globals.css for the Next app.
+ *
+ * Do not set `--bdp-primary-text` here — inline values beat the dark-mode
+ * stylesheet rules. Emit light/dark sources and let `embed/src/styles.ts`
+ * pick the active text token.
  */
 export function accentColorCssVars(id: AccentColorId): string {
   const entry = getAccentColor(id);
   return [
-    `--primary:${entry.light.primary}`,
-    `--primary-foreground:${entry.light.primaryForeground}`,
-    `--primary-text:${entry.light.primaryText}`,
     `--bdp-primary:${entry.light.primary}`,
     `--bdp-primary-foreground:${entry.light.primaryForeground}`,
-    `--bdp-primary-text:${entry.light.primaryText}`,
-    `--bdp-primary-dark:${entry.dark.primary}`,
-    `--bdp-primary-foreground-dark:${entry.dark.primaryForeground}`,
+    `--bdp-primary-text-light:${entry.light.primaryText}`,
     `--bdp-primary-text-dark:${entry.dark.primaryText}`,
   ].join(";");
 }
