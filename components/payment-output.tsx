@@ -13,6 +13,8 @@ const COLLAPSED_CHAR_BUDGET = 28;
 const HEIGHT_TRANSITION = "height 380ms cubic-bezier(0.45, 0, 0.2, 1)";
 const COLLAPSED_TEXT_CLASS = "overflow-hidden whitespace-nowrap select-text";
 const EXPANDED_TEXT_CLASS = "break-all select-text";
+/** Tailwind `md` — always show full payment values at this width and up. */
+const DESKTOP_MQ = "(min-width: 768px)";
 
 function collapsedFallback(value: string) {
   return value.length > COLLAPSED_CHAR_BUDGET
@@ -52,10 +54,31 @@ function PaymentValuePanel({
   const measureRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
   const pendingHeight = useRef<number | null>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [collapsedText, setCollapsedText] = useState(() => collapsedFallback(value));
   const truncated = collapsedText !== value;
+
+  // Desktop: always show the full value with no collapse control.
+  // Mobile stays truncated until the user expands.
+  useLayoutEffect(() => {
+    const mq = window.matchMedia(DESKTOP_MQ);
+    const sync = () => {
+      const desktop = mq.matches;
+      setIsDesktop(desktop);
+      if (desktop) {
+        setExpanded(true);
+        setRevealed(true);
+        return;
+      }
+      setExpanded(false);
+      setRevealed(false);
+    };
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useLayoutEffect(() => {
     const clip = clipRef.current;
@@ -166,7 +189,7 @@ function PaymentValuePanel({
     };
   }, [value]);
 
-  const showToggle = truncated;
+  const showToggle = truncated && !isDesktop;
   const avatarSize = compact ? 36 : 40;
   const valueField = (
     <div

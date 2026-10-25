@@ -45,6 +45,12 @@ function confirmationDisclaimerText(snapshot: EmbedSnapshot): string {
 }
 
 const COLLAPSED_CHARS = 28;
+/** Match the donation page `md` breakpoint — always show full values at this width and up. */
+const DESKTOP_MQ = "(min-width: 768px)";
+
+function isDesktopViewport(): boolean {
+  return typeof window !== "undefined" && window.matchMedia(DESKTOP_MQ).matches;
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -110,6 +116,10 @@ export class BitcoinDonationPageElement extends HTMLElement {
   #expanded = new Set<string>();
   #walletStatus = new Map<string, string>();
   #walletBusy = new Set<string>();
+  #desktopMq: MediaQueryList | null = null;
+  #onDesktopChange = () => {
+    this.#render();
+  };
 
   constructor() {
     super();
@@ -121,8 +131,15 @@ export class BitcoinDonationPageElement extends HTMLElement {
   }
 
   connectedCallback() {
+    this.#desktopMq = window.matchMedia(DESKTOP_MQ);
+    this.#desktopMq.addEventListener("change", this.#onDesktopChange);
     this.#readData();
     this.#render();
+  }
+
+  disconnectedCallback() {
+    this.#desktopMq?.removeEventListener("change", this.#onDesktopChange);
+    this.#desktopMq = null;
   }
 
   attributeChangedCallback(name: string) {
@@ -276,7 +293,8 @@ export class BitcoinDonationPageElement extends HTMLElement {
         ? method.rawOffer
         : method.value;
     const qrValue = bip47Dual && method.rawOffer ? method.rawOffer : value;
-    const expanded = this.#expanded.has(key);
+    const desktop = isDesktopViewport();
+    const expanded = desktop || this.#expanded.has(key);
     const displayValue = expanded
       ? value
       : truncateMiddle(value, COLLAPSED_CHARS);
@@ -346,7 +364,8 @@ export class BitcoinDonationPageElement extends HTMLElement {
     valueEl.title = value;
 
     let expandToggle: HTMLButtonElement | null = null;
-    if (truncated || expanded) {
+    // Desktop always shows the full value; toggle is mobile-only.
+    if (!desktop && (truncated || this.#expanded.has(key))) {
       expandToggle = document.createElement("button");
       expandToggle.type = "button";
       expandToggle.className = "bdp-expand-toggle";
@@ -359,7 +378,7 @@ export class BitcoinDonationPageElement extends HTMLElement {
       chevron.textContent = "▾";
       expandToggle.append(toggleLabel, chevron);
       expandToggle.addEventListener("click", () => {
-        if (expanded) this.#expanded.delete(key);
+        if (this.#expanded.has(key)) this.#expanded.delete(key);
         else this.#expanded.add(key);
         this.#render();
       });
