@@ -17,8 +17,7 @@ import {
 } from "../../lib/payment-methods";
 import {
   DEFAULT_PAYNYM_API_BASE,
-  paynymAvatarUrl,
-  paynymProfileUrl,
+  paynymDirectoryAvatar,
 } from "../../lib/paynym";
 import { handoffLightningPayment, walletStatusMessage } from "../../lib/wallet-handoff";
 import { getWebLnProvider } from "../../lib/webln";
@@ -462,17 +461,15 @@ export class BitcoinDonationPageElement extends HTMLElement {
       const textColumn = document.createElement("div");
       textColumn.className = "bdp-text-column";
       if (selected === "primary" && method.rawOffer) {
-        const avatarSrc = paynymAvatarUrl(method.rawOffer, DEFAULT_PAYNYM_API_BASE);
-        const profileHref = paynymProfileUrl(method.value, DEFAULT_PAYNYM_API_BASE);
-        if (avatarSrc) {
+        const avatar = paynymDirectoryAvatar(
+          { paynym: method.value, paymentCode: method.rawOffer },
+          DEFAULT_PAYNYM_API_BASE
+        );
+        if (avatar) {
           const row = document.createElement("div");
           row.className = "bdp-paynym-row bdp-value-field";
           row.append(
-            paynymAvatarElement(
-              avatarSrc,
-              `PayNym avatar for ${method.value}`,
-              profileHref
-            ),
+            paynymAvatarElement(avatar.src, avatar.alt, avatar.href),
             valueEl
           );
           textColumn.append(wrapValueStack(row), actions);
@@ -485,26 +482,10 @@ export class BitcoinDonationPageElement extends HTMLElement {
 
       output.append(qrColumn, textColumn);
     } else if (method.id === "bip47") {
-      // Keep QR as a direct .bdp-output child so the 2-column grid still spans it.
+      // Payment-code only: no directory avatar/link (profile 404s without a nym).
       const textColumn = document.createElement("div");
       textColumn.className = "bdp-text-column";
-      const avatarSrc = paynymAvatarUrl(method.value, DEFAULT_PAYNYM_API_BASE);
-      const profileHref = paynymProfileUrl(method.value, DEFAULT_PAYNYM_API_BASE);
-      if (avatarSrc) {
-        const row = document.createElement("div");
-        row.className = "bdp-paynym-row bdp-value-field";
-        row.append(
-          paynymAvatarElement(
-            avatarSrc,
-            "PayNym avatar for this BIP47 payment code",
-            profileHref
-          ),
-          valueEl
-        );
-        textColumn.append(wrapValueStack(row), actions);
-      } else {
-        textColumn.append(wrapValueStack(valueEl), actions);
-      }
+      textColumn.append(wrapValueStack(valueEl), actions);
       output.append(qr, textColumn);
     } else {
       output.append(qr, wrapValueStack(valueEl), actions);
