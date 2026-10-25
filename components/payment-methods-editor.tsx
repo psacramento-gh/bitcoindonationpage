@@ -6,6 +6,7 @@ import { TextField } from "@/components/form-fields";
 import { MethodMeta } from "@/components/method-meta";
 import { MethodPanel } from "@/components/method-panel";
 import { SilentPaymentsEditor } from "@/components/silent-payments-editor";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import type { PageDraft } from "@/lib/types";
@@ -30,6 +31,7 @@ export function PaymentMethodsEditor({
 }) {
   const paymentMethodsErrorId = `${idPrefix}-payment-methods-error`;
   const paymentMethodsLabelId = `${idPrefix}-payment-methods-label`;
+  const showDetailsId = `${idPrefix}-show-payment-method-details`;
 
   return (
     <div className="grid gap-6">
@@ -107,6 +109,23 @@ export function PaymentMethodsEditor({
         onResolvingChange={onBip47ResolvingChange}
       />
       </div>
+      <label htmlFor={showDetailsId} className="flex cursor-pointer items-start gap-3">
+        <Checkbox
+          id={showDetailsId}
+          checked={draft.showPaymentMethodDetails !== false}
+          onCheckedChange={(checked) =>
+            update("showPaymentMethodDetails", checked === true)
+          }
+          className="mt-0.5"
+        />
+        <span className="grid gap-0.5">
+          <span className="text-sm font-medium">Show payment method details</span>
+          <span className="text-xs text-muted-foreground">
+            Shows the About accordion on every payment card on your public page and
+            embeds.
+          </span>
+        </span>
+      </label>
     </div>
   );
 }

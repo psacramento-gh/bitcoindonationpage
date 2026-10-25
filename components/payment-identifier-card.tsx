@@ -13,6 +13,7 @@ export function PaymentIdentifierCard({
   rawOffer,
   dualMode = "bolt12",
   compact = false,
+  showPaymentMethodDetails = true,
 }: {
   method: PaymentMethodCopy;
   value: string;
@@ -22,6 +23,8 @@ export function PaymentIdentifierCard({
   rawOffer?: string;
   dualMode?: PaymentDualMode;
   compact?: boolean;
+  /** When false, omit the About accordion (not CSS-hidden). */
+  showPaymentMethodDetails?: boolean;
 }) {
   return (
     <Card size={compact ? "sm" : "default"}>
@@ -38,7 +41,9 @@ export function PaymentIdentifierCard({
           dualMode={dualMode}
           compact={compact}
         />
-        <PaymentMethodDetailsAccordion method={method} />
+        {showPaymentMethodDetails ? (
+          <PaymentMethodDetailsAccordion method={method} />
+        ) : null}
       </CardContent>
     </Card>
   );

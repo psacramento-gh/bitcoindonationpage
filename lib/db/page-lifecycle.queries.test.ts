@@ -36,6 +36,7 @@ function content(overrides: Partial<PageContent> = {}): PageContent {
     silentPaymentAddress: null,
     bip47Paynym: null,
     bip47PaymentCode: null,
+    showPaymentMethodDetails: true,
     ...overrides,
   };
 }

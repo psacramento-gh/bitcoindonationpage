@@ -37,6 +37,7 @@ ALTER TABLE pages ADD COLUMN IF NOT EXISTS delete_after_at timestamptz;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS terms_version text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS privacy_version text;
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS show_payment_method_details boolean NOT NULL DEFAULT true;
 
 UPDATE pages
 SET

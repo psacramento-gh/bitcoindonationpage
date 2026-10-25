@@ -17,6 +17,7 @@ const page: PageContent = {
   silentPaymentAddress: "sp1qqtest",
   bip47Paynym: null,
   bip47PaymentCode: "PM8Ttest",
+  showPaymentMethodDetails: true,
 };
 
 describe("buildEmbedSnapshot", () => {
@@ -121,5 +122,19 @@ describe("buildEmbedSnapshot", () => {
       value: "+example123",
       rawOffer: "PM8Ttest",
     });
+  });
+
+  it("encodes showPaymentMethodDetails only when false", () => {
+    const shown = buildEmbedSnapshot({
+      page,
+      viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
+    });
+    expect(shown.showPaymentMethodDetails).toBeUndefined();
+
+    const hidden = buildEmbedSnapshot({
+      page: { ...page, showPaymentMethodDetails: false },
+      viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
+    });
+    expect(hidden.showPaymentMethodDetails).toBe(false);
   });
 });
