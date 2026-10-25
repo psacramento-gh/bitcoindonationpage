@@ -1,7 +1,13 @@
+import {
+  DEFAULT_ACCENT_COLOR,
+  normalizeAccentColor,
+  type AccentColorId,
+} from "@/lib/accent-colors";
 import { parseBip353Address, stripBip353Prefix } from "@/lib/bip353";
 import type { ReportReason, ReportStatus } from "@/lib/reports";
 
 export type { ReportReason, ReportStatus } from "@/lib/reports";
+export type { AccentColorId } from "@/lib/accent-colors";
 
 export type PageStatus = "active" | "deactivated";
 
@@ -19,6 +25,8 @@ export type PageContent = {
   title: string;
   intro: string;
   links: ExternalLink[];
+  /** Fixed palette key; unknown values normalize to orange. */
+  accentColor: AccentColorId;
   lightningAddress: string;
   bolt12Offer: string | null;
   bolt12Bip353Address: string | null;
@@ -112,6 +120,7 @@ export type PageDraft = {
   intro: string;
   links: DraftLink[];
   slug: string;
+  accentColor: AccentColorId;
   lightningEnabled: boolean;
   lightningAddress: string;
   bolt12Enabled: boolean;
@@ -146,6 +155,7 @@ export const emptyDraft = (): PageDraft => ({
   intro: "",
   links: [],
   slug: "",
+  accentColor: DEFAULT_ACCENT_COLOR,
   lightningEnabled: false,
   lightningAddress: "",
   bolt12Enabled: false,
@@ -202,6 +212,13 @@ export function draftToContent(draft: PageDraft): PageContent {
         label: link.label.trim(),
         url: link.url.trim(),
       })),
+    // Preserve unknown values so validatePageContent can reject them.
+    // Missing/empty (legacy clients) default to orange.
+    accentColor: (() => {
+      const raw = draft.accentColor as unknown;
+      if (raw == null || raw === "") return DEFAULT_ACCENT_COLOR;
+      return raw as AccentColorId;
+    })(),
     lightningAddress: lightningEnabled ? draft.lightningAddress.trim() : "",
     bolt12Offer: bolt12Enabled ? offer || null : null,
     bolt12Bip353Address: bip353Normalized ?? bip353Fallback,
@@ -232,6 +249,7 @@ export function pageToDraft(page: PageContent): PageDraft {
     intro: page.intro,
     links: page.links.map((link) => createDraftLink(link)),
     slug: page.slug,
+    accentColor: normalizeAccentColor(page.accentColor),
     lightningEnabled: Boolean(page.lightningAddress.trim()),
     lightningAddress: page.lightningAddress,
     bolt12Enabled: Boolean(page.bolt12Offer || page.bolt12Bip353Address),

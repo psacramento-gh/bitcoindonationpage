@@ -44,6 +44,7 @@ import {
   type ReportStatus,
 } from "@/lib/reports";
 import { generatePublicCode } from "@/lib/slugs";
+import { normalizeAccentColor } from "@/lib/accent-colors";
 import type {
   AdminPageDetail,
   AdminPageReportSummary,
@@ -82,6 +83,7 @@ function toPublicPage(row: typeof pages.$inferSelect): PublicPage {
     title: row.title,
     intro: row.intro,
     links: normalizeLinks(row.links),
+    accentColor: normalizeAccentColor(row.accentColor),
     lightningAddress: row.lightningAddress,
     bolt12Offer: row.bolt12Offer,
     bolt12Bip353Address: row.bolt12Bip353Address,
@@ -198,6 +200,7 @@ export async function createPage(input: {
     title: input.content.title,
     intro: input.content.intro,
     links: input.content.links,
+    accentColor: normalizeAccentColor(input.content.accentColor),
     lightningAddress: input.content.lightningAddress,
     bolt12Offer: input.content.bolt12Offer,
     bolt12Bip353Address: input.content.bolt12Bip353Address,
@@ -306,6 +309,7 @@ export async function updatePage(
       title: content.title,
       intro: content.intro,
       links: content.links,
+      accentColor: normalizeAccentColor(content.accentColor),
       lightningAddress: content.lightningAddress,
       bolt12Offer: content.bolt12Offer,
       bolt12Bip353Address: content.bolt12Bip353Address,

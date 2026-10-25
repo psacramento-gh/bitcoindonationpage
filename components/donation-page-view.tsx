@@ -19,6 +19,7 @@ import { findVerificationForUrl } from "@/lib/link-verification/match";
 import type { LinkVerificationView } from "@/lib/link-verification/types";
 import { paymentConfirmationDisclaimer } from "@/lib/page-lifecycle";
 import { PAYMENT_METHODS, type PaymentMethodCopy } from "@/lib/payment-methods";
+import { normalizeAccentColor } from "@/lib/accent-colors";
 import type { PageContent } from "@/lib/types";
 
 type DonationPageViewPage = PageContent & {
@@ -131,9 +132,13 @@ export function DonationPageView({
 
   const disclaimerHeadingLevel: 2 | 3 | "none" =
     headingLevel === 1 ? 2 : headingLevel === 2 ? 3 : "none";
+  const accentColor = normalizeAccentColor(page.accentColor);
 
   return (
-    <article className={embed ? "@container grid gap-4" : "grid gap-6"}>
+    <article
+      data-accent={accentColor}
+      className={embed ? "@container grid gap-4" : "grid gap-6"}
+    >
       {showHeader ? (
         <header className={embed ? "grid gap-3" : "grid gap-4"}>
           {show.title || show.description ? (

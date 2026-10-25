@@ -30,6 +30,7 @@ function content(overrides: Partial<PageContent> = {}): PageContent {
     title: "Lifecycle page",
     intro: "Keep confirmation current",
     links: [],
+    accentColor: "orange",
     lightningAddress: "life@wallet.example",
     bolt12Offer: null,
     bolt12Bip353Address: null,

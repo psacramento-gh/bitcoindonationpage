@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLinkStatus } from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { AccentColorPicker } from "@/components/accent-color-picker";
 import { CopyButton } from "@/components/copy-button";
 import { DonationPageView } from "@/components/donation-page-view";
 import { AreaField, TextField } from "@/components/form-fields";
@@ -307,6 +308,11 @@ export function CreateWizard({
             publicCode={publicCode}
             hint="Lowercase letters, numbers, and hyphens. 3–48 characters."
             placeholder="bitcoin-research"
+          />
+          <AccentColorPicker
+            value={draft.accentColor}
+            onChange={(value) => update("accentColor", value)}
+            error={errors.accentColor}
           />
         </div>
       ) : null}

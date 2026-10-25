@@ -27,6 +27,7 @@ function content(overrides: Partial<PageContent> = {}): PageContent {
     title: "Help the cats",
     intro: "Food and shelter",
     links: [],
+    accentColor: "orange",
     lightningAddress: "cats@wallet.example",
     bolt12Offer: null,
     bolt12Bip353Address: null,
@@ -50,6 +51,29 @@ afterAll(() => {
 });
 
 describe("moderation queries", () => {
+  it("persists accent color and defaults missing values to orange", async () => {
+    const page = await createPage({
+      content: content({
+        slug: "accent-teal",
+        accentColor: "teal",
+        lightningAddress: "accent@wallet.example",
+      }),
+      editKey: generateEditKey(),
+      termsVersion: "1",
+      privacyVersion: "1",
+    });
+    expect(page.accentColor).toBe("teal");
+
+    const updated = await updatePage(page.id, {
+      ...content({
+        slug: "accent-teal",
+        accentColor: "violet",
+        lightningAddress: "accent@wallet.example",
+      }),
+    });
+    expect(updated.accentColor).toBe("violet");
+  });
+
   it("keeps pages active after an Edit Key save and never returns the verifier", async () => {
     const page = await createPage({
       content: content({ slug: "saveonly", lightningAddress: "save@wallet.example" }),

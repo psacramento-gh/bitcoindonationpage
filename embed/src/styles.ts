@@ -29,6 +29,21 @@ export const EMBED_STYLES = `
   padding: 0.25rem 0;
   color: inherit;
   font-family: inherit;
+  /* Accent defaults (orange). Overridden by inline --bdp-* from the snapshot. */
+  --bdp-primary: oklch(0.47 0.2 38.4);
+  --bdp-primary-foreground: oklch(0.98 0.016 73.684);
+  --bdp-primary-text: oklch(0.47 0.2 38.4);
+}
+
+@media (prefers-color-scheme: dark) {
+  .bdp-root {
+    --bdp-primary-text: var(--bdp-primary-text-dark, oklch(0.72 0.16 45));
+  }
+}
+
+:host([data-color-scheme="dark"]) .bdp-root,
+.bdp-root[data-color-scheme="dark"] {
+  --bdp-primary-text: var(--bdp-primary-text-dark, oklch(0.72 0.16 45));
 }
 
 .bdp-header {
@@ -348,6 +363,30 @@ export const EMBED_STYLES = `
 .bdp-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.bdp-btn-primary {
+  border-color: transparent;
+  background: var(--bdp-primary);
+  color: var(--bdp-primary-foreground);
+}
+
+.bdp-btn-primary:hover {
+  background: color-mix(in oklch, var(--bdp-primary) 80%, black);
+}
+
+.bdp-btn-primary:focus-visible {
+  outline-color: var(--bdp-primary-text);
+}
+
+.bdp-accent-link {
+  color: var(--bdp-primary-text);
+  font-weight: 500;
+  text-underline-offset: 4px;
+}
+
+.bdp-accent-link:hover {
+  text-decoration: underline;
 }
 
 .bdp-status {

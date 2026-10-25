@@ -2,6 +2,7 @@ import { bech32m } from "@scure/base";
 import { base58check } from "@scure/base";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
+import { isAccentColorId } from "@/lib/accent-colors";
 import { parseBip353Address, stripBip353Prefix } from "@/lib/bip353";
 import { inspectBolt12Offer } from "@/lib/bolt12";
 import {
@@ -32,6 +33,7 @@ export type FieldErrors = Partial<
     | "intro"
     | "links"
     | "slug"
+    | "accentColor"
     | "paymentMethods"
     | "lightningAddress"
     | "bolt12Bip353Address"
@@ -408,6 +410,9 @@ export function validatePageContent(input: PageContent): FieldErrors {
   if (linkResult.linkErrors) errors.linkErrors = linkResult.linkErrors;
   const slugError = slugFormatError(input.slug);
   if (slugError) errors.slug = slugError;
+  if (!isAccentColorId(input.accentColor)) {
+    errors.accentColor = "Choose an accent color from the available options.";
+  }
   if (input.lightningAddress.trim()) {
     const lightning = validateLightningAddress(input.lightningAddress);
     if (!lightning.ok) errors.lightningAddress = lightning.error;
@@ -459,6 +464,9 @@ export function validateCreateStep0(draft: PageDraft): FieldErrors {
   }
   const slugError = slugFormatError(normalizeSlugInput(draft.slug));
   if (slugError) nextErrors.slug = slugError;
+  if (!isAccentColorId(draft.accentColor)) {
+    nextErrors.accentColor = "Choose an accent color from the available options.";
+  }
   if (draft.links.length > LINKS_MAX) {
     nextErrors.links = `You can add up to ${LINKS_MAX} links.`;
   }
@@ -523,6 +531,7 @@ const DRAFT_KEY_FIELD_ERRORS: {
   intro: ["intro"],
   // links: handled specially so untouched rows keep their errors
   slug: ["slug"],
+  accentColor: ["accentColor"],
   lightningEnabled: ["lightningAddress", "paymentMethods"],
   lightningAddress: ["lightningAddress"],
   bolt12Enabled: ["bolt12Bip353Address", "bolt12Offer", "paymentMethods"],
@@ -653,6 +662,7 @@ export function firstInvalidCreateFieldId(
       }
     }
     if (errors.slug) return "slug";
+    if (errors.accentColor) return "accent-color-orange";
     return null;
   }
   if (errors.paymentMethods) return `${idPrefix}-lightning`;
@@ -689,6 +699,7 @@ export function firstError(errors: FieldErrors): string | null {
     }
   }
   if (errors.slug) return errors.slug;
+  if (errors.accentColor) return errors.accentColor;
   if (errors.paymentMethods) return errors.paymentMethods;
   if (errors.lightningAddress) return errors.lightningAddress;
   if (errors.bolt12Bip353Address) return errors.bolt12Bip353Address;
