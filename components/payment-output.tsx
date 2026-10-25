@@ -13,7 +13,7 @@ const COLLAPSED_CHAR_BUDGET = 28;
 const HEIGHT_TRANSITION = "height 380ms cubic-bezier(0.45, 0, 0.2, 1)";
 const COLLAPSED_TEXT_CLASS = "overflow-hidden whitespace-nowrap select-text";
 const EXPANDED_TEXT_CLASS = "break-all select-text";
-/** Tailwind `md` — expand payment values by default at this width and up. */
+/** Tailwind `md` — always show full payment values at this width and up. */
 const DESKTOP_MQ = "(min-width: 768px)";
 
 function collapsedFallback(value: string) {
@@ -54,18 +54,30 @@ function PaymentValuePanel({
   const measureRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
   const pendingHeight = useRef<number | null>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [collapsedText, setCollapsedText] = useState(() => collapsedFallback(value));
   const truncated = collapsedText !== value;
 
-  // Desktop: show the full value by default (match roomy two-column layout).
-  // Mobile stays collapsed until the user expands.
+  // Desktop: always show the full value with no collapse control.
+  // Mobile stays truncated until the user expands.
   useLayoutEffect(() => {
-    if (window.matchMedia(DESKTOP_MQ).matches) {
-      setExpanded(true);
-      setRevealed(true);
-    }
+    const mq = window.matchMedia(DESKTOP_MQ);
+    const sync = () => {
+      const desktop = mq.matches;
+      setIsDesktop(desktop);
+      if (desktop) {
+        setExpanded(true);
+        setRevealed(true);
+        return;
+      }
+      setExpanded(false);
+      setRevealed(false);
+    };
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
   useLayoutEffect(() => {
@@ -177,7 +189,7 @@ function PaymentValuePanel({
     };
   }, [value]);
 
-  const showToggle = truncated;
+  const showToggle = truncated && !isDesktop;
   const avatarSize = compact ? 36 : 40;
   const valueField = (
     <div
@@ -207,28 +219,31 @@ function PaymentValuePanel({
       </div>
     </div>
   );
+  const expandToggle = showToggle ? (
+    <button
+      type="button"
+      className="justify-self-end inline-flex items-center gap-1 rounded-md px-0.5 py-0.5 text-[12px] leading-4 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      aria-expanded={expanded}
+      aria-controls={valueId}
+      onClick={toggleExpanded}
+    >
+      {expanded ? "Show less" : "Show full"}
+      {expanded ? (
+        <ChevronUpIcon className="size-3.5" aria-hidden="true" />
+      ) : (
+        <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+      )}
+    </button>
+  ) : null;
   const textColumn = (
     <div className="grid min-w-0 gap-4">
-      {valueField}
+      <div className="grid min-w-0 gap-1.5">
+        {valueField}
+        {expandToggle}
+      </div>
       <div className="flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
         <CopyButton value={value} variant="default" showCheck resetMs={2000} />
         {actions}
-        {showToggle ? (
-          <button
-            type="button"
-            className="ml-auto inline-flex h-11 shrink-0 items-center gap-1 rounded-lg px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-            aria-expanded={expanded}
-            aria-controls={valueId}
-            onClick={toggleExpanded}
-          >
-            {expanded ? "Hide" : "Show full"}
-            {expanded ? (
-              <ChevronUpIcon className="size-4" aria-hidden="true" />
-            ) : (
-              <ChevronDownIcon className="size-4" aria-hidden="true" />
-            )}
-          </button>
-        ) : null}
       </div>
     </div>
   );

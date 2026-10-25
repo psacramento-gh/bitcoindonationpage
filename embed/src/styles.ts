@@ -267,6 +267,52 @@ export const EMBED_STYLES = `
   text-overflow: clip;
 }
 
+.bdp-value-stack {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.bdp-expand-toggle {
+  appearance: none;
+  border: none;
+  background: transparent;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.125rem 0.125rem;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1rem;
+  font-weight: 500;
+  color: color-mix(in srgb, currentColor 58%, transparent);
+  cursor: pointer;
+}
+
+.bdp-expand-toggle:hover {
+  color: inherit;
+}
+
+.bdp-expand-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.375rem;
+}
+
+.bdp-expand-chevron {
+  display: inline-block;
+  font-size: 0.7rem;
+  line-height: 1;
+  transition: transform 160ms ease;
+}
+
+.bdp-expand-chevron.is-up {
+  transform: rotate(180deg);
+}
+
 .bdp-actions {
   display: flex;
   flex-wrap: wrap;

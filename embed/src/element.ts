@@ -45,6 +45,12 @@ function confirmationDisclaimerText(snapshot: EmbedSnapshot): string {
 }
 
 const COLLAPSED_CHARS = 28;
+/** Match the donation page `md` breakpoint — always show full values at this width and up. */
+const DESKTOP_MQ = "(min-width: 768px)";
+
+function isDesktopViewport(): boolean {
+  return typeof window !== "undefined" && window.matchMedia(DESKTOP_MQ).matches;
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -110,6 +116,10 @@ export class BitcoinDonationPageElement extends HTMLElement {
   #expanded = new Set<string>();
   #walletStatus = new Map<string, string>();
   #walletBusy = new Set<string>();
+  #desktopMq: MediaQueryList | null = null;
+  #onDesktopChange = () => {
+    this.#render();
+  };
 
   constructor() {
     super();
@@ -121,8 +131,15 @@ export class BitcoinDonationPageElement extends HTMLElement {
   }
 
   connectedCallback() {
+    this.#desktopMq = window.matchMedia(DESKTOP_MQ);
+    this.#desktopMq.addEventListener("change", this.#onDesktopChange);
     this.#readData();
     this.#render();
+  }
+
+  disconnectedCallback() {
+    this.#desktopMq?.removeEventListener("change", this.#onDesktopChange);
+    this.#desktopMq = null;
   }
 
   attributeChangedCallback(name: string) {
@@ -276,7 +293,8 @@ export class BitcoinDonationPageElement extends HTMLElement {
         ? method.rawOffer
         : method.value;
     const qrValue = bip47Dual && method.rawOffer ? method.rawOffer : value;
-    const expanded = this.#expanded.has(key);
+    const desktop = isDesktopViewport();
+    const expanded = desktop || this.#expanded.has(key);
     const displayValue = expanded
       ? value
       : truncateMiddle(value, COLLAPSED_CHARS);
@@ -345,6 +363,35 @@ export class BitcoinDonationPageElement extends HTMLElement {
     valueEl.textContent = displayValue;
     valueEl.title = value;
 
+    let expandToggle: HTMLButtonElement | null = null;
+    // Desktop always shows the full value; toggle is mobile-only.
+    if (!desktop && (truncated || this.#expanded.has(key))) {
+      expandToggle = document.createElement("button");
+      expandToggle.type = "button";
+      expandToggle.className = "bdp-expand-toggle";
+      expandToggle.setAttribute("aria-expanded", String(expanded));
+      const toggleLabel = document.createElement("span");
+      toggleLabel.textContent = expanded ? "Show less" : "Show full";
+      const chevron = document.createElement("span");
+      chevron.className = `bdp-expand-chevron${expanded ? " is-up" : ""}`;
+      chevron.setAttribute("aria-hidden", "true");
+      chevron.textContent = "▾";
+      expandToggle.append(toggleLabel, chevron);
+      expandToggle.addEventListener("click", () => {
+        if (this.#expanded.has(key)) this.#expanded.delete(key);
+        else this.#expanded.add(key);
+        this.#render();
+      });
+    }
+
+    const wrapValueStack = (valueNode: HTMLElement) => {
+      const stack = document.createElement("div");
+      stack.className = "bdp-value-stack";
+      stack.append(valueNode);
+      if (expandToggle) stack.append(expandToggle);
+      return stack;
+    };
+
     const actions = document.createElement("div");
     actions.className = "bdp-actions";
 
@@ -361,19 +408,6 @@ export class BitcoinDonationPageElement extends HTMLElement {
       }, 1500);
     });
     actions.append(copyBtn);
-
-    if (truncated || expanded) {
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "bdp-btn";
-      toggle.textContent = expanded ? "Show less" : "Show full";
-      toggle.addEventListener("click", () => {
-        if (expanded) this.#expanded.delete(key);
-        else this.#expanded.add(key);
-        this.#render();
-      });
-      actions.append(toggle);
-    }
 
     if (method.id === "lightning") {
       const pay = document.createElement("button");
@@ -441,12 +475,12 @@ export class BitcoinDonationPageElement extends HTMLElement {
             ),
             valueEl
           );
-          textColumn.append(row, actions);
+          textColumn.append(wrapValueStack(row), actions);
         } else {
-          textColumn.append(valueEl, actions);
+          textColumn.append(wrapValueStack(valueEl), actions);
         }
       } else {
-        textColumn.append(valueEl, actions);
+        textColumn.append(wrapValueStack(valueEl), actions);
       }
 
       output.append(qrColumn, textColumn);
@@ -467,13 +501,13 @@ export class BitcoinDonationPageElement extends HTMLElement {
           ),
           valueEl
         );
-        textColumn.append(row, actions);
+        textColumn.append(wrapValueStack(row), actions);
       } else {
-        textColumn.append(valueEl, actions);
+        textColumn.append(wrapValueStack(valueEl), actions);
       }
       output.append(qr, textColumn);
     } else {
-      output.append(qr, valueEl, actions);
+      output.append(qr, wrapValueStack(valueEl), actions);
     }
     card.append(output);
 
