@@ -2,6 +2,7 @@ import { CreateWizard } from "@/components/create-wizard";
 import { SHELL_INNER_CLASS } from "@/components/site-chrome";
 import { currentAppBaseUrl } from "@/lib/http";
 import { getCurrentLegalVersions } from "@/lib/legal/queries";
+import { generatePublicCode } from "@/lib/slugs";
 import { publicPageMetadata } from "@/lib/site-metadata";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export const metadata = publicPageMetadata({
 });
 
 export default async function CreatePage() {
+  const initialPublicCode = generatePublicCode();
   const [baseUrl, versions] = await Promise.all([
     currentAppBaseUrl(),
     getCurrentLegalVersions(),
@@ -21,6 +23,7 @@ export default async function CreatePage() {
     <div className={SHELL_INNER_CLASS}>
       <CreateWizard
         baseUrl={baseUrl}
+        initialPublicCode={initialPublicCode}
         termsVersion={versions.termsVersion}
         privacyVersion={versions.privacyVersion}
       />

@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { INTRO_MAX, TITLE_MAX } from "@/lib/constants";
 import { generateEditKey } from "@/lib/crypto";
 import { privacyPath, termsPath } from "@/lib/legal/paths";
-import { generatePublicCode, slugFormatError } from "@/lib/slugs";
+import { slugFormatError } from "@/lib/slugs";
 import {
   draftToContent,
   emptyDraft,
@@ -59,10 +59,12 @@ type Step = 0 | 1 | 2 | 3 | 4;
 
 export function CreateWizard({
   baseUrl = "",
+  initialPublicCode,
   termsVersion,
   privacyVersion,
 }: {
   baseUrl?: string;
+  initialPublicCode: string;
   termsVersion: string;
   privacyVersion: string;
 }) {
@@ -79,8 +81,8 @@ export function CreateWizard({
   const [publishing, setPublishing] = useState(false);
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
   const [publishedPath, setPublishedPath] = useState<string | null>(null);
-  /** Allocated on mount so the Custom URL preview shows the real public code. */
-  const [publicCode] = useState(() => generatePublicCode());
+  /** Server-allocated public code so the Custom URL preview matches SSR (see /create). */
+  const [publicCode] = useState(initialPublicCode);
   const [bolt12Resolving, setBolt12Resolving] = useState(false);
   const [bip47Resolving, setBip47Resolving] = useState(false);
   const [renderedStep, setRenderedStep] = useState(step);
