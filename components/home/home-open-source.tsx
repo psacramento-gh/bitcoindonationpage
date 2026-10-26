@@ -3,7 +3,7 @@ import { APP_NAME, GITHUB_REPO_URL } from "@/lib/constants";
 
 export function HomeOpenSource() {
   return (
-    <section id="open-source" className="grid gap-5 scroll-mt-8">
+    <section id="open-source" tabIndex={-1} className="grid gap-5 scroll-mt-16 outline-none">
       <div className="grid gap-3">
         <h2 className="text-2xl font-medium tracking-tight text-balance">Don&apos;t just take our word for it</h2>
         <p className="max-w-2xl text-muted-foreground text-pretty">

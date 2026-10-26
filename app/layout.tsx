@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AdaptiveSiteFooter, AdaptiveSiteHeader } from "@/components/adaptive-site-chrome";
+import { HashSectionFocus } from "@/components/hash-section-focus";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -51,12 +52,14 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} scroll-smooth motion-reduce:scroll-auto antialiased`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className={embed ? "min-h-0" : "flex min-h-dvh flex-col"}>
         <ThemeProvider>
           <TooltipProvider>
+            {embed ? null : <HashSectionFocus />}
             {embed ? null : <AdaptiveSiteHeader />}
             <main className={embed ? "px-3 py-3" : "flex-1 py-10"}>{children}</main>
             {embed ? null : <AdaptiveSiteFooter />}

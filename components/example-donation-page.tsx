@@ -35,7 +35,7 @@ export async function ExampleDonationPage() {
   }
 
   return (
-    <section id="example" className="grid gap-6 scroll-mt-8">
+    <section id="example" tabIndex={-1} className="grid gap-6 scroll-mt-16 outline-none">
       <div className="grid gap-3">
         <h2 className="text-2xl font-medium tracking-tight text-balance">
           One page for all the ways people can support you

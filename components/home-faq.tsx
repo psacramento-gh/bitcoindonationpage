@@ -46,7 +46,7 @@ const faqs = [
 
 export function HomeFaq() {
   return (
-    <section id="faq" className="grid gap-4 scroll-mt-8">
+    <section id="faq" tabIndex={-1} className="grid gap-4 scroll-mt-16 outline-none">
       <h2 className="text-2xl font-medium tracking-tight">FAQ</h2>
       <div>
         {faqs.map(({ question, answer }) => (
