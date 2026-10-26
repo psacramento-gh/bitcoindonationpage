@@ -20,7 +20,7 @@ const painPoints = [
 
 export function HomeProblem() {
   return (
-    <section id="problem" className="grid gap-6 scroll-mt-8">
+    <section id="problem" tabIndex={-1} className="grid gap-6 scroll-mt-16 outline-none">
       <div className="grid gap-3">
         <h2 className="text-2xl font-medium tracking-tight text-balance">
           Receiving Bitcoin shouldn&apos;t mean publishing a permanent Bitcoin address

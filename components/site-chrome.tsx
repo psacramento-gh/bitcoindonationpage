@@ -27,7 +27,7 @@ export function SiteHeader({ mode = "full" }: { mode?: SiteHeaderMode }) {
         : HOME_SHELL_INNER_CLASS;
 
   return (
-    <header className={cn("border-b", SITE_CHROME_SURFACE_CLASS)}>
+    <header className={cn("sticky top-0 z-40 border-b", SITE_CHROME_SURFACE_CLASS)}>
       <div
         className={cn(
           innerClass,

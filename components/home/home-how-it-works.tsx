@@ -36,7 +36,7 @@ const steps: Step[] = [
 
 export function HomeHowItWorks() {
   return (
-    <section id="how-it-works" className="grid gap-6 scroll-mt-8">
+    <section id="how-it-works" tabIndex={-1} className="grid gap-6 scroll-mt-16 outline-none">
       <h2 className="text-2xl font-medium tracking-tight text-balance">Create your page in a few minutes</h2>
       <ol className="grid gap-6">
         {steps.map(({ step, title, body, detail, methods }) => (
