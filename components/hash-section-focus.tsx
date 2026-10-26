@@ -26,6 +26,11 @@ function focusHashTarget(): boolean {
   return focusElementById(id);
 }
 
+/** Kept out of call-site control flow so `"onscrollend" in window` cannot narrow `window` to `never`. */
+function canUseScrollEndEvent(): boolean {
+  return typeof window !== "undefined" && "onscrollend" in window;
+}
+
 /**
  * Next.js hash navigations can leave focus on the clicked link and may update
  * `location.hash` slightly after the click. Retry briefly with an explicit id.
@@ -38,7 +43,7 @@ function focusTargetAfterScroll(id: string) {
     window.setTimeout(attempt, 50);
   };
 
-  if (typeof window !== "undefined" && "onscrollend" in window) {
+  if (canUseScrollEndEvent()) {
     const onEnd = () => {
       window.clearTimeout(fallback);
       attempt();
