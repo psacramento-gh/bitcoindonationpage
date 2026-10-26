@@ -826,6 +826,21 @@ export async function listLinkVerificationsForPage(
   });
 }
 
+/** All verification rows for a page (verified + unverified), without proof tokens. */
+export async function listLinkVerificationsForAdmin(
+  pageId: string
+): Promise<LinkVerificationView[]> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(linkVerifications)
+    .where(eq(linkVerifications.pageId, pageId));
+  return rows.flatMap((row) => {
+    const view = toLinkVerificationView(row);
+    return view ? [view] : [];
+  });
+}
+
 export async function listLinkVerificationsForManage(
   pageId: string
 ): Promise<LinkVerificationManageView[]> {
@@ -948,7 +963,8 @@ export async function markGithubLinkVerified(input: {
       method: input.method,
       subjectId: input.subjectId,
       subjectLogin: input.subjectLogin,
-      verifiedAt: now,
+      // Preserve the first successful verification; rechecks only refresh lastCheckedAt.
+      verifiedAt: sql`COALESCE(${linkVerifications.verifiedAt}, ${now})`,
       lastCheckedAt: now,
       lastError: null,
       updatedAt: now,
@@ -1185,7 +1201,8 @@ export async function markDomainLinkVerified(input: {
       method: input.method,
       subjectId: input.hostname,
       subjectLogin: input.hostname,
-      verifiedAt: now,
+      // Preserve the first successful verification; rechecks only refresh lastCheckedAt.
+      verifiedAt: sql`COALESCE(${linkVerifications.verifiedAt}, ${now})`,
       lastCheckedAt: now,
       lastError: null,
       updatedAt: now,

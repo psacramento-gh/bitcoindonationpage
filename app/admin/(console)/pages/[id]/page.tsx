@@ -8,7 +8,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { formatBip353Display } from "@/lib/bip353";
 import { requireAdminSession } from "@/lib/admin-session";
-import { getAdminPage, listPageReportsForPage } from "@/lib/db/queries";
+import {
+  getAdminPage,
+  listLinkVerificationsForAdmin,
+  listPageReportsForPage,
+} from "@/lib/db/queries";
+import { verificationMethodLabel } from "@/lib/link-verification/labels";
+import { findVerificationForUrl } from "@/lib/link-verification/match";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 import { formatModerationDate, formatModerationHistoryLine } from "@/lib/moderation";
 import { privacyPath, termsPath } from "@/lib/legal";
@@ -35,7 +41,10 @@ export default async function AdminPageDetailPage({ params }: Props) {
   const { id } = await params;
   const page = await getAdminPage(id);
   if (!page) notFound();
-  const reports = await listPageReportsForPage(page.id);
+  const [reports, linkVerifications] = await Promise.all([
+    listPageReportsForPage(page.id),
+    listLinkVerificationsForAdmin(page.id),
+  ]);
 
   const payments = [
     page.lightningAddress.trim()
@@ -120,19 +129,47 @@ export default async function AdminPageDetailPage({ params }: Props) {
             <div className="grid gap-2">
               <p className="text-xs font-medium text-muted-foreground uppercase">Creator links</p>
               <ul className="grid gap-3">
-                {page.links.map((link) => (
-                  <li key={`${link.label}-${link.url}`} className="grid gap-1">
-                    <a
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                      {link.label}
-                    </a>
-                    <p className="break-all font-mono text-xs text-muted-foreground">{link.url}</p>
-                  </li>
-                ))}
+                {page.links.map((link) => {
+                  const verification = findVerificationForUrl(
+                    linkVerifications,
+                    link.url
+                  );
+                  const isVerified = verification?.status === "verified";
+                  const verifiedAt = verification?.verifiedAt ?? null;
+                  const lastCheckedAt = verification?.lastCheckedAt ?? null;
+                  const methodLabel = verification
+                    ? verificationMethodLabel(verification)
+                    : "";
+                  return (
+                    <li key={`${link.label}-${link.url}`} className="grid gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <a
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+                        >
+                          {link.label}
+                        </a>
+                        <Badge variant={isVerified ? "secondary" : "outline"}>
+                          {isVerified ? "Verified" : "Unverified"}
+                        </Badge>
+                      </div>
+                      <p className="break-all font-mono text-xs text-muted-foreground">
+                        {link.url}
+                      </p>
+                      {isVerified && verifiedAt ? (
+                        <p className="text-xs text-muted-foreground">
+                          Verified on {formatLifecycleDate(verifiedAt)}
+                          {methodLabel ? ` · ${methodLabel}` : ""}
+                          {lastCheckedAt
+                            ? ` · Last checked ${formatLifecycleDate(lastCheckedAt)}`
+                            : ""}
+                        </p>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ) : null}
