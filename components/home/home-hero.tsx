@@ -7,11 +7,11 @@ export function HomeHero() {
     <section className="grid gap-6">
       <p className="text-sm font-medium text-primary">Open source · Bitcoin only · Non-custodial</p>
       <h1 className="text-4xl font-medium tracking-tight text-balance sm:text-5xl">
-        A simple, private way to receive Bitcoin support
+        A simple, free and privacy-first way to receive support in Bitcoin.
       </h1>
       <p className="max-w-2xl text-lg text-muted-foreground text-pretty">
-        Create a professional page where people can support your work using Lightning Address, BOLT12, Silent
-        Payments or BIP47. No personal-data signup, no platform fees and no reusable Bitcoin address. Donations go
+        Create a professional donation page for free and share it anywhere. Supporters can send Bitcoin using
+        modern, privacy-conscious payment methods. No personal details required, no platform fees, and donations go
         directly to your wallet.
       </p>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
