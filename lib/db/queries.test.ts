@@ -27,7 +27,7 @@ function content(overrides: Partial<PageContent> = {}): PageContent {
     title: "Help the cats",
     intro: "Food and shelter",
     links: [],
-    accentColor: "orange",
+    accentColor: "blue",
     lightningAddress: "cats@wallet.example",
     bolt12Offer: null,
     bolt12Bip353Address: null,
@@ -51,7 +51,7 @@ afterAll(() => {
 });
 
 describe("moderation queries", () => {
-  it("persists accent color and defaults missing values to orange", async () => {
+  it("persists accent color and defaults missing values to blue", async () => {
     const page = await createPage({
       content: content({
         slug: "accent-teal",

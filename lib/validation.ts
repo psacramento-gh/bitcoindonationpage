@@ -662,7 +662,7 @@ export function firstInvalidCreateFieldId(
       }
     }
     if (errors.slug) return "slug";
-    if (errors.accentColor) return "accent-color-orange";
+    if (errors.accentColor) return "accent-color-blue";
     return null;
   }
   if (errors.paymentMethods) return `${idPrefix}-lightning`;

@@ -49,7 +49,7 @@ export type EmbedSnapshot = {
   showPaymentMethodDetails?: boolean;
   /**
    * Fixed accent palette key for primary buttons / accent text.
-   * Omitted or unknown values fall back to orange in the renderer.
+   * Omitted or unknown values fall back to blue in the renderer.
    */
   accentColor?: string;
   /** ISO timestamp of the creator's last explicit payment-details confirmation. */

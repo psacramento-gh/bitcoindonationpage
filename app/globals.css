@@ -58,9 +58,9 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.553 0.195 38.402);
+  --primary: oklch(0.452 0.17 255);
   --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.553 0.195 38.402);
+  --primary-text: var(--primary);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
@@ -79,7 +79,7 @@
   --radius: 0.875rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.646 0.222 41.116);
+  --sidebar-primary: oklch(0.452 0.17 255);
   --sidebar-primary-foreground: oklch(0.98 0.016 73.684);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
@@ -95,9 +95,9 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.55 0.195 38.402);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.705 0.213 47.604);
+  --primary: oklch(0.720 0.14 255);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-text: var(--primary);
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -115,8 +115,8 @@
   --chart-5: oklch(0.269 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.55 0.195 38.402);
-  --sidebar-primary-foreground: oklch(0.98 0.016 73.684);
+  --sidebar-primary: oklch(0.720 0.14 255);
+  --sidebar-primary-foreground: oklch(0.145 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
@@ -124,76 +124,86 @@
 }
 
 /*
- * Donation-page accent palette (data-accent). Site chrome keeps the default
- * :root / .dark orange; only donation surfaces opt in via this attribute.
- * Values and AAA contrast notes: lib/accent-colors.ts
+ * Donation-page accent palette (data-accent). Default blue uses :root / .dark;
+ * non-default accents opt in via this attribute. Values: lib/accent-colors.ts
  */
 [data-accent="orange"] {
-  --primary: oklch(0.47 0.2 38.4);
+  --primary: oklch(0.461 0.17 72);
   --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.47 0.2 38.4);
+  --primary-text: var(--primary);
+}
+[data-accent="gold"] {
+  --primary: oklch(0.452 0.12 90);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: var(--primary);
 }
 [data-accent="teal"] {
   --primary: oklch(0.428 0.1 195);
   --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.428 0.1 195);
-}
-[data-accent="blue"] {
-  --primary: oklch(0.452 0.17 255);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.452 0.17 255);
+  --primary-text: var(--primary);
 }
 [data-accent="green"] {
   --primary: oklch(0.436 0.11 155);
   --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.436 0.11 155);
+  --primary-text: var(--primary);
 }
 [data-accent="rose"] {
   --primary: oklch(0.474 0.19 20);
   --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.474 0.19 20);
+  --primary-text: var(--primary);
 }
 [data-accent="violet"] {
   --primary: oklch(0.474 0.2 305);
   --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.474 0.2 305);
+  --primary-text: var(--primary);
+}
+[data-accent="charcoal"] {
+  --primary: oklch(0.450 0.01 260);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: var(--primary);
 }
 
 .dark [data-accent="orange"],
 [data-accent="orange"]:is(.dark *) {
-  --primary: oklch(0.47 0.2 38.4);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.72 0.16 45);
+  --primary: oklch(0.719 0.15 72);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-text: var(--primary);
+}
+.dark [data-accent="gold"],
+[data-accent="gold"]:is(.dark *) {
+  --primary: oklch(0.720 0.10 90);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-text: var(--primary);
 }
 .dark [data-accent="teal"],
 [data-accent="teal"]:is(.dark *) {
-  --primary: oklch(0.428 0.1 195);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.75 0.1 195);
-}
-.dark [data-accent="blue"],
-[data-accent="blue"]:is(.dark *) {
-  --primary: oklch(0.452 0.17 255);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.72 0.14 255);
+  --primary: oklch(0.750 0.1 195);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-text: var(--primary);
 }
 .dark [data-accent="green"],
 [data-accent="green"]:is(.dark *) {
-  --primary: oklch(0.436 0.11 155);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.74 0.12 155);
+  --primary: oklch(0.740 0.12 155);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-text: var(--primary);
 }
 .dark [data-accent="rose"],
 [data-accent="rose"]:is(.dark *) {
-  --primary: oklch(0.474 0.19 20);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.72 0.15 20);
+  --primary: oklch(0.730 0.15 20);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-text: var(--primary);
 }
 .dark [data-accent="violet"],
 [data-accent="violet"]:is(.dark *) {
-  --primary: oklch(0.474 0.2 305);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --primary-text: oklch(0.72 0.16 305);
+  --primary: oklch(0.729 0.16 305);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-text: var(--primary);
+}
+.dark [data-accent="charcoal"],
+[data-accent="charcoal"]:is(.dark *) {
+  --primary: oklch(0.720 0.01 260);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-text: var(--primary);
 }
 
 @layer utilities {

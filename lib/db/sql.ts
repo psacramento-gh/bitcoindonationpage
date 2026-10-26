@@ -38,7 +38,25 @@ ALTER TABLE pages ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS terms_version text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS privacy_version text;
 ALTER TABLE pages ADD COLUMN IF NOT EXISTS show_payment_method_details boolean NOT NULL DEFAULT true;
-ALTER TABLE pages ADD COLUMN IF NOT EXISTS accent_color text NOT NULL DEFAULT 'orange';
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS accent_color text NOT NULL DEFAULT 'blue';
+ALTER TABLE pages ALTER COLUMN accent_color SET DEFAULT 'blue';
+
+CREATE TABLE IF NOT EXISTS schema_bootstrap_meta (
+  key text PRIMARY KEY,
+  applied_at timestamptz NOT NULL DEFAULT now()
+);
+
+WITH accent_reset_122 AS (
+  INSERT INTO schema_bootstrap_meta (key)
+  SELECT 'reset_accent_to_blue_122'
+  WHERE NOT EXISTS (
+    SELECT 1 FROM schema_bootstrap_meta WHERE key = 'reset_accent_to_blue_122'
+  )
+  RETURNING key
+)
+UPDATE pages
+SET accent_color = 'blue'
+WHERE EXISTS (SELECT 1 FROM accent_reset_122);
 
 UPDATE pages
 SET

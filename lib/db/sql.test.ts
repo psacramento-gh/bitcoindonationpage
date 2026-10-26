@@ -286,6 +286,32 @@ describe("schema bootstrap", () => {
     expect(names).toContain("pages_delete_after_at_idx");
   });
 
+  it("resets page accents to blue once and leaves later choices intact", async () => {
+    const client = new PGlite();
+    await client.exec(LEGACY_PAGES_SQL);
+    await client.exec(`
+      INSERT INTO pages (
+        id, slug, title, intro, lightning_address, edit_key_verifier, hallmark_identity, created_at, updated_at
+      ) VALUES (
+        'page-accent', 'accent-page', 'Accent', 'Intro', 'a@b.example', 'verifier-accent', 'hallmark-accent', now(), now()
+      );
+      ALTER TABLE pages ADD COLUMN IF NOT EXISTS accent_color text NOT NULL DEFAULT 'orange';
+      UPDATE pages SET accent_color = 'teal' WHERE id = 'page-accent';
+    `);
+    await client.exec(SCHEMA_SQL);
+    const afterFirst = await client.query<{ accent_color: string }>(
+      "SELECT accent_color FROM pages WHERE id = 'page-accent'"
+    );
+    expect(afterFirst.rows[0]?.accent_color).toBe("blue");
+
+    await client.exec(`UPDATE pages SET accent_color = 'rose' WHERE id = 'page-accent'`);
+    await client.exec(SCHEMA_SQL);
+    const afterSecond = await client.query<{ accent_color: string }>(
+      "SELECT accent_color FROM pages WHERE id = 'page-accent'"
+    );
+    expect(afterSecond.rows[0]?.accent_color).toBe("rose");
+  });
+
   it("creates link_verifications for GitHub proof-token checks", async () => {
     const client = new PGlite();
     await client.exec(LEGACY_PAGES_SQL);

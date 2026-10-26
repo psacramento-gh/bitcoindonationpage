@@ -24,7 +24,7 @@ function content(overrides: Partial<PageContent> = {}): PageContent {
     title: "Help the cats",
     intro: "Food and shelter",
     links: [],
-    accentColor: "orange",
+    accentColor: "blue",
     lightningAddress: "cats@wallet.example",
     bolt12Offer: null,
     bolt12Bip353Address: null,

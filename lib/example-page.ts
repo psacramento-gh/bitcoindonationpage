@@ -14,7 +14,7 @@ export const EXAMPLE_PAGE_PREVIEW: PageContent & {
     { label: "GitHub", url: "https://github.com/psacramento-gh" },
     { label: "X", url: "https://x.com/psacramento" },
   ],
-  accentColor: "orange",
+  accentColor: "blue",
   lightningAddress: "you@example.com",
   bolt12Offer: "lno1qgsqvgnwgcg35z6ee2h3yczraddm72xrfua9uve2rlrm9deu7xyfzrcgqgn3qzqgq",
   bolt12Bip353Address: null,

@@ -1,89 +1,80 @@
 /**
  * Fixed donation-page accent palette (WCAG 2.x AAA).
  *
- * Tokens follow the site pattern:
- * - `--primary` / `--primary-foreground`: filled controls (e.g. Copy)
- * - `--primary-text`: accent-colored text and links (`.text-primary`)
+ * One OKLCH shade per colour per mode drives buttons, links, and swatches.
+ * `--primary` and `--primary-text` match; dark-mode buttons use dark
+ * `--primary-foreground` on the light accent shade.
  *
- * Contrast notes (against page backgrounds `oklch(1 0 0)` light /
- * `oklch(0.145 0 0)` dark, label `oklch(0.98 0.016 73.684)`):
- * - Accent text vs page background ≥ 7:1 (AAA normal text)
- * - Label vs accent fill ≥ 7:1 (AAA normal text)
- * - Non-text accent UI ≥ 3:1: light mode uses `--primary` vs background;
- *   dark mode uses `--primary-text` vs background (fill alone can sit under
- *   3:1 against the dark page while still meeting label AAA on the button).
+ * Contrast is verified in `lib/accent-colors.test.ts` via `lib/accent-contrast.ts`.
  */
 
-export const DEFAULT_ACCENT_COLOR = "orange" as const;
+export const DEFAULT_ACCENT_COLOR = "blue" as const;
 
 export const ACCENT_COLOR_IDS = [
-  "orange",
-  "teal",
   "blue",
+  "orange",
+  "gold",
+  "teal",
   "green",
   "rose",
   "violet",
+  "charcoal",
 ] as const;
 
 export type AccentColorId = (typeof ACCENT_COLOR_IDS)[number];
-
-export type AccentContrastReport = {
-  /** Accent text/link vs page background. */
-  textOnBackground: number;
-  /** Button label vs accent fill. */
-  labelOnFill: number;
-  /** Non-text accent vs adjacent page background. */
-  nonTextOnBackground: number;
-};
 
 export type AccentColorDefinition = {
   id: AccentColorId;
   /** Accessible name shown next to the swatch. */
   label: string;
-  /** Light-mode fill (also used as light-mode accent text). */
   light: {
     primary: string;
     primaryForeground: string;
-    primaryText: string;
   };
-  /** Dark-mode tokens; text is lightened like the legacy orange accent. */
   dark: {
     primary: string;
     primaryForeground: string;
-    primaryText: string;
-  };
-  /** Documented AAA contrast results used to qualify this entry. */
-  contrast: {
-    light: AccentContrastReport;
-    dark: AccentContrastReport;
   };
 };
 
+const DARK_BUTTON_LABEL = "oklch(0.145 0 0)";
+const LIGHT_BUTTON_LABEL = "oklch(0.98 0.016 73.684)";
+
 export const ACCENT_COLORS: readonly AccentColorDefinition[] = [
+  {
+    id: "blue",
+    label: "Blue",
+    light: {
+      primary: "oklch(0.452 0.17 255)",
+      primaryForeground: LIGHT_BUTTON_LABEL,
+    },
+    dark: {
+      primary: "oklch(0.720 0.14 255)",
+      primaryForeground: DARK_BUTTON_LABEL,
+    },
+  },
   {
     id: "orange",
     label: "Orange",
     light: {
-      primary: "oklch(0.47 0.2 38.4)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.47 0.2 38.4)",
+      primary: "oklch(0.461 0.17 72)",
+      primaryForeground: LIGHT_BUTTON_LABEL,
     },
     dark: {
-      primary: "oklch(0.47 0.2 38.4)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.72 0.16 45)",
+      primary: "oklch(0.719 0.15 72)",
+      primaryForeground: DARK_BUTTON_LABEL,
     },
-    contrast: {
-      light: {
-        textOnBackground: 7.46,
-        labelOnFill: 7.03,
-        nonTextOnBackground: 7.46,
-      },
-      dark: {
-        textOnBackground: 7.54,
-        labelOnFill: 7.03,
-        nonTextOnBackground: 7.54,
-      },
+  },
+  {
+    id: "gold",
+    label: "Gold",
+    light: {
+      primary: "oklch(0.452 0.12 90)",
+      primaryForeground: LIGHT_BUTTON_LABEL,
+    },
+    dark: {
+      primary: "oklch(0.720 0.10 90)",
+      primaryForeground: DARK_BUTTON_LABEL,
     },
   },
   {
@@ -91,51 +82,11 @@ export const ACCENT_COLORS: readonly AccentColorDefinition[] = [
     label: "Teal",
     light: {
       primary: "oklch(0.428 0.1 195)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.428 0.1 195)",
+      primaryForeground: LIGHT_BUTTON_LABEL,
     },
     dark: {
-      primary: "oklch(0.428 0.1 195)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.75 0.1 195)",
-    },
-    contrast: {
-      light: {
-        textOnBackground: 7.47,
-        labelOnFill: 7.04,
-        nonTextOnBackground: 7.47,
-      },
-      dark: {
-        textOnBackground: 9.27,
-        labelOnFill: 7.04,
-        nonTextOnBackground: 9.27,
-      },
-    },
-  },
-  {
-    id: "blue",
-    label: "Blue",
-    light: {
-      primary: "oklch(0.452 0.17 255)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.452 0.17 255)",
-    },
-    dark: {
-      primary: "oklch(0.452 0.17 255)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.72 0.14 255)",
-    },
-    contrast: {
-      light: {
-        textOnBackground: 7.43,
-        labelOnFill: 7.0,
-        nonTextOnBackground: 7.43,
-      },
-      dark: {
-        textOnBackground: 7.97,
-        labelOnFill: 7.0,
-        nonTextOnBackground: 7.97,
-      },
+      primary: "oklch(0.750 0.1 195)",
+      primaryForeground: DARK_BUTTON_LABEL,
     },
   },
   {
@@ -143,25 +94,11 @@ export const ACCENT_COLORS: readonly AccentColorDefinition[] = [
     label: "Green",
     light: {
       primary: "oklch(0.436 0.11 155)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.436 0.11 155)",
+      primaryForeground: LIGHT_BUTTON_LABEL,
     },
     dark: {
-      primary: "oklch(0.436 0.11 155)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.74 0.12 155)",
-    },
-    contrast: {
-      light: {
-        textOnBackground: 7.47,
-        labelOnFill: 7.04,
-        nonTextOnBackground: 7.47,
-      },
-      dark: {
-        textOnBackground: 9.02,
-        labelOnFill: 7.04,
-        nonTextOnBackground: 9.02,
-      },
+      primary: "oklch(0.740 0.12 155)",
+      primaryForeground: DARK_BUTTON_LABEL,
     },
   },
   {
@@ -169,25 +106,11 @@ export const ACCENT_COLORS: readonly AccentColorDefinition[] = [
     label: "Rose",
     light: {
       primary: "oklch(0.474 0.19 20)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.474 0.19 20)",
+      primaryForeground: LIGHT_BUTTON_LABEL,
     },
     dark: {
-      primary: "oklch(0.474 0.19 20)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.72 0.15 20)",
-    },
-    contrast: {
-      light: {
-        textOnBackground: 7.44,
-        labelOnFill: 7.01,
-        nonTextOnBackground: 7.44,
-      },
-      dark: {
-        textOnBackground: 7.46,
-        labelOnFill: 7.01,
-        nonTextOnBackground: 7.46,
-      },
+      primary: "oklch(0.730 0.15 20)",
+      primaryForeground: DARK_BUTTON_LABEL,
     },
   },
   {
@@ -195,25 +118,23 @@ export const ACCENT_COLORS: readonly AccentColorDefinition[] = [
     label: "Violet",
     light: {
       primary: "oklch(0.474 0.2 305)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.474 0.2 305)",
+      primaryForeground: LIGHT_BUTTON_LABEL,
     },
     dark: {
-      primary: "oklch(0.474 0.2 305)",
-      primaryForeground: "oklch(0.98 0.016 73.684)",
-      primaryText: "oklch(0.72 0.16 305)",
+      primary: "oklch(0.729 0.16 305)",
+      primaryForeground: DARK_BUTTON_LABEL,
     },
-    contrast: {
-      light: {
-        textOnBackground: 7.47,
-        labelOnFill: 7.04,
-        nonTextOnBackground: 7.47,
-      },
-      dark: {
-        textOnBackground: 7.51,
-        labelOnFill: 7.04,
-        nonTextOnBackground: 7.51,
-      },
+  },
+  {
+    id: "charcoal",
+    label: "Charcoal",
+    light: {
+      primary: "oklch(0.450 0.01 260)",
+      primaryForeground: LIGHT_BUTTON_LABEL,
+    },
+    dark: {
+      primary: "oklch(0.720 0.01 260)",
+      primaryForeground: DARK_BUTTON_LABEL,
     },
   },
 ] as const;
@@ -229,36 +150,35 @@ export function isAccentColorId(value: unknown): value is AccentColorId {
   );
 }
 
-/** Unknown / missing values fall back to orange. */
+/** Unknown / missing values fall back to the site default (blue). */
 export function normalizeAccentColor(value: unknown): AccentColorId {
   return isAccentColorId(value) ? value : DEFAULT_ACCENT_COLOR;
 }
 
-export function getAccentColor(
-  value: unknown
-): AccentColorDefinition {
+export function getAccentColor(value: unknown): AccentColorDefinition {
   return ACCENT_BY_ID.get(normalizeAccentColor(value))!;
 }
 
-/** Swatch preview color (light-mode fill). */
+/** Site-wide default tokens (:root / .dark) — same as the blue palette entry. */
+export function defaultSiteAccentTokens(): AccentColorDefinition {
+  return getAccentColor(DEFAULT_ACCENT_COLOR);
+}
+
+/** Swatch preview color (light-mode accent shade). */
 export function accentSwatchColor(id: AccentColorId): string {
   return getAccentColor(id).light.primary;
 }
 
 /**
  * Inline CSS custom properties for embeds / non-Tailwind surfaces.
- * Prefer `data-accent` + globals.css for the Next app.
- *
- * Do not set `--bdp-primary-text` here — inline values beat the dark-mode
- * stylesheet rules. Emit light/dark sources and let `embed/src/styles.ts`
- * pick the active text token.
+ * Prefer `data-accent` + globals.css for the Next app when not using the default.
  */
 export function accentColorCssVars(id: AccentColorId): string {
   const entry = getAccentColor(id);
   return [
-    `--bdp-primary:${entry.light.primary}`,
-    `--bdp-primary-foreground:${entry.light.primaryForeground}`,
-    `--bdp-primary-text-light:${entry.light.primaryText}`,
-    `--bdp-primary-text-dark:${entry.dark.primaryText}`,
+    `--bdp-primary-light:${entry.light.primary}`,
+    `--bdp-primary-foreground-light:${entry.light.primaryForeground}`,
+    `--bdp-primary-dark:${entry.dark.primary}`,
+    `--bdp-primary-foreground-dark:${entry.dark.primaryForeground}`,
   ].join(";");
 }

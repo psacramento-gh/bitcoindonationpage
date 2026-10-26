@@ -20,8 +20,8 @@ export const pages = pgTable(
     title: text("title").notNull(),
     intro: text("intro").notNull(),
     links: jsonb("links").$type<ExternalLink[]>().notNull().default([]),
-    /** Fixed palette key; see `lib/accent-colors.ts`. Defaults to orange. */
-    accentColor: text("accent_color").notNull().default("orange"),
+    /** Fixed palette key; see `lib/accent-colors.ts`. Defaults to blue. */
+    accentColor: text("accent_color").notNull().default("blue"),
     lightningAddress: text("lightning_address").notNull(),
     bolt12Offer: text("bolt12_offer"),
     bolt12Bip353Address: text("bolt12_bip353_address"),
