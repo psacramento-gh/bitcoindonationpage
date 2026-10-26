@@ -128,7 +128,12 @@
  * non-default accents opt in via this attribute. Values: lib/accent-colors.ts
  */
 [data-accent="orange"] {
-  --primary: oklch(0.470 0.2 38.4);
+  --primary: oklch(0.461 0.17 72);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: var(--primary);
+}
+[data-accent="gold"] {
+  --primary: oklch(0.452 0.12 90);
   --primary-foreground: oklch(0.98 0.016 73.684);
   --primary-text: var(--primary);
 }
@@ -152,10 +157,21 @@
   --primary-foreground: oklch(0.98 0.016 73.684);
   --primary-text: var(--primary);
 }
+[data-accent="charcoal"] {
+  --primary: oklch(0.450 0.01 260);
+  --primary-foreground: oklch(0.98 0.016 73.684);
+  --primary-text: var(--primary);
+}
 
 .dark [data-accent="orange"],
 [data-accent="orange"]:is(.dark *) {
-  --primary: oklch(0.729 0.16 38.4);
+  --primary: oklch(0.719 0.15 72);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-text: var(--primary);
+}
+.dark [data-accent="gold"],
+[data-accent="gold"]:is(.dark *) {
+  --primary: oklch(0.720 0.10 90);
   --primary-foreground: oklch(0.145 0 0);
   --primary-text: var(--primary);
 }
@@ -180,6 +196,12 @@
 .dark [data-accent="violet"],
 [data-accent="violet"]:is(.dark *) {
   --primary: oklch(0.729 0.16 305);
+  --primary-foreground: oklch(0.145 0 0);
+  --primary-text: var(--primary);
+}
+.dark [data-accent="charcoal"],
+[data-accent="charcoal"]:is(.dark *) {
+  --primary: oklch(0.720 0.01 260);
   --primary-foreground: oklch(0.145 0 0);
   --primary-text: var(--primary);
 }

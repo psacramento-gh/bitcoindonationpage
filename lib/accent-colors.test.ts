@@ -23,10 +23,12 @@ describe("accent colors", () => {
     expect(ACCENT_COLOR_IDS).toEqual([
       "blue",
       "orange",
+      "gold",
       "teal",
       "green",
       "rose",
       "violet",
+      "charcoal",
     ]);
     expect(ACCENT_COLORS).toHaveLength(ACCENT_COLOR_IDS.length);
 

@@ -13,10 +13,12 @@ export const DEFAULT_ACCENT_COLOR = "blue" as const;
 export const ACCENT_COLOR_IDS = [
   "blue",
   "orange",
+  "gold",
   "teal",
   "green",
   "rose",
   "violet",
+  "charcoal",
 ] as const;
 
 export type AccentColorId = (typeof ACCENT_COLOR_IDS)[number];
@@ -55,11 +57,23 @@ export const ACCENT_COLORS: readonly AccentColorDefinition[] = [
     id: "orange",
     label: "Orange",
     light: {
-      primary: "oklch(0.470 0.2 38.4)",
+      primary: "oklch(0.461 0.17 72)",
       primaryForeground: LIGHT_BUTTON_LABEL,
     },
     dark: {
-      primary: "oklch(0.729 0.16 38.4)",
+      primary: "oklch(0.719 0.15 72)",
+      primaryForeground: DARK_BUTTON_LABEL,
+    },
+  },
+  {
+    id: "gold",
+    label: "Gold",
+    light: {
+      primary: "oklch(0.452 0.12 90)",
+      primaryForeground: LIGHT_BUTTON_LABEL,
+    },
+    dark: {
+      primary: "oklch(0.720 0.10 90)",
       primaryForeground: DARK_BUTTON_LABEL,
     },
   },
@@ -108,6 +122,18 @@ export const ACCENT_COLORS: readonly AccentColorDefinition[] = [
     },
     dark: {
       primary: "oklch(0.729 0.16 305)",
+      primaryForeground: DARK_BUTTON_LABEL,
+    },
+  },
+  {
+    id: "charcoal",
+    label: "Charcoal",
+    light: {
+      primary: "oklch(0.450 0.01 260)",
+      primaryForeground: LIGHT_BUTTON_LABEL,
+    },
+    dark: {
+      primary: "oklch(0.720 0.01 260)",
       primaryForeground: DARK_BUTTON_LABEL,
     },
   },

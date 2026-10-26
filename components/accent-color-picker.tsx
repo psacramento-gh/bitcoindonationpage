@@ -1,7 +1,9 @@
 "use client";
 
+import { CheckIcon } from "lucide-react";
 import {
   ACCENT_COLORS,
+  DEFAULT_ACCENT_COLOR,
   accentSwatchColor,
   type AccentColorId,
 } from "@/lib/accent-colors";
@@ -22,6 +24,8 @@ export function AccentColorPicker({
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const previewId = `${id}-preview`;
+  const previewAccent =
+    value === DEFAULT_ACCENT_COLOR ? undefined : value;
 
   return (
     <fieldset
@@ -31,7 +35,7 @@ export function AccentColorPicker({
     >
       <legend className="text-sm font-medium">Accent color</legend>
       <p id={hintId} className="text-sm text-muted-foreground">
-        Used for primary buttons and accent text on your donation page.
+        Choose the color for buttons and links on your donation page.
       </p>
       <div
         className="flex flex-wrap gap-2"
@@ -64,9 +68,17 @@ export function AccentColorPicker({
               />
               <span
                 aria-hidden
-                className="size-5 shrink-0 rounded-full border border-black/10 dark:border-white/15"
+                className="relative size-5 shrink-0 rounded-full border border-black/10 dark:border-white/15"
                 style={{ backgroundColor: accentSwatchColor(color.id) }}
-              />
+              >
+                {selected ? (
+                  <CheckIcon
+                    className="absolute inset-0 m-auto size-3 text-white drop-shadow-sm"
+                    strokeWidth={3}
+                    aria-hidden
+                  />
+                ) : null}
+              </span>
               <span>{color.label}</span>
             </label>
           );
@@ -74,15 +86,15 @@ export function AccentColorPicker({
       </div>
       <div
         id={previewId}
-        data-accent={value}
+        data-accent={previewAccent}
         className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-dashed border-border/80 px-3 py-2.5"
       >
         <p className="text-xs text-muted-foreground">Preview</p>
         <Button type="button" tabIndex={-1} className="pointer-events-none h-8">
-          Copy
+          Copy address
         </Button>
         <span className="text-sm font-medium text-primary underline-offset-4">
-          Sample link
+          About this method
         </span>
       </div>
       {error ? (
