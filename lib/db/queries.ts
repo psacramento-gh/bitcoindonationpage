@@ -826,6 +826,21 @@ export async function listLinkVerificationsForPage(
   });
 }
 
+/** All verification rows for a page (verified + unverified), without proof tokens. */
+export async function listLinkVerificationsForAdmin(
+  pageId: string
+): Promise<LinkVerificationView[]> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(linkVerifications)
+    .where(eq(linkVerifications.pageId, pageId));
+  return rows.flatMap((row) => {
+    const view = toLinkVerificationView(row);
+    return view ? [view] : [];
+  });
+}
+
 export async function listLinkVerificationsForManage(
   pageId: string
 ): Promise<LinkVerificationManageView[]> {

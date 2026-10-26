@@ -122,3 +122,17 @@ export function verificationHowText(
   }
   return githubVerificationHowText(verification);
 }
+
+/** Compact method label for admin secondary text (empty when unknown). */
+export function verificationMethodLabel(
+  verification: Pick<LinkVerificationView, "provider" | "method">
+): string {
+  if (!verification.method) return "";
+  if (verification.provider === "domain") {
+    return domainVerificationMethodLabel(verification.method);
+  }
+  if (verification.provider === "github") {
+    return githubVerificationMethodLabel(verification.method);
+  }
+  return "";
+}
