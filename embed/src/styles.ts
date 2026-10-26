@@ -29,23 +29,29 @@ export const EMBED_STYLES = `
   padding: 0.25rem 0;
   color: inherit;
   font-family: inherit;
-  /* Accent defaults (orange). Snapshot may override --bdp-primary* sources. */
-  --bdp-primary-text-light: oklch(0.47 0.2 38.4);
-  --bdp-primary-text-dark: oklch(0.72 0.16 45);
-  --bdp-primary: oklch(0.47 0.2 38.4);
-  --bdp-primary-foreground: oklch(0.98 0.016 73.684);
-  --bdp-primary-text: var(--bdp-primary-text-light);
+  /* Accent defaults (blue). Snapshot may override --bdp-primary-* mode sources. */
+  --bdp-primary-light: oklch(0.452 0.17 255);
+  --bdp-primary-foreground-light: oklch(0.98 0.016 73.684);
+  --bdp-primary-dark: oklch(0.720 0.14 255);
+  --bdp-primary-foreground-dark: oklch(0.145 0 0);
+  --bdp-primary: var(--bdp-primary-light);
+  --bdp-primary-foreground: var(--bdp-primary-foreground-light);
+  --bdp-primary-text: var(--bdp-primary);
 }
 
 @media (prefers-color-scheme: dark) {
   .bdp-root {
-    --bdp-primary-text: var(--bdp-primary-text-dark);
+    --bdp-primary: var(--bdp-primary-dark);
+    --bdp-primary-foreground: var(--bdp-primary-foreground-dark);
+    --bdp-primary-text: var(--bdp-primary);
   }
 }
 
 :host([data-color-scheme="dark"]) .bdp-root,
 .bdp-root[data-color-scheme="dark"] {
-  --bdp-primary-text: var(--bdp-primary-text-dark);
+  --bdp-primary: var(--bdp-primary-dark);
+  --bdp-primary-foreground: var(--bdp-primary-foreground-dark);
+  --bdp-primary-text: var(--bdp-primary);
 }
 
 .bdp-header {

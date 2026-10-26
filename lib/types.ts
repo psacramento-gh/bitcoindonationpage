@@ -25,7 +25,7 @@ export type PageContent = {
   title: string;
   intro: string;
   links: ExternalLink[];
-  /** Fixed palette key; unknown values normalize to orange. */
+  /** Fixed palette key; unknown values normalize to blue. */
   accentColor: AccentColorId;
   lightningAddress: string;
   bolt12Offer: string | null;
@@ -213,7 +213,7 @@ export function draftToContent(draft: PageDraft): PageContent {
         url: link.url.trim(),
       })),
     // Preserve unknown values so validatePageContent can reject them.
-    // Missing/empty (legacy clients) default to orange.
+    // Missing/empty (legacy clients) default to blue.
     accentColor: (() => {
       const raw = draft.accentColor as unknown;
       if (raw == null || raw === "") return DEFAULT_ACCENT_COLOR;

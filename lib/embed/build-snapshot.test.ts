@@ -11,7 +11,7 @@ const page: PageContent = {
     { label: "Site", url: "https://example.com" },
     { label: "", url: "" },
   ],
-  accentColor: "orange",
+  accentColor: "blue",
   lightningAddress: "me@example.com",
   bolt12Offer: "lno1qtestoffer",
   bolt12Bip353Address: "tips@example.com",
@@ -139,12 +139,12 @@ describe("buildEmbedSnapshot", () => {
     expect(hidden.showPaymentMethodDetails).toBe(false);
   });
 
-  it("includes non-default accent colors and omits orange", () => {
-    const orange = buildEmbedSnapshot({
+  it("includes non-default accent colors and omits blue", () => {
+    const blue = buildEmbedSnapshot({
       page,
       viewFullPageUrl: "https://bitcoindonationpage.example/7k3m2q/creator",
     });
-    expect(orange.accentColor).toBeUndefined();
+    expect(blue.accentColor).toBeUndefined();
 
     const teal = buildEmbedSnapshot({
       page: { ...page, accentColor: "teal" },

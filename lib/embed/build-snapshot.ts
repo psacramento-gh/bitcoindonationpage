@@ -87,7 +87,7 @@ export function buildEmbedSnapshot(input: {
     snapshot.showPaymentMethodDetails = false;
   }
 
-  // Omit the default to keep older-looking snapshots small; renderer defaults to orange.
+  // Omit the default to keep older-looking snapshots small; renderer defaults to blue.
   if (accentColor !== DEFAULT_ACCENT_COLOR) {
     snapshot.accentColor = accentColor;
   }
