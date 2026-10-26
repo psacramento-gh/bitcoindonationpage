@@ -1,4 +1,4 @@
-import { CodeXmlIcon, NewspaperIcon, PaletteIcon, UsersIcon, VideoIcon } from "lucide-react";
+import { CodeXmlIcon, NewspaperIcon, UsersIcon, VideoIcon } from "lucide-react";
 import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
 import { PlatformIcon as EmbedPlatformIcon } from "@/components/platform-icons";
 import { APP_NAME } from "@/lib/constants";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 type PlatformMark =
   | { kind: "site"; site: Exclude<RecognizedLinkSite, "other">; label: string }
   | { kind: "embed"; id: string; label: string }
-  | { kind: "custom"; label: string; icon: "palette" | "community" };
+  | { kind: "custom"; label: string; icon: "community" };
 
 type UseCase = {
   title: string;
@@ -54,13 +54,13 @@ const useCases: readonly UseCase[] = [
     ],
   },
   {
-    title: "Artists & Communities",
-    body: "Receive support for art, creative projects, and community initiatives.",
-    example: "Share the link on your portfolio, event page, or community space.",
-    icon: PaletteIcon,
+    title: "Activists & Communities",
+    body: "Get support for advocacy, campaigns, and community work.",
+    example: "Add the link to your website, campaign page, or event materials.",
+    icon: UsersIcon,
     tint: "mint",
     platforms: [
-      { kind: "custom", label: "Portfolio", icon: "palette" },
+      { kind: "custom", label: "Campaign or community", icon: "community" },
       { kind: "site", site: "discord", label: "Discord" },
     ],
   },
@@ -90,9 +90,6 @@ function PlatformMarkIcon({ mark }: { mark: PlatformMark }) {
         <EmbedPlatformIcon id={mark.id} />
       </span>
     );
-  }
-  if (mark.icon === "palette") {
-    return <PaletteIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />;
   }
   return <UsersIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />;
 }
