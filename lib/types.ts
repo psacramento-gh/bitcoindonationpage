@@ -4,6 +4,7 @@ import {
   type AccentColorId,
 } from "@/lib/accent-colors";
 import { parseBip353Address, stripBip353Prefix } from "@/lib/bip353";
+import { normalizeExternalUrl } from "@/lib/external-links";
 import type { ReportReason, ReportStatus } from "@/lib/reports";
 
 export type { ReportReason, ReportStatus } from "@/lib/reports";
@@ -210,7 +211,7 @@ export function draftToContent(draft: PageDraft): PageContent {
       .filter((link) => link.label.trim() || link.url.trim())
       .map((link) => ({
         label: link.label.trim(),
-        url: link.url.trim(),
+        url: normalizeExternalUrl(link.url),
       })),
     // Preserve unknown values so validatePageContent can reject them.
     // Missing/empty (legacy clients) default to blue.

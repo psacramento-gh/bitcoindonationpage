@@ -83,3 +83,18 @@ export function isBlankLink(link: Pick<ExternalLink, "label" | "url">): boolean 
 export function completedLinks(links: ExternalLink[]): ExternalLink[] {
   return links.filter((link) => link.label.trim() && link.url.trim());
 }
+
+/**
+ * Trim whitespace and prepend `https://` when the value has no URI scheme.
+ * Explicit schemes (`http:`, `https:`, `javascript:`, …) are left unchanged.
+ * Host:port values like `example.com:8080` are treated as schemeless.
+ */
+export function normalizeExternalUrl(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  // Schemes are [alpha][alphanumeric+-.]*: — omit `.` here so `host:port` is not a scheme.
+  if (/^[a-zA-Z][a-zA-Z0-9+-]*:/i.test(trimmed)) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}

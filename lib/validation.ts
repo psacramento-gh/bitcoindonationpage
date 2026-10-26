@@ -11,7 +11,7 @@ import {
   LINKS_MAX,
   TITLE_MAX,
 } from "@/lib/constants";
-import { isBlankLink } from "@/lib/external-links";
+import { isBlankLink, normalizeExternalUrl } from "@/lib/external-links";
 import { parsePaynym } from "@/lib/paynym";
 import { normalizeSlugInput, slugFormatError } from "@/lib/slugs";
 import {
@@ -21,6 +21,8 @@ import {
   type PageContent,
   type PageDraft,
 } from "@/lib/types";
+
+export { normalizeExternalUrl } from "@/lib/external-links";
 
 export type LinkFieldErrors = {
   label?: string;
@@ -324,10 +326,21 @@ export function isBip47SetupComplete(draft: PageDraft): boolean {
   );
 }
 
+export function normalizeDraftLinks<T extends { url: string }>(links: T[]): T[] {
+  let changed = false;
+  const next = links.map((link) => {
+    const url = normalizeExternalUrl(link.url);
+    if (url === link.url) return link;
+    changed = true;
+    return { ...link, url };
+  });
+  return changed ? next : links;
+}
+
 export function validateExternalUrl(
   value: string
 ): { ok: true } | { ok: false; error: string } {
-  const url = value.trim();
+  const url = normalizeExternalUrl(value);
   if (!url) return fail("Enter a URL for this link.");
   let parsed: URL;
   try {

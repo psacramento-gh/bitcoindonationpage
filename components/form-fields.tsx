@@ -62,6 +62,7 @@ export function TextField({
   label,
   value,
   onChange,
+  onBlur,
   error,
   hint,
   placeholder,
@@ -73,6 +74,7 @@ export function TextField({
   label: string;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
   error?: string;
   hint?: string;
   placeholder?: string;
@@ -94,6 +96,7 @@ export function TextField({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onBlur={onBlur}
         placeholder={placeholder}
         maxLength={maxLength}
         autoComplete={autoComplete}
