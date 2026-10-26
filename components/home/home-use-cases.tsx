@@ -1,12 +1,14 @@
-import { BookOpenIcon, CodeXmlIcon, FileTextIcon, VideoIcon } from "lucide-react";
+import { CodeXmlIcon, NewspaperIcon, PaletteIcon, UsersIcon, VideoIcon } from "lucide-react";
 import { ExternalLinkSiteIcon } from "@/components/external-link-site-icon";
+import { PlatformIcon as EmbedPlatformIcon } from "@/components/platform-icons";
 import { APP_NAME } from "@/lib/constants";
 import type { RecognizedLinkSite } from "@/lib/external-links";
 import { cn } from "@/lib/utils";
 
 type PlatformMark =
   | { kind: "site"; site: Exclude<RecognizedLinkSite, "other">; label: string }
-  | { kind: "custom"; label: string; icon: "document" | "education" };
+  | { kind: "embed"; id: string; label: string }
+  | { kind: "custom"; label: string; icon: "palette" | "community" };
 
 type UseCase = {
   title: string;
@@ -14,7 +16,7 @@ type UseCase = {
   example: string;
   icon: typeof VideoIcon;
   /** Soft pastel surface token — light/dark via CSS variables in globals.css */
-  tint: "violet" | "sky" | "amber" | "slate";
+  tint: "violet" | "sky" | "amber" | "slate" | "mint";
   platforms: readonly PlatformMark[];
 };
 
@@ -41,20 +43,26 @@ const useCases: readonly UseCase[] = [
     platforms: [{ kind: "site", site: "github", label: "GitHub" }],
   },
   {
-    title: "Writers & Journalists",
-    body: "Let readers support independent writing and reporting.",
-    example: "Add the link to your website or newsletter.",
-    icon: FileTextIcon,
+    title: "Journalists & Educators",
+    body: "Let readers support independent reporting, writing, and educational work.",
+    example: "Add the link to your WordPress site, Substack, or course materials.",
+    icon: NewspaperIcon,
     tint: "amber",
-    platforms: [{ kind: "custom", label: "Website or newsletter", icon: "document" }],
+    platforms: [
+      { kind: "embed", id: "wordpress", label: "WordPress" },
+      { kind: "embed", id: "substack", label: "Substack" },
+    ],
   },
   {
-    title: "Educators & Communities",
-    body: "Get support for sharing knowledge, research, and community initiatives.",
-    example: "Add the link to your website or event materials.",
-    icon: BookOpenIcon,
-    tint: "sky",
-    platforms: [{ kind: "custom", label: "Education or community", icon: "education" }],
+    title: "Artists & Communities",
+    body: "Receive support for art, creative projects, and community initiatives.",
+    example: "Share the link on your portfolio, event page, or community space.",
+    icon: PaletteIcon,
+    tint: "mint",
+    platforms: [
+      { kind: "custom", label: "Portfolio", icon: "palette" },
+      { kind: "site", site: "discord", label: "Discord" },
+    ],
   },
 ] as const;
 
@@ -63,9 +71,10 @@ const tintClass: Record<UseCase["tint"], string> = {
   sky: "bg-use-case-sky",
   amber: "bg-use-case-amber",
   slate: "bg-use-case-slate",
+  mint: "bg-use-case-mint",
 };
 
-function PlatformIcon({ mark }: { mark: PlatformMark }) {
+function PlatformMarkIcon({ mark }: { mark: PlatformMark }) {
   if (mark.kind === "site") {
     return (
       <ExternalLinkSiteIcon
@@ -75,10 +84,17 @@ function PlatformIcon({ mark }: { mark: PlatformMark }) {
       />
     );
   }
-  if (mark.icon === "document") {
-    return <FileTextIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />;
+  if (mark.kind === "embed") {
+    return (
+      <span className="inline-flex size-3.5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5">
+        <EmbedPlatformIcon id={mark.id} />
+      </span>
+    );
   }
-  return <BookOpenIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />;
+  if (mark.icon === "palette") {
+    return <PaletteIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />;
+  }
+  return <UsersIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />;
 }
 
 export function HomeUseCases() {
@@ -123,7 +139,7 @@ export function HomeUseCases() {
                     key={mark.label}
                     className="inline-flex items-center gap-1.5 rounded-md bg-background/80 px-2 py-1 text-xs text-muted-foreground"
                   >
-                    <PlatformIcon mark={mark} />
+                    <PlatformMarkIcon mark={mark} />
                     <span>{mark.label}</span>
                   </li>
                 ))}
