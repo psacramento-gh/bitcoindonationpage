@@ -36,6 +36,7 @@ export default function HomePage() {
         <HomeHero />
         <HomeTrustStrip />
         <HomeProblem />
+        <HomeUseCases />
         <HomeHowItWorks />
         <Suspense fallback={<DonationPageSkeleton />}>
           <ExampleDonationPage />
@@ -43,7 +44,6 @@ export default function HomePage() {
         <HomePaymentMethods />
         <HomeDirectWallet />
         <HomeOpenSource />
-        <HomeUseCases />
         <HomeFree />
         <HomeFaq />
         <HomeFinalCta />
