@@ -963,7 +963,8 @@ export async function markGithubLinkVerified(input: {
       method: input.method,
       subjectId: input.subjectId,
       subjectLogin: input.subjectLogin,
-      verifiedAt: now,
+      // Preserve the first successful verification; rechecks only refresh lastCheckedAt.
+      verifiedAt: sql`COALESCE(${linkVerifications.verifiedAt}, ${now})`,
       lastCheckedAt: now,
       lastError: null,
       updatedAt: now,
@@ -1200,7 +1201,8 @@ export async function markDomainLinkVerified(input: {
       method: input.method,
       subjectId: input.hostname,
       subjectLogin: input.hostname,
-      verifiedAt: now,
+      // Preserve the first successful verification; rechecks only refresh lastCheckedAt.
+      verifiedAt: sql`COALESCE(${linkVerifications.verifiedAt}, ${now})`,
       lastCheckedAt: now,
       lastError: null,
       updatedAt: now,

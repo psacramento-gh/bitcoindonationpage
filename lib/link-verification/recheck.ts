@@ -71,6 +71,7 @@ export async function recheckDueGithubLinkVerifications(input?: {
       proofToken: row.proofToken,
     });
     if (result.ok) {
+      // mark*Verified preserves the original verifiedAt (COALESCE) and refreshes lastCheckedAt.
       await markGithubLinkVerified({
         pageId: row.pageId,
         linkUrl: row.linkUrl,
@@ -138,6 +139,7 @@ export async function recheckDueDomainLinkVerifications(input?: {
       proofToken: row.proofToken,
     });
     if (result.ok) {
+      // mark*Verified preserves the original verifiedAt (COALESCE) and refreshes lastCheckedAt.
       await markDomainLinkVerified({
         pageId: row.pageId,
         linkUrl: row.linkUrl,
