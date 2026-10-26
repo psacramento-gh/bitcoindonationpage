@@ -53,8 +53,13 @@ export function HomeDirectWallet() {
             <div className="rounded-xl border border-border bg-background px-4 py-4 text-sm font-medium">
               Supporter&apos;s wallet
             </div>
-            <div className="hidden text-muted-foreground sm:block" aria-hidden="true">
-              ─────────────→
+            <div className="hidden text-muted-foreground sm:flex sm:items-center" aria-hidden="true">
+              <svg viewBox="0 0 48 12" className="h-3 w-12" aria-hidden>
+                <path
+                  fill="currentColor"
+                  d="M1 5h36.5V2.75L46 6l-8.5 3.25V7H1z"
+                />
+              </svg>
             </div>
             <div className="text-center text-muted-foreground sm:hidden" aria-hidden="true">
               ↓ payment goes directly
