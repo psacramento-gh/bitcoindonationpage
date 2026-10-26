@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 type IconProps = {
   className?: string;
   title?: string;
+  /** When true, hide from assistive tech (use when a visible text label is present). */
+  decorative?: boolean;
 };
 
 function BrandSvg({
@@ -12,7 +14,20 @@ function BrandSvg({
   title,
   children,
   label,
-}: IconProps & { children: React.ReactNode; label: string }) {
+  decorative,
+}: IconProps & { children: React.ReactNode; label: string; decorative?: boolean }) {
+  if (decorative) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className={cn("size-4 shrink-0", className)}
+        fill="currentColor"
+      >
+        {children}
+      </svg>
+    );
+  }
   return (
     <svg
       viewBox="0 0 24 24"
@@ -135,13 +150,15 @@ const SITE_ICONS: Record<
 export function ExternalLinkSiteIcon({
   site,
   className,
+  decorative = false,
 }: {
   site: RecognizedLinkSite;
   className?: string;
+  decorative?: boolean;
 }) {
   if (site === "other") {
     return <Globe aria-hidden className={cn("size-4 shrink-0", className)} />;
   }
   const Icon = SITE_ICONS[site];
-  return <Icon className={className} />;
+  return <Icon className={className} decorative={decorative} />;
 }

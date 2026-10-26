@@ -40,6 +40,12 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-use-case-rose: var(--use-case-rose);
+  --color-use-case-violet: var(--use-case-violet);
+  --color-use-case-sky: var(--use-case-sky);
+  --color-use-case-amber: var(--use-case-amber);
+  --color-use-case-mint: var(--use-case-mint);
+  --color-use-case-slate: var(--use-case-slate);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -85,6 +91,13 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /* Soft pastel surfaces for homepage use-case cards */
+  --use-case-rose: oklch(0.96 0.02 15);
+  --use-case-violet: oklch(0.96 0.025 300);
+  --use-case-sky: oklch(0.96 0.025 240);
+  --use-case-amber: oklch(0.96 0.03 85);
+  --use-case-mint: oklch(0.96 0.025 165);
+  --use-case-slate: oklch(0.96 0.012 255);
 }
 
 .dark {
@@ -121,6 +134,12 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --use-case-rose: oklch(0.27 0.035 15);
+  --use-case-violet: oklch(0.27 0.04 300);
+  --use-case-sky: oklch(0.27 0.04 240);
+  --use-case-amber: oklch(0.27 0.04 85);
+  --use-case-mint: oklch(0.27 0.035 165);
+  --use-case-slate: oklch(0.27 0.02 255);
 }
 
 /*

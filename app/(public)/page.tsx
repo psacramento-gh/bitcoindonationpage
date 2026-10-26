@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { ExampleDonationPage } from "@/components/example-donation-page";
-import { HomeAudience } from "@/components/home/home-audience";
 import { HomeDirectWallet } from "@/components/home/home-direct-wallet";
 import { HomeFinalCta } from "@/components/home/home-final-cta";
 import { HomeFree } from "@/components/home/home-free";
@@ -10,6 +9,7 @@ import { HomeOpenSource } from "@/components/home/home-open-source";
 import { HomePaymentMethods } from "@/components/home/home-payment-methods";
 import { HomeProblem } from "@/components/home/home-problem";
 import { HomeTrustStrip } from "@/components/home/home-trust-strip";
+import { HomeUseCases } from "@/components/home/home-use-cases";
 import { HomeFaq } from "@/components/home-faq";
 import { DonationPageSkeleton } from "@/components/route-loading";
 import { HOME_SHELL_INNER_CLASS } from "@/components/site-chrome";
@@ -43,7 +43,7 @@ export default function HomePage() {
         <HomePaymentMethods />
         <HomeDirectWallet />
         <HomeOpenSource />
-        <HomeAudience />
+        <HomeUseCases />
         <HomeFree />
         <HomeFaq />
         <HomeFinalCta />
