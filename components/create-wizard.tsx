@@ -30,6 +30,7 @@ import {
   firstInvalidCreateFieldId,
   focusFieldById,
   mergeFieldErrors,
+  normalizeDraftLinks,
   validateCreateStep0,
   validateDraftPaymentMethods,
   validatePageContent,
@@ -133,10 +134,15 @@ export function CreateWizard({
     if (continuePending) return;
     setFormError(null);
     if (step === 0) {
-      const nextErrors = validateCreateStep0(draft);
+      const links = normalizeDraftLinks(draft.links);
+      const stepDraft = { ...draft, links };
+      const nextErrors = validateCreateStep0(stepDraft);
       const normalized = draft.slug.trim().toLowerCase();
       const slugError = slugFormatError(normalized);
       if (slugError) nextErrors.slug = slugError;
+      if (links !== draft.links) {
+        update("links", links);
+      }
       if (showStepErrors(nextErrors, 0)) return;
       setErrors({});
       update("slug", normalized);
@@ -186,6 +192,12 @@ export function CreateWizard({
     if (!editKey || !acknowledged || !paymentDetailsAcknowledged || !termsAccepted) {
       return;
     }
+    const links = normalizeDraftLinks(draft.links);
+    const submitted =
+      links === draft.links ? draft : { ...draft, links };
+    if (submitted !== draft) {
+      setDraft(submitted);
+    }
     setPublishing(true);
     setFormError(null);
     try {
@@ -193,7 +205,7 @@ export function CreateWizard({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          draft,
+          draft: submitted,
           editKey,
           acknowledged: true,
           paymentDetailsAcknowledged: true,

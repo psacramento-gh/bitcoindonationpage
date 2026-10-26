@@ -37,7 +37,11 @@ import type { LinkVerificationManageView } from "@/lib/link-verification/types";
 import { draftToContent, pageToDraft, type PageDraft } from "@/lib/types";
 import type { PublicPage } from "@/lib/types";
 import { publicPageUrlFromOrigin, resolvePublicSiteOrigin } from "@/lib/site-url";
-import { clearFieldErrorsForDraftKey, type FieldErrors } from "@/lib/validation";
+import {
+  clearFieldErrorsForDraftKey,
+  normalizeDraftLinks,
+  type FieldErrors,
+} from "@/lib/validation";
 
 function reviveVerificationDates(
   items: LinkVerificationManageView[]
@@ -154,7 +158,12 @@ export function ManageForm({
 
   async function save() {
     if (mutationsBlocked) return;
-    const submitted = draft;
+    const links = normalizeDraftLinks(draft.links);
+    const submitted =
+      links === draft.links ? draft : { ...draft, links };
+    if (submitted !== draft) {
+      setDraft(submitted);
+    }
     setSaving(true);
     setFormError(null);
     try {

@@ -19,6 +19,7 @@ import {
   verificationLinkKey,
 } from "@/lib/link-verification/match";
 import type { LinkVerificationManageView } from "@/lib/link-verification/types";
+import { normalizeExternalUrl } from "@/lib/external-links";
 import { createDraftLink, type DraftLink } from "@/lib/types";
 import type { LinkFieldErrors } from "@/lib/validation";
 import { cn } from "@/lib/utils";
@@ -213,6 +214,12 @@ export function LinksEditor({
                     label="URL"
                     value={link.url}
                     onChange={(value) => updateLink(link.id, "url", value)}
+                    onBlur={() => {
+                      const normalized = normalizeExternalUrl(link.url);
+                      if (normalized !== link.url) {
+                        updateLink(link.id, "url", normalized);
+                      }
+                    }}
                     error={errors.url}
                     placeholder="https://example.com"
                   />

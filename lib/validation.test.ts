@@ -10,6 +10,8 @@ import {
   validateBip47Setup,
   validateBolt12Offer,
   validateBolt12Setup,
+  normalizeDraftLinks,
+  normalizeExternalUrl,
   validateExternalUrl,
   validateLightningAddress,
   validateLinkRow,
@@ -479,6 +481,60 @@ describe("external URLs", () => {
   it("requires a URL when a link row is used", () => {
     expect(validateExternalUrl("").ok).toBe(false);
   });
+
+  it("prepends https:// when no scheme is present", () => {
+    expect(normalizeExternalUrl("www.db.com")).toBe("https://www.db.com");
+    expect(normalizeExternalUrl(" db.com/path ")).toBe("https://db.com/path");
+    expect(normalizeExternalUrl("example.com:8080")).toBe(
+      "https://example.com:8080"
+    );
+    expect(validateExternalUrl("www.db.com").ok).toBe(true);
+    expect(validateExternalUrl("db.com/path").ok).toBe(true);
+  });
+
+  it("keeps explicit http(s) schemes and still rejects others", () => {
+    expect(normalizeExternalUrl("http://example.com")).toBe("http://example.com");
+    expect(normalizeExternalUrl("https://example.com/a")).toBe(
+      "https://example.com/a"
+    );
+    expect(normalizeExternalUrl("javascript:alert(1)")).toBe(
+      "javascript:alert(1)"
+    );
+    expect(validateExternalUrl("ftp://example.com").ok).toBe(false);
+    expect(validateExternalUrl("javascript:alert(1)").ok).toBe(false);
+  });
+
+  it("rejects text that is not a URL after normalizing", () => {
+    expect(validateExternalUrl("hello world").ok).toBe(false);
+  });
+
+  it("normalizes link URLs when converting a draft for save", () => {
+    const draft = emptyDraft();
+    draft.title = "Title";
+    draft.intro = "Intro text for the page.";
+    draft.slug = "example-page";
+    draft.lightningEnabled = true;
+    draft.lightningAddress = "you@example.com";
+    draft.links = [
+      createDraftLink({ label: "Site", url: "www.db.com" }),
+      createDraftLink({ label: "Docs", url: "http://example.com/docs" }),
+    ];
+    const content = draftToContent(draft);
+    expect(content.links).toEqual([
+      { label: "Site", url: "https://www.db.com" },
+      { label: "Docs", url: "http://example.com/docs" },
+    ]);
+    expect(validatePageContent(content)).toEqual({});
+  });
+
+  it("normalizeDraftLinks updates only when needed", () => {
+    const same = [{ id: "1", label: "A", url: "https://a.example" }];
+    expect(normalizeDraftLinks(same)).toBe(same);
+    const schemeless = [{ id: "2", label: "B", url: "b.example" }];
+    expect(normalizeDraftLinks(schemeless)).toEqual([
+      { id: "2", label: "B", url: "https://b.example" },
+    ]);
+  });
 });
 
 describe("link rows", () => {
@@ -487,6 +543,7 @@ describe("link rows", () => {
     expect(validateLinkRow({ label: "Site", url: "" })?.url).toBeTruthy();
     expect(validateLinkRow({ label: "", url: "https://example.com" })?.label).toBeTruthy();
     expect(validateLinkRow({ label: "Site", url: "https://example.com" })).toBeNull();
+    expect(validateLinkRow({ label: "Site", url: "www.db.com" })).toBeNull();
   });
 });
 
