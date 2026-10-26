@@ -21,7 +21,28 @@ export function HomeDirectWallet() {
 
       <figure className="grid gap-4" aria-label="Direct wallet payment flow">
         <div className="mx-auto grid w-full max-w-lg gap-3 text-center">
-          <div className="rounded-xl border border-dashed border-border bg-background/70 px-4 py-3">
+          <div className="relative rounded-xl bg-background/70 px-4 py-3">
+            {/* Single SVG stroke: CSS border-dashed + radius often paints as a double edge. */}
+            <svg
+              aria-hidden
+              className="pointer-events-none absolute inset-0 size-full overflow-visible text-border"
+              fill="none"
+            >
+              <rect
+                stroke="currentColor"
+                strokeWidth="1"
+                strokeDasharray="6 4"
+                vectorEffect="non-scaling-stroke"
+                style={{
+                  x: 0.5,
+                  y: 0.5,
+                  width: "calc(100% - 1px)",
+                  height: "calc(100% - 1px)",
+                  rx: "var(--radius-xl)",
+                  ry: "var(--radius-xl)",
+                }}
+              />
+            </svg>
             <p className="text-sm font-medium text-foreground">{APP_NAME}</p>
             <p className="text-xs text-muted-foreground">presents payment info</p>
           </div>
@@ -32,8 +53,13 @@ export function HomeDirectWallet() {
             <div className="rounded-xl border border-border bg-background px-4 py-4 text-sm font-medium">
               Supporter&apos;s wallet
             </div>
-            <div className="hidden text-muted-foreground sm:block" aria-hidden="true">
-              ─────────────→
+            <div className="hidden text-muted-foreground sm:flex sm:items-center" aria-hidden="true">
+              <svg viewBox="0 0 48 12" className="h-3 w-12" aria-hidden>
+                <path
+                  fill="currentColor"
+                  d="M1 5h36.5V2.75L46 6l-8.5 3.25V7H1z"
+                />
+              </svg>
             </div>
             <div className="text-center text-muted-foreground sm:hidden" aria-hidden="true">
               ↓ payment goes directly
