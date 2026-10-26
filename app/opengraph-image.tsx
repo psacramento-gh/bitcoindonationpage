@@ -46,7 +46,7 @@ export default function OpenGraphImage() {
               maxWidth: 900,
             }}
           >
-            A simple, private way to receive Bitcoin support
+            A simple, free and privacy-first way to receive support in Bitcoin.
           </div>
           <div
             style={{
