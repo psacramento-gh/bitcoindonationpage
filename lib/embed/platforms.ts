@@ -19,9 +19,13 @@ export type PlatformVariant = {
   showEmbedUrl?: boolean;
 };
 
+export type ExportResultKind = "embed" | "qr-payment-details";
+
 export type ExportPlatform = {
   id: string;
   label: string;
+  /** Defaults to embed snippet/link export when omitted. */
+  resultKind?: ExportResultKind;
   format?: EmbedFormat;
   instruction?: string;
   planNote?: string;
@@ -51,8 +55,8 @@ export type ResolvedPlatform = {
 
 /**
  * Destinations shown in Export. Order is the grid order.
- * "Other / generic HTML" stays last. Recommendations live here so they can
- * change without rewriting the drawer.
+ * "QR codes & payment details" stays last. Recommendations live here so they
+ * can change without rewriting the drawer.
  */
 export const EXPORT_PLATFORMS: ExportPlatform[] = [
   {
@@ -192,10 +196,10 @@ export const EXPORT_PLATFORMS: ExportPlatform[] = [
   },
   {
     id: "other",
-    label: "Other / generic HTML",
-    format: "web-component",
-    instruction: "Paste this code into your HTML. A live embed is available under Advanced.",
-    outputKind: "code",
+    label: "QR codes & payment details",
+    resultKind: "qr-payment-details",
+    instruction:
+      "Copy or download QR codes and payment strings for each method on your donation page.",
   },
 ];
 

@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { EXPORT_PLATFORMS, resolvePlatform } from "@/lib/embed/platforms";
 
 describe("export platforms", () => {
-  it("lists Other / generic HTML last", () => {
+  it("lists QR codes & payment details last", () => {
     expect(EXPORT_PLATFORMS.at(-1)?.id).toBe("other");
-    expect(EXPORT_PLATFORMS.at(-1)?.label).toBe("Other / generic HTML");
+    expect(EXPORT_PLATFORMS.at(-1)?.label).toBe("QR codes & payment details");
+    expect(EXPORT_PLATFORMS.at(-1)?.resultKind).toBe("qr-payment-details");
   });
 
   it("recommends different formats for WordPress plans", () => {
@@ -44,6 +45,6 @@ describe("export platforms", () => {
     expect(resolvePlatform("ghost")).toBeNull();
     expect(resolvePlatform("webflow")?.format).toBe("web-component");
     expect(resolvePlatform("docs")?.format).toBe("iframe");
-    expect(resolvePlatform("other")?.format).toBe("web-component");
+    expect(resolvePlatform("other")).toBeNull();
   });
 });

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { PlatformIcon } from "@/components/platform-icons";
+import { QrExportCard } from "@/components/qr-export-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -40,6 +41,7 @@ import {
 import { encodeEmbedSnapshot } from "@/lib/embed/encode";
 import { ensureEmbedCustomElement } from "@/lib/embed/load-renderer";
 import type { ExportPlatform } from "@/lib/embed/platforms";
+import { qrExportMethodsFromContent } from "@/lib/embed/qr-export";
 import type { PageContent } from "@/lib/types";
 import { resolvePublicSiteOrigin } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
@@ -126,7 +128,12 @@ export function ExportDrawer({
   const siteOrigin = resolvePublicSiteOrigin(baseUrl);
   const slug = publicSlug || page.slug;
   const platform = EXPORT_PLATFORMS.find((item) => item.id === platformId) ?? null;
-  const resolved = platformId ? resolvePlatform(platformId, variantId) : null;
+  const isQrPaymentDetails = platform?.resultKind === "qr-payment-details";
+  const resolved = platformId && !isQrPaymentDetails ? resolvePlatform(platformId, variantId) : null;
+  const qrMethods = useMemo(
+    () => (isQrPaymentDetails ? qrExportMethodsFromContent(page) : []),
+    [isQrPaymentDetails, page]
+  );
 
   const absoluteViewFullPageUrl = useMemo(() => {
     if (/^https?:\/\//i.test(viewFullPageUrl)) return viewFullPageUrl;
@@ -313,7 +320,12 @@ export function ExportDrawer({
       <SheetTrigger render={<Button type="button" variant="outline" className="h-11" />}>
         Export
       </SheetTrigger>
-      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-xl">
+      <SheetContent
+        className={cn(
+          "w-full gap-0 overflow-y-auto",
+          shown === "result" && isQrPaymentDetails ? "sm:max-w-2xl" : "sm:max-w-xl"
+        )}
+      >
         <SheetHeader>
           <SheetTitle>Export</SheetTitle>
           <SheetDescription>
@@ -374,6 +386,18 @@ export function ExportDrawer({
             </section>
           ) : null}
 
+          {shown === "result" && isQrPaymentDetails ? (
+            <QrPaymentDetailsScreen
+              title={platform?.label ?? "QR codes & payment details"}
+              instruction={
+                platform?.instruction ??
+                "Copy or download QR codes and payment strings for each method on your donation page."
+              }
+              methods={qrMethods}
+              onBack={() => animateTo("platforms", clearSelection)}
+            />
+          ) : null}
+
           {shown === "result" && resolved ? (
             <ResultScreen
               resolved={resolved}
@@ -422,6 +446,42 @@ export function ExportDrawer({
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+function QrPaymentDetailsScreen({
+  title,
+  instruction,
+  methods,
+  onBack,
+}: {
+  title: string;
+  instruction: string;
+  methods: ReturnType<typeof qrExportMethodsFromContent>;
+  onBack: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <Button type="button" variant="ghost" className="h-9 w-fit px-2" onClick={onBack}>
+          Back
+        </Button>
+        <h2 className="text-base font-medium">{title}</h2>
+        <p className="text-sm">{instruction}</p>
+      </div>
+
+      {methods.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          No payment methods are configured on this page yet.
+        </p>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {methods.map((method) => (
+            <QrExportCard key={method.id} method={method} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
