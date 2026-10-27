@@ -30,3 +30,29 @@ export async function copyText(value: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Copy an image Blob (typically PNG) to the clipboard.
+ * Returns false when the Clipboard API is unavailable or rejects the write.
+ */
+export async function copyImageBlob(
+  blob: Blob,
+  mimeType = "image/png"
+): Promise<boolean> {
+  try {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.clipboard?.write ||
+      typeof ClipboardItem === "undefined"
+    ) {
+      return false;
+    }
+    const item = new ClipboardItem({
+      [mimeType]: blob,
+    });
+    await navigator.clipboard.write([item]);
+    return true;
+  } catch {
+    return false;
+  }
+}

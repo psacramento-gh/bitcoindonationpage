@@ -40,9 +40,15 @@ export {
 export {
   EXPORT_PLATFORMS,
   resolvePlatform,
+  type ExportResultKind,
   type LinkPresentation,
   type ResolvedPlatform,
 } from "@/lib/embed/platforms";
+export {
+  qrExportMethodsFromContent,
+  type QrExportField,
+  type QrExportMethod,
+} from "@/lib/embed/qr-export";
 export {
   buildIframeSnippet,
   buildWebComponentElementSnippet,

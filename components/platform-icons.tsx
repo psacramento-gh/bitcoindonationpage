@@ -1,4 +1,4 @@
-import { BookOpenIcon, CodeXmlIcon, FileCodeIcon } from "lucide-react";
+import { BookOpenIcon, FileCodeIcon, QrCodeIcon } from "lucide-react";
 
 /** Brand paths from Simple Icons (CC0). Generic destinations use interface icons. */
 const BRAND_PATHS: Record<string, string> = {
@@ -21,7 +21,7 @@ export function PlatformIcon({ id }: { id: string }) {
     return <BookOpenIcon aria-hidden="true" className="size-5" />;
   }
   if (id === "other") {
-    return <CodeXmlIcon aria-hidden="true" className="size-5" />;
+    return <QrCodeIcon aria-hidden="true" className="size-5" />;
   }
   const path = BRAND_PATHS[id];
   if (!path) return null;
