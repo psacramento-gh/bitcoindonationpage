@@ -46,9 +46,11 @@ export function QrExportCard({ method }: { method: QrExportMethod }) {
       toast.error("Unable to copy QR code.");
       return;
     }
+    // Pass a Promise into ClipboardItem and start write() inside this click
+    // handler so Safari/iOS keeps the user-gesture context (awaiting PNG
+    // generation before write() rejects on WebKit).
     try {
-      const png = await svgMarkupToPngBlob(markup);
-      const ok = await copyImageBlob(png);
+      const ok = await copyImageBlob(svgMarkupToPngBlob(markup));
       if (!ok) {
         toast.error("Unable to copy QR code to the clipboard.");
         return;
