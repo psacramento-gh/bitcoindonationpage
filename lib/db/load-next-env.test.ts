@@ -25,13 +25,13 @@ describe("loadNextEnvFiles", () => {
     );
 
     const previousNodeEnv = process.env.NODE_ENV;
-    process.env.NODE_ENV = "development";
+    Object.assign(process.env, { NODE_ENV: "development" });
     try {
       delete process.env.BDP_MIGRATE_ENV_PROBE;
       loadNextEnvFiles(dir, process.env, { forceReload: true });
       expect(process.env.BDP_MIGRATE_ENV_PROBE).toBe("from-env-local");
     } finally {
-      process.env.NODE_ENV = previousNodeEnv;
+      Object.assign(process.env, { NODE_ENV: previousNodeEnv });
     }
   });
 
@@ -47,12 +47,13 @@ describe("loadNextEnvFiles", () => {
 
     process.env.BDP_MIGRATE_ENV_PROBE = "already-set";
     const previousNodeEnv = process.env.NODE_ENV;
-    process.env.NODE_ENV = "development";
+    Object.assign(process.env, { NODE_ENV: "development" });
     try {
       loadNextEnvFiles(dir);
       expect(process.env.BDP_MIGRATE_ENV_PROBE).toBe("already-set");
     } finally {
-      process.env.NODE_ENV = previousNodeEnv;
+      Object.assign(process.env, { NODE_ENV: previousNodeEnv });
     }
   });
 });
+
