@@ -17,6 +17,7 @@ import {
   reactivatePage,
   updatePage,
 } from "@/lib/db/queries";
+import { prepareTestDatabase } from "@/lib/db/test-setup";
 import type { PageContent } from "@/lib/types";
 
 const dataDir = mkdtempSync(join(tmpdir(), "bdp-admin-"));
@@ -39,10 +40,11 @@ function content(overrides: Partial<PageContent> = {}): PageContent {
   };
 }
 
-beforeAll(() => {
+beforeAll(async () => {
   delete process.env.DATABASE_URL;
+  delete process.env.DATABASE_URL_UNPOOLED;
   process.env.PGLITE_DATA_DIR = dataDir;
-  resetDbCacheForTests();
+  await prepareTestDatabase();
 });
 
 afterAll(() => {

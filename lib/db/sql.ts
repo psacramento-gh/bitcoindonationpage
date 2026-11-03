@@ -1,3 +1,12 @@
+/**
+ * Historical request-time bootstrap SQL (CREATE IF NOT EXISTS + ALTER chain +
+ * one-shot data updates). Kept only for upgrade-from-legacy tests and fixtures.
+ *
+ * Production and local setup use explicit migrations:
+ * - fresh install: drizzle/0001_canonical_schema.sql
+ * - existing DB: schema adoption verification (lib/db/adopt.ts)
+ * Do not reintroduce this script on the visitor request path.
+ */
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS pages (
   id text PRIMARY KEY,

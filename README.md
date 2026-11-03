@@ -19,33 +19,47 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Without `DATABASE_URL`, the app stores data in a local PGlite database under `.data/pglite`.
+Without `DATABASE_URL`, the app stores data in a local PGlite database under `.data/pglite`. `npm run dev` / `npm run build` run `npm run db:migrate` first.
 
 ## Database
 
-The app applies its own schema on first connection. You do not need a separate migration command.
+Schema changes are applied with an **explicit migration command**. Visitor requests never run DDL, backfills, or legal seeding.
+
+```bash
+npm run db:migrate
+```
+
+Migrations are versioned under `drizzle/`, recorded in `schema_migrations` with checksums, and serialized with a PostgreSQL advisory lock on a **direct** connection. Historical migrations are frozen; do not edit applied files — add a new migration instead.
+
+Every migration must stay **backward-compatible** with the previously deployed app. A failed Vercel build after a successful migrate does **not** reverse the migration; the prior deployment keeps serving against the already-migrated database.
 
 ### Local
 
-Leave `DATABASE_URL` unset. Data is stored in `.data/pglite`.
+Leave `DATABASE_URL` unset. Data is stored in `.data/pglite`. `predev` / `prebuild` migrate that PGlite directory automatically.
 
 To use Postgres locally instead, put a connection string in `.env.local`:
 
 ```bash
 DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DATABASE
+# Optional alias; used preferentially by db:migrate when set.
+# DATABASE_URL_UNPOOLED=postgres://USER:PASSWORD@HOST:5432/DATABASE
 ```
 
 ### Production (Vercel + Neon)
 
-This project needs a PostgreSQL-compatible `DATABASE_URL` on Vercel. Preview and production will not persist pages without it.
+This project needs PostgreSQL on Vercel. Preview and production will not persist pages without it.
 
 1. Open the Vercel project: [bitcoindonationpage](https://vercel.com/sacramentop/bitcoindonationpage/stores)
-2. Install **Neon** from the Vercel Marketplace and connect it to this project for Production, Preview, and Development.
-3. Confirm Vercel created `DATABASE_URL` (Neon may also set `DATABASE_URL_UNPOOLED`; this app uses `DATABASE_URL`).
-4. Add `NEXT_PUBLIC_APP_URL` for Production and Preview, for example `https://bitcoindonationpage.vercel.app`.
-5. Add `CRON_SECRET` (a long random value) for Production and Preview. Vercel Cron calls `/api/cron/cleanup-pages` and `/api/cron/recheck-link-verifications` daily with `Authorization: Bearer <CRON_SECRET>`. Without this secret, cron requests fail closed.
-6. Optional: add `GITHUB_TOKEN` (fine-grained or classic, public-read is enough) so GitHub profile link verification can use higher API rate limits. Without it, unauthenticated limits apply.
-7. Redeploy the latest preview or production deployment.
+2. Install **Neon** from the Vercel Marketplace and connect it for Production, Preview, and Development (Preview must get its **own** Neon branch/database).
+3. Confirm Vercel created:
+   - `DATABASE_URL` — pooled runtime URL used by the app
+   - `DATABASE_URL_UNPOOLED` — direct URL required by `npm run db:migrate` on Vercel (advisory locks are not reliable through PgBouncer)
+4. Set `PRODUCTION_DATABASE_IDENTITY` to the production host/database fingerprint (`hostname/dbname`, no credentials) in **Preview and Production**. Preview migrate/runtime refuse connections whose identity matches this value.
+5. Add `NEXT_PUBLIC_APP_URL` for Production and Preview, for example `https://bitcoindonationpage.vercel.app`.
+6. Add `CRON_SECRET` (a long random value) for Production and Preview. Vercel Cron calls `/api/cron/cleanup-pages` and `/api/cron/recheck-link-verifications` daily with `Authorization: Bearer <CRON_SECRET>`. Without this secret, cron requests fail closed.
+7. Optional: add `GITHUB_TOKEN` (fine-grained or classic, public-read is enough) so GitHub profile link verification can use higher API rate limits. Without it, unauthenticated limits apply.
+8. Optional: `DATABASE_POOL_MAX` (positive integer, default `1`) for the per-instance Postgres pool. Keep `1` until connection-budget measurements justify raising it (candidate: `3`).
+9. Redeploy. `prebuild` runs `db:migrate`; migration failure fails the deployment.
 
 CLI equivalent after `vercel login` and `vercel link`:
 
@@ -53,10 +67,20 @@ CLI equivalent after `vercel login` and `vercel link`:
 npx vercel integration add neon --name bitcoindonationpage-db -e production -e preview -e development
 npx vercel env add NEXT_PUBLIC_APP_URL
 npx vercel env add CRON_SECRET
+npx vercel env add PRODUCTION_DATABASE_IDENTITY
 npx vercel env pull .env.local
 ```
 
-Tables (`pages`, `sessions`, `rate_limits`, `moderation_events`, `admin_sessions`, `link_verifications`) are created automatically the first time the app connects.
+### Self-hosted
+
+1. Provision PostgreSQL and set `DATABASE_URL` (and a direct URL as `DATABASE_URL_UNPOOLED` if you use a pooler).
+2. Run `npm run db:migrate` before starting the app or promoting a release that needs new schema.
+3. Start the app (`npm start`). Missing or mismatched migrations produce an actionable error — the app will not auto-migrate on a visitor request.
+4. Application rollback does not undo migrations. Recover forward with a compatible migration or restore the database from backup.
+
+### Pooling follow-up
+
+Making `DATABASE_POOL_MAX` configurable is separate from choosing the production default. Provider limits, pooled vs unpooled endpoints, and `1` vs `3` measurements remain open work under #134 (do not close #134 until that follow-up is done).
 
 ### Page lifecycle cleanup
 
