@@ -54,7 +54,7 @@ This project needs PostgreSQL on Vercel. Preview and production will not persist
 3. Confirm Vercel created:
    - `DATABASE_URL` — pooled runtime URL used by the app
    - `DATABASE_URL_UNPOOLED` — direct URL required by `npm run db:migrate` on Vercel (advisory locks are not reliable through PgBouncer)
-4. Set `PRODUCTION_DATABASE_IDENTITY` to the production host/database fingerprint (`hostname/dbname`, no credentials) in **Preview and Production**. Preview migrate/runtime refuse connections whose identity matches this value.
+4. Set `PRODUCTION_DATABASE_IDENTITY` to the production host/database fingerprint (`hostname/dbname`, no credentials) in **Preview and Production**. Preview migrate/runtime refuse connections whose identity matches this value. Neon pooled (`*-pooler.*`) and direct hosts are treated as the same identity. Preview builds fail closed until this variable is set.
 5. Add `NEXT_PUBLIC_APP_URL` for Production and Preview, for example `https://bitcoindonationpage.vercel.app`.
 6. Add `CRON_SECRET` (a long random value) for Production and Preview. Vercel Cron calls `/api/cron/cleanup-pages` and `/api/cron/recheck-link-verifications` daily with `Authorization: Bearer <CRON_SECRET>`. Without this secret, cron requests fail closed.
 7. Optional: add `GITHUB_TOKEN` (fine-grained or classic, public-read is enough) so GitHub profile link verification can use higher API rate limits. Without it, unauthenticated limits apply.

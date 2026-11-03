@@ -1,4 +1,4 @@
-import { databaseIdentityFromUrl } from "@/lib/db/connection-url";
+import { databaseIdentitiesMatch } from "@/lib/db/connection-url";
 
 export type PreviewIsolationEnv = Partial<
   Pick<NodeJS.ProcessEnv, "VERCEL_ENV" | "PRODUCTION_DATABASE_IDENTITY">
@@ -17,6 +17,9 @@ export function isPreviewEnvironment(
  *
  * PRODUCTION_DATABASE_IDENTITY must be set in Preview (host[:port]/dbname,
  * no credentials) so the check can run without production secrets.
+ *
+ * Neon pooled (`*-pooler.*`) and direct hostnames are treated as the same
+ * identity, and default port 5432 is ignored.
  */
 export function assertPreviewNotProductionDatabase(
   connectionUrl: string,
@@ -32,9 +35,7 @@ export function assertPreviewNotProductionDatabase(
     );
   }
 
-  const target = databaseIdentityFromUrl(connectionUrl);
-  const expected = productionIdentity.toLowerCase();
-  if (target === expected) {
+  if (databaseIdentitiesMatch(connectionUrl, productionIdentity)) {
     throw new Error(
       "Preview refused: database URL matches PRODUCTION_DATABASE_IDENTITY. " +
         "Preview must use an isolated Neon branch/database, not production."

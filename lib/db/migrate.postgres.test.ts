@@ -222,6 +222,19 @@ describe("preview isolation and pool parsing", () => {
     ).toThrow(/refused/i);
   });
 
+  it("refuses preview pooled Neon URLs that match a direct production identity", () => {
+    expect(() =>
+      assertPreviewNotProductionDatabase(
+        "postgres://u:p@ep-prod-pooler.us-east-1.aws.neon.tech/neondb",
+        {
+          VERCEL_ENV: "preview",
+          PRODUCTION_DATABASE_IDENTITY:
+            "ep-prod.us-east-1.aws.neon.tech/neondb",
+        }
+      )
+    ).toThrow(/refused/i);
+  });
+
   it("allows preview connections that differ from production identity", () => {
     expect(() =>
       assertPreviewNotProductionDatabase("postgres://u:p@preview.example/app", {
