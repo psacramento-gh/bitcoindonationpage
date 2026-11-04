@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { resetDbCacheForTests } from "@/lib/db";
+import { prepareTestDatabase } from "@/lib/db/test-setup";
 import {
   getCurrentLegalDocument,
   getCurrentLegalVersions,
@@ -9,16 +10,18 @@ import {
 } from "@/lib/legal/queries";
 
 describe("legal document queries", () => {
-  beforeEach(() => {
-    resetDbCacheForTests();
+  beforeEach(async () => {
+    delete process.env.DATABASE_URL;
+    delete process.env.DATABASE_URL_UNPOOLED;
     process.env.PGLITE_DATA_DIR = `.data/pglite-legal-test-${Date.now()}-${Math.random()}`;
+    await prepareTestDatabase();
   });
 
   afterEach(() => {
     resetDbCacheForTests();
   });
 
-  it("seeds immutable v1 history and current reporting v2 on first connect", async () => {
+  it("seeds immutable v1 history and current reporting v2 via migrate", async () => {
     const versions = await getCurrentLegalVersions();
     expect(versions).toEqual({ termsVersion: "2", privacyVersion: "2" });
 

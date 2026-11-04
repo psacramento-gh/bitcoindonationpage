@@ -5,15 +5,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetDbCacheForTests, getDb } from "@/lib/db";
 import { ensureLegalDocumentsSeeded } from "@/lib/db/seed-legal";
 import { legalDocuments } from "@/lib/db/schema";
+import { prepareTestDatabase } from "@/lib/db/test-setup";
 import { seedBodyMarkdownV1 } from "@/lib/legal/seed/bodies";
 import { getCurrentLegalVersions, getLegalDocument } from "@/lib/legal/queries";
 
 const dataDir = mkdtempSync(join(tmpdir(), "bdp-legal-seed-"));
 
-beforeAll(() => {
+beforeAll(async () => {
   delete process.env.DATABASE_URL;
+  delete process.env.DATABASE_URL_UNPOOLED;
   process.env.PGLITE_DATA_DIR = dataDir;
-  resetDbCacheForTests();
+  await prepareTestDatabase();
 });
 
 afterAll(() => {

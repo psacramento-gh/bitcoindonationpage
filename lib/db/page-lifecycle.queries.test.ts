@@ -19,6 +19,7 @@ import {
   updatePage,
 } from "@/lib/db/queries";
 import { pages, sessions } from "@/lib/db/schema";
+import { prepareTestDatabase } from "@/lib/db/test-setup";
 import { addCalendarMonthsUtc, lifecycleDeadlinesFrom } from "@/lib/page-lifecycle";
 import type { PageContent } from "@/lib/types";
 
@@ -42,10 +43,11 @@ function content(overrides: Partial<PageContent> = {}): PageContent {
   };
 }
 
-beforeAll(() => {
+beforeAll(async () => {
   delete process.env.DATABASE_URL;
+  delete process.env.DATABASE_URL_UNPOOLED;
   process.env.PGLITE_DATA_DIR = dataDir;
-  resetDbCacheForTests();
+  await prepareTestDatabase();
 });
 
 afterAll(() => {

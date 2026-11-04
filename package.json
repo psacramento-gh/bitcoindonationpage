@@ -5,13 +5,15 @@
   "license": "MIT",
   "scripts": {
     "dev": "next dev",
-    "prebuild": "npm run embed:build",
+    "predev": "npm run db:migrate",
+    "prebuild": "npm run embed:build && npm run db:migrate",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
     "embed:build": "node scripts/build-embed.mjs",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/db-migrate.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
