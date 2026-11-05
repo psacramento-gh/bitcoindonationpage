@@ -10,11 +10,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Code Review Rules
 
-For each actionable finding, include:
-- **Problem:** Explain the bug in plain English for a non-developer.
-- **Trigger:** When does it happen?
-- **Impact:** What happens if it's not fixed?
-- **Fix:** How should it be resolved?
-- **Technical:** Explain the cause with code references.
+For each actionable finding, include these sections. Put each section on its own line, with a blank line between sections — never pack them into one paragraph:
+
+**Problem:** Explain the bug in plain English for a non-developer.
+
+**Trigger:** When does it happen?
+
+**Impact:** What happens if it's not fixed?
+
+**Fix:** How should it be resolved?
+
+**Technical:** Explain the cause with code references.
 
 Be concise. Preserve severity labels and technical rigor. Distinguish confirmed bugs from potential risks.
