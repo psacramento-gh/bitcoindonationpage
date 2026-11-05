@@ -8,26 +8,52 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-
 ## Code Review Rules
 
-For each actionable finding, preserve its severity label and use five clearly separated sections:
+For each actionable finding, preserve its severity label and use exactly five sections in this order: Problem, Trigger, Impact, Fix, Technical.
+
+### Section Content
 
 **Problem:** Explain the bug in plain English, with a concrete example showing actual versus expected behavior.
 
 **Trigger:** Describe the conditions required to reproduce it. Clarify whether the affected code is reachable in production, experimental, or currently unused.
 
-**Impact:** Explain the practical consequences, their severity, and whether the issue should block merging. Consider actual exposure, not just theoretical risk.
+**Impact:** Explain the practical consequences, their severity, and whether the issue should block merging. Consider actual exposure, not just theoretical risks.
 
 **Fix:** Recommend a specific solution and how to verify it, including relevant regression tests.
 
-**Technical:** Provide detailed, actionable guidance for coding agents. Explain the root cause, execution path, and evidence supporting the finding. Reference exact files, functions, and lines when available. Include relevant edge cases, implementation considerations, regression tests, and potential side effects. Prioritize information that helps an agent implement and validate the fix rather than repeating earlier sections.
+**Technical:** Provide detailed, actionable guidance for coding agents. Explain the root cause, execution path, and evidence supporting the finding. Reference exact files, functions, and lines when available. Cover relevant edge cases, implementation considerations, regression tests, and potential side effects. Prioritize information that helps an agent implement and validate the fix rather than repeating earlier sections. Allow additional detail when the issue is complex.
+
+### Markdown Formatting (Mandatory)
+
+- Each section MUST be a separate Markdown paragraph.
+- Insert exactly one completely blank line between sections (`\n\n`).
+- Begin each paragraph with its bold label (`**Problem:**`, etc.).
+- NEVER place two section labels in the same paragraph or line.
+- Do not rely on visual line wrapping or soft line breaks for separation.
+- Keep Technical as the final and potentially longest section.
+
+Required output structure:
+
+```markdown
+**Problem:** Explanation.
+
+**Trigger:** Explanation.
+
+**Impact:** Explanation.
+
+**Fix:** Explanation.
+
+**Technical:** Detailed technical analysis.
+```
 
 ### General Guidelines
 
-- Keep the first four sections concise, accessible, and mostly non-technical. Allow more detail in Technical when warranted.
+- Keep the first four sections concise, accessible, and mostly non-technical.
 - Distinguish confirmed bugs from potential risks; explicitly identify unverified assumptions.
 - Ground findings in actual code behavior. Never invent evidence, file references, or test results.
 - Calibrate severity to realistic impact and current code reachability.
 - Avoid repetition, speculation, unnecessary jargon, and references to these instructions.
+- Report only actionable issues introduced or materially affected by the proposed changes.
+- Before submitting, verify that all five sections are present, correctly ordered, and separated by blank lines.
 - Report only actionable issues introduced or materially affected by the proposed changes.
