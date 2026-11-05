@@ -10,15 +10,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Code Review Rules
 
-For each actionable finding, preserve its severity label and use exactly five sections in this order: Problem, Trigger, Impact, Fix, Technical.
+For each actionable finding, preserve its severity label and use exactly five sections in this order: Problem, Trigger, IMPACT, Fix, Technical.
 
 ### Section Content
+
+**IMPACT:** Explain the practical consequences, their severity, and whether the issue should block merging. Consider actual exposure, not just theoretical risks.
 
 **Problem:** Explain the bug in plain English, with a concrete example showing actual versus expected behavior.
 
 **Trigger:** Describe the conditions required to reproduce it. Clarify whether the affected code is reachable in production, experimental, or currently unused.
-
-**Impact:** Explain the practical consequences, their severity, and whether the issue should block merging. Consider actual exposure, not just theoretical risks.
 
 **Fix:** Recommend a specific solution and how to verify it, including relevant regression tests.
 
@@ -40,7 +40,7 @@ Required output structure:
 
 **Trigger:** Explanation.
 
-**Impact:** Explanation.
+**IMPACT:** Explanation.
 
 **Fix:** Explanation.
 
