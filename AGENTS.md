@@ -35,4 +35,4 @@ For each finding, use exactly this GitHub Markdown structure, with one blank lin
 - Calibrate severity based on demonstrated consequences, current reachability, and whether the affected behavior is introduced or activated by the changes. Avoid overstating urgency for unused experimental code.
 - Keep all five sections separate, with the WARNING callout containing only IMPACT.
 - Verify Markdown formatting before submitting.
-- Do not reference AGENTS.md, review instructions, or formatting rules in findings unless they are directly relevant to the reported bug.
+- Do not reference AGENTS.md.
