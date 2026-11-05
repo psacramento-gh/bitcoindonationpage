@@ -8,18 +8,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+
 ## Code Review Rules
 
-For each actionable finding, include these sections. Put each section on its own line, with a blank line between sections — never pack them into one paragraph:
+For each actionable finding, use separate paragraphs:
 
-**Problem:** Explain the bug in plain English for a non-developer.
+**Problem:** Explain the bug in plain English, with a concrete example.
 
-**Trigger:** When does it happen?
+**Trigger:** When does it happen? Is production affected?
 
-**Impact:** What happens if it's not fixed?
+**Impact:** Explain the consequences and whether it should block merging.
 
-**Fix:** How should it be resolved?
+**Fix:** Suggest a solution and how to verify it.
 
-**Technical:** Explain the cause with code references.
+**Technical:** Provide detailed, actionable analysis for coding agents: root cause, affected code paths, relevant files/lines, edge cases, and implementation considerations.
 
-Be concise. Preserve severity labels and technical rigor. Distinguish confirmed bugs from potential risks.
+Keep the first four sections concise and non-technical. Preserve severity labels. Distinguish confirmed bugs from potential risks. Avoid speculation, unnecessary jargon, and references to these instructions.
