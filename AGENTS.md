@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Code Review Rules
 
-For each actionable finding, preserve its severity label and use exactly five sections in this order: Problem, Trigger, IMPACT, Fix, Technical.
+For each actionable finding, preserve its severity label and use exactly five sections in this order: IMPACT, Problem, Trigger, Fix, Technical.
 
 ### Section Content
 
@@ -28,7 +28,8 @@ For each actionable finding, preserve its severity label and use exactly five se
 
 - Each section MUST be a separate Markdown paragraph.
 - Insert exactly one completely blank line between sections (`\n\n`).
-- Begin each paragraph with its bold label (`**Problem:**`, etc.).
+- Begin each paragraph with its bold label (`**IMPACT:**`, `**Problem:**`, etc.).
+- Always write `IMPACT` in uppercase. Keep the other labels in title case.
 - NEVER place two section labels in the same paragraph or line.
 - Do not rely on visual line wrapping or soft line breaks for separation.
 - Keep Technical as the final and potentially longest section.
@@ -36,11 +37,11 @@ For each actionable finding, preserve its severity label and use exactly five se
 Required output structure:
 
 ```markdown
+**IMPACT:** Explanation.
+
 **Problem:** Explanation.
 
 **Trigger:** Explanation.
-
-**IMPACT:** Explanation.
 
 **Fix:** Explanation.
 
@@ -56,4 +57,3 @@ Required output structure:
 - Avoid repetition, speculation, unnecessary jargon, and references to these instructions.
 - Report only actionable issues introduced or materially affected by the proposed changes.
 - Before submitting, verify that all five sections are present, correctly ordered, and separated by blank lines.
-- Report only actionable issues introduced or materially affected by the proposed changes.
