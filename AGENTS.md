@@ -26,9 +26,12 @@ For each actionable finding, preserve its severity label and use exactly five se
 
 ### Markdown Formatting (Mandatory)
 
-- Each section MUST be a separate Markdown paragraph.
-- Insert exactly one completely blank line between sections (`\n\n`).
-- Begin each paragraph with its bold label (`**IMPACT:**`, `**Problem:**`, etc.).
+- Render IMPACT inside a GitHub Markdown WARNING alert (`> [!WARNING]`).
+- Place `> [!WARNING]` on its own line, followed immediately by `> **IMPACT:**` and the impact description on the next line.
+- Do not put other sections inside the WARNING alert.
+- Each remaining section MUST be a separate Markdown paragraph.
+- Insert exactly one completely blank line (`\n\n`) between sections, including after the WARNING alert.
+- Begin each section with its bold label.
 - Always write `IMPACT` in uppercase. Keep the other labels in title case.
 - NEVER place two section labels in the same paragraph or line.
 - Do not rely on visual line wrapping or soft line breaks for separation.
@@ -37,15 +40,16 @@ For each actionable finding, preserve its severity label and use exactly five se
 Required output structure:
 
 ```markdown
-**IMPACT:** Explanation.
+> [!WARNING]
+> **IMPACT:** Explanation of consequences and merge-blocking severity.
 
-**Problem:** Explanation.
+**Problem:** Explanation with concrete example.
 
-**Trigger:** Explanation.
+**Trigger:** Conditions and production exposure.
 
-**Fix:** Explanation.
+**Fix:** Recommended solution and verification.
 
-**Technical:** Detailed technical analysis.
+**Technical:** Detailed technical analysis for coding agents.
 ```
 
 ### General Guidelines
@@ -56,4 +60,4 @@ Required output structure:
 - Calibrate severity to realistic impact and current code reachability.
 - Avoid repetition, speculation, unnecessary jargon, and references to these instructions.
 - Report only actionable issues introduced or materially affected by the proposed changes.
-- Before submitting, verify that all five sections are present, correctly ordered, and separated by blank lines.
+- Before submitting, verify that the WARNING alert renders correctly and all five sections are present, correctly ordered, and separated by blank lines.
