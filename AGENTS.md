@@ -16,21 +16,22 @@ For each finding, use exactly this GitHub Markdown structure, with one blank lin
 
 ```markdown
 > [!WARNING]
-> **IMPACT:** Practical consequences, production exposure, and whether the issue should block merging.
+> **IMPACT:** Practical consequences, severity, and whether the issue should block merging.
 
 **Problem:** Plain-English explanation with actual vs. expected behavior.
 
-**Trigger:** Conditions that cause the issue and whether the affected code is currently used.
+**Trigger:** Conditions that cause the issue, including production reachability and current usage.
 
 **Fix:** Recommended correction and how to verify it.
 
-**Technical:** Detailed, actionable analysis for coding agents. Identify the root cause, affected code path, relevant files/functions/lines, supporting evidence, implementation considerations, edge cases, and regression tests.
+**Technical:** Detailed, actionable analysis for coding agents. Identify the root cause, exact source file path and function, affected code path, supporting evidence, implementation considerations, edge cases, and regression tests.
 ```
 
 ### Guidelines
 
-- Keep the first four sections concise and non-technical.
-- Make Technical sufficiently detailed for an agent to implement and validate the fix, but avoid repetition and unnecessary boilerplate.
-- Reference exact code locations when useful; never invent evidence or test results.
+- Keep the first four sections concise, accessible, and mostly non-technical.
+- Make Technical sufficiently detailed for an agent to implement and validate the fix, without repetition or unnecessary boilerplate.
+- Include line numbers when useful; never invent code locations, evidence, or test results.
+- Calibrate severity based on demonstrated consequences, current reachability, and whether the affected behavior is introduced or activated by the changes. Avoid overstating urgency for unused experimental code.
 - Keep all five sections separate, with the WARNING callout containing only IMPACT.
-- Verify the Markdown formatting before submitting.
+- Verify Markdown formatting before submitting.
