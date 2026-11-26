@@ -38,10 +38,11 @@ export async function ExampleDonationPage() {
     <section id="example" tabIndex={-1} className="grid gap-6 scroll-mt-16 outline-none">
       <div className="grid gap-3">
         <h2 className="text-2xl font-medium tracking-tight text-balance">
-          One page for all the ways people can support you
+          See what your donation page could look like.
         </h2>
         <p className="max-w-2xl text-muted-foreground text-pretty">
-          Give people one clean link instead of explaining different Bitcoin payment methods individually.
+          A simple, shareable page that brings your Bitcoin payment methods together, making it easier for people to
+          support your work.
         </p>
       </div>
 

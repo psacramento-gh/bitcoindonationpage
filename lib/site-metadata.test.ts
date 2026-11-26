@@ -25,7 +25,7 @@ describe("publicPageMetadata", () => {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Bitcoin Donation Page — Receive Bitcoin support privately",
+        alt: "Bitcoin Donation Page — Free, private-by-design Bitcoin donations",
       },
     ]);
     expect(metadata.twitter).toMatchObject({ card: "summary_large_image" });
@@ -34,7 +34,7 @@ describe("publicPageMetadata", () => {
         url: "/twitter-image",
         width: 1200,
         height: 630,
-        alt: "Bitcoin Donation Page — Receive Bitcoin support privately",
+        alt: "Bitcoin Donation Page — Free, private-by-design Bitcoin donations",
       },
     ]);
   });

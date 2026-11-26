@@ -4,7 +4,13 @@ import { CtaLink } from "@/components/cta-link";
 import { InlineNavLink, NavLink } from "@/components/nav-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { APP_NAME, GITHUB_REPO_URL } from "@/lib/constants";
+import {
+  APP_NAME,
+  GITHUB_ISSUES_URL,
+  GITHUB_REPO_URL,
+  MAINTAINER_CONTACT_EMAIL,
+  MAINTAINER_SITE_URL,
+} from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export const SHELL_INNER_CLASS = "mx-auto w-full max-w-2xl px-4";
@@ -42,16 +48,27 @@ export function SiteHeader({ mode = "full" }: { mode?: SiteHeaderMode }) {
         </Link>
         {!minimalNav ? (
           <nav className="flex shrink-0 items-center gap-1" aria-label="Primary">
-            <div className="mr-1 hidden items-center gap-1 md:flex">
+            <div className="mr-1 hidden items-center gap-1 lg:flex">
               <NavLink href="/#how-it-works" className="px-2.5">
                 How it works
               </NavLink>
-              <NavLink href="/#example" className="px-2.5">
-                Example
+              <NavLink href="/#why-bitcoin" className="px-2.5">
+                Why Bitcoin
+              </NavLink>
+              <NavLink href="/#mission" className="px-2.5">
+                Our mission
               </NavLink>
               <NavLink href="/#faq" className="px-2.5">
                 FAQ
               </NavLink>
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                GitHub
+              </a>
             </div>
             <Button
               nativeButton={false}
@@ -121,14 +138,16 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
             className="flex flex-wrap items-center justify-center gap-y-2 text-center"
           >
             <FooterNavItem showSeparatorAfter>
-              <a
-                href="https://www.psacramento.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={FOOTER_EXTERNAL_LINK_CLASS}
-              >
-                Built by pSacramento
-              </a>
+              <InlineNavLink href="/create">Create a page</InlineNavLink>
+            </FooterNavItem>
+            <FooterNavItem showSeparatorAfter>
+              <InlineNavLink href="/#example">Example</InlineNavLink>
+            </FooterNavItem>
+            <FooterNavItem showSeparatorAfter>
+              <InlineNavLink href="/#mission">Mission</InlineNavLink>
+            </FooterNavItem>
+            <FooterNavItem showSeparatorAfter>
+              <InlineNavLink href="/#faq">FAQ</InlineNavLink>
             </FooterNavItem>
             <FooterNavItem showSeparatorAfter>
               <a
@@ -138,6 +157,34 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 className={FOOTER_EXTERNAL_LINK_CLASS}
               >
                 GitHub
+              </a>
+            </FooterNavItem>
+            <FooterNavItem showSeparatorAfter>
+              <a
+                href={GITHUB_ISSUES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={FOOTER_EXTERNAL_LINK_CLASS}
+              >
+                Feedback
+              </a>
+            </FooterNavItem>
+            <FooterNavItem showSeparatorAfter>
+              <a
+                href={`mailto:${MAINTAINER_CONTACT_EMAIL}`}
+                className={FOOTER_EXTERNAL_LINK_CLASS}
+              >
+                Partnership
+              </a>
+            </FooterNavItem>
+            <FooterNavItem showSeparatorAfter>
+              <a
+                href={MAINTAINER_SITE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={FOOTER_EXTERNAL_LINK_CLASS}
+              >
+                Built by pSacramento
               </a>
             </FooterNavItem>
             <FooterNavItem showSeparatorAfter>

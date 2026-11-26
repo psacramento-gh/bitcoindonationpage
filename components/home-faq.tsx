@@ -2,26 +2,72 @@
 
 import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronDownIcon } from "lucide-react";
+import { APP_NAME, GITHUB_ISSUES_URL, GITHUB_REPO_URL } from "@/lib/constants";
 
 const faqs = [
   {
-    question: "Is Bitcoin Donation Page really free?",
-    answer: "Yes. There are no subscription fees, page fees or platform percentages.",
+    question: "What is Bitcoin Donation Page?",
+    answer: `${APP_NAME} enables people to create shareable pages containing their Bitcoin payment information, so supporters can pay them directly.`,
   },
   {
-    question: "Do you receive or hold my donations?",
+    question: "Who can use Bitcoin Donation Page?",
     answer:
-      "No. Payments go from the supporter's wallet directly to the payment method you provide.",
+      "Anyone. You do not need to prove financial exclusion or belong to a particular group. The project is open to everyone.",
   },
   {
-    question: "What personal information do I have to provide?",
+    question: "Is Bitcoin Donation Page free?",
     answer:
-      "You don't need to register an email address, phone number, name or other personal information to create a page.",
+      "Yes. There are no platform fees, subscriptions or paid features. Bitcoin network fees and wallet provider fees may still apply.",
   },
   {
-    question: "How do I edit my page?",
+    question: "Do I need a bank account?",
     answer:
-      "When you create your page, you receive an Edit Key. The key gives you access to edit it later.",
+      "You do not need a bank account to receive Bitcoin through a compatible wallet. Converting Bitcoin to local currency, if you choose to do so, may involve exchanges or other services with their own requirements.",
+  },
+  {
+    question: "Do I need to provide personal information?",
+    answer:
+      "Creating a donation page does not require mandatory personal information or conventional account registration. Information you voluntarily publish on your page may be public. Hosting infrastructure may handle technical metadata as described in the privacy policy.",
+  },
+  {
+    question: "Do I need a Bitcoin wallet?",
+    answer:
+      "You need compatible Bitcoin payment details before creating a page, usually from a wallet or payment service you already use. See independent resources linked on the homepage or at bitcoin.org for wallet basics.",
+  },
+  {
+    question: "Does Bitcoin Donation Page hold my funds?",
+    answer:
+      "No. The platform never receives or holds donations on your behalf. Payments go from supporters to the payment destinations you configure.",
+  },
+  {
+    question: "Does Bitcoin Donation Page track donations?",
+    answer:
+      "No. The service publishes payment information. It does not process, track or confirm payments.",
+  },
+  {
+    question: "Are Bitcoin donations anonymous?",
+    answer:
+      "No. Bitcoin is not inherently anonymous. Supported payment methods have different privacy characteristics, and on-chain activity may remain publicly observable.",
+  },
+  {
+    question: "Can Bitcoin donations be censored?",
+    answer:
+      "Bitcoin reduces dependence on some centralized financial intermediaries, but internet access, wallet providers, infrastructure and applicable laws still matter. Using Bitcoin does not guarantee uninterrupted access everywhere.",
+  },
+  {
+    question: "Which Bitcoin payment methods are supported?",
+    answer:
+      "Lightning Address, BOLT 12 offers, Silent Payments and BIP47 payment codes. The homepage explains how they differ.",
+  },
+  {
+    question: "How can donors verify a donation recipient?",
+    answer:
+      "From Manage, you can optionally verify association with a GitHub profile or a domain you control. Verification helps donors confirm a link between a page and an online identity; it does not prove legal identity or trustworthiness.",
+  },
+  {
+    question: "How do I manage my donation page?",
+    answer:
+      "When you create a page you receive an Edit Key. Use it on the Edit page flow to update your donation page. Keep the key private and backed up.",
   },
   {
     question: "What happens if I lose my Edit Key?",
@@ -29,25 +75,47 @@ const faqs = [
       "It cannot be recovered. The service stores only a one-way verifier, not the raw key. Without your Edit Key you cannot edit or delete your page.",
   },
   {
-    question: "Which Bitcoin payment methods can I use?",
-    answer: "Lightning Address, BOLT12, Silent Payments and BIP47.",
+    question: "Is receiving Bitcoin donations legal?",
+    answer:
+      "Laws, tax obligations, fundraising rules and reporting duties vary by jurisdiction. The platform does not provide legal or tax advice.",
   },
   {
-    question: "Why can't I add a normal Bitcoin address?",
+    question: "Can I convert Bitcoin donations into local currency?",
     answer:
-      "Repeatedly publishing the same Bitcoin address can make transactions easier to link. Bitcoin Donation Page is intentionally designed around payment methods that avoid that pattern.",
+      "Conversion depends on your circumstances and available exchange or payment services, which may require identity verification or impose regional restrictions.",
   },
   {
-    question: "Does Bitcoin Donation Page make donations anonymous?",
+    question: "What makes Bitcoin Donation Page different?",
     answer:
-      "No. These payment methods can improve privacy in specific ways, but neither Bitcoin nor Bitcoin Donation Page should be treated as an anonymity guarantee.",
+      "It is free, open source, non-custodial and privacy-conscious by design, with no mandatory personal information and no platform payment monitoring.",
+  },
+  {
+    question: "How is the project funded?",
+    answer:
+      "The project is maintained as free and open-source software. There are no platform fees or paid features. Community contributions on GitHub help improve the application over time.",
+  },
+  {
+    question: "How can I contribute or become a partner?",
+    answer: `Open a discussion or issue on GitHub (${GITHUB_ISSUES_URL}) for bugs, ideas and contributions. For partnership conversations, use the contact address in the mission section on this page.`,
   },
 ] as const;
 
 export function HomeFaq() {
   return (
     <section id="faq" tabIndex={-1} className="grid gap-4 scroll-mt-16 outline-none">
-      <h2 className="text-2xl font-medium tracking-tight">FAQ</h2>
+      <h2 className="text-2xl font-medium tracking-tight">Frequently asked questions</h2>
+      <p className="text-sm text-muted-foreground">
+        More technical detail is available in the{" "}
+        <a
+          href={GITHUB_REPO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-primary underline-offset-4 hover:underline"
+        >
+          project documentation on GitHub
+        </a>
+        .
+      </p>
       <div>
         {faqs.map(({ question, answer }) => (
           <Collapsible.Root key={question} defaultOpen={false} className="border-b border-border">

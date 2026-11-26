@@ -1,8 +1,14 @@
 # Bitcoin Donation Page
 
-A simple way to create a privacy-conscious Bitcoin donation page without an account.
+Free, open-source Bitcoin donation pages for financial freedom. Receive support directly, without platform custody or mandatory personal information, using privacy-enhancing Bitcoin payment methods.
 
-Users provide at least one of: a Lightning Address, BOLT 12 (via a BIP 353 human-readable address or a raw offer), Silent Payments, or BIP47 payment information. The service generates a shareable page with payment strings and QR codes. Payments always go directly to the recipient wallet. The platform never tracks donations. Pages are controlled through a secure, non-recoverable Edit Key.
+Bitcoin Donation Page is a free and open-source application that empowers individuals and organizations to receive financial support directly through Bitcoin.
+
+It is designed for anyone seeking an alternative to traditional donation platforms, particularly people experiencing financial exclusion, geographical restrictions, financial censorship or other barriers to receiving support.
+
+The application enables users to create shareable donation pages without conventional account registration, mandatory personal information or dedicated payment infrastructure.
+
+Users provide at least one of: a Lightning Address, BOLT 12 (via a BIP 353 human-readable address or a raw offer), Silent Payments, or BIP47 payment information. The service generates a shareable page with payment strings and QR codes. Bitcoin Donation Page never receives or holds donations on behalf of its users and supports multiple Bitcoin payment methods with different privacy characteristics. Payments always go directly to the recipient wallet. The platform does not track donations. Pages are controlled through a secure, non-recoverable Edit Key.
 
 ## Stack
 

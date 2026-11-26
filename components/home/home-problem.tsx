@@ -1,51 +1,92 @@
-import { IdCardIcon, ServerIcon, WaypointsIcon } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { APP_NAME } from "@/lib/constants";
 
-const painPoints = [
+const comparisonRows = [
   {
-    title: "Reused addresses expose activity",
-    body: "Publishing the same Bitcoin address repeatedly makes transactions associated with that address easier to follow.",
-    icon: WaypointsIcon,
+    traditional: "Account creation may require approval.",
+    bitcoin: "No account approval is required by the Bitcoin protocol.",
   },
   {
-    title: "Donation platforms often want your identity",
-    body: "Many services expect an email address, account or other personal information before you can receive support.",
-    icon: IdCardIcon,
+    traditional: "Services may be geographically restricted.",
+    bitcoin: "Bitcoin operates as a global payment network.",
   },
   {
-    title: "Running payment infrastructure is overkill",
-    body: "Hosting and maintaining a payment server can be too much for someone who simply wants a page where people can support their work.",
-    icon: ServerIcon,
+    traditional: "Identity verification is commonly required.",
+    bitcoin: "Bitcoin itself does not require identity verification.",
+  },
+  {
+    traditional: "Financial institutions may freeze or restrict accounts.",
+    bitcoin: "Self-custody enables individuals to retain direct control over their funds.",
+  },
+  {
+    traditional: "Payments may depend on centralized intermediaries.",
+    bitcoin: "Peer-to-peer payments are possible.",
+  },
+  {
+    traditional: "International payments may involve additional restrictions, delays and fees.",
+    bitcoin: "Cross-border Bitcoin payments are possible without traditional banking infrastructure.",
+  },
+  {
+    traditional: "Financial services may require personal information.",
+    bitcoin: "Bitcoin supports payment methods with different privacy characteristics.",
+  },
+  {
+    traditional: "Payment infrastructure may require subscriptions or technical setup.",
+    bitcoin: `${APP_NAME} provides a free way to publish compatible payment details.`,
   },
 ] as const;
 
 export function HomeProblem() {
   return (
-    <section id="problem" tabIndex={-1} className="grid gap-6 scroll-mt-16 outline-none">
+    <section id="barriers" tabIndex={-1} className="grid gap-6 scroll-mt-16 outline-none">
       <div className="grid gap-3">
         <h2 className="text-2xl font-medium tracking-tight text-balance">
-          Receiving Bitcoin shouldn&apos;t mean publishing a permanent Bitcoin address
+          Traditional financial systems have limitations. Bitcoin offers an alternative.
         </h2>
         <p className="max-w-2xl text-muted-foreground text-pretty">
-          A traditional donation address is easy to publish, but reusing it can expose your transaction history.
-          Other donation platforms may require personal information, charge fees or put another service between
-          you and the people supporting you.
+          Receiving financial support is not equally accessible to everyone. Depending on where you live, your
+          circumstances and the services available to you, conventional payment systems may introduce financial,
+          geographical or administrative barriers.
+        </p>
+        <p className="max-w-2xl text-muted-foreground text-pretty">
+          Bitcoin offers a different way to receive financial support, with less dependence on traditional financial
+          infrastructure.
         </p>
       </div>
-      <ul className="grid gap-4">
-        {painPoints.map(({ title, body, icon: Icon }) => (
-          <li key={title} className="grid gap-2 sm:grid-cols-[auto_1fr] sm:gap-4">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-muted/60">
-              <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-            </div>
-            <div className="grid gap-1">
-              <h3 className="text-base font-medium">{title}</h3>
-              <p className="text-sm leading-6 text-muted-foreground">{body}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p className="text-base font-medium text-foreground">
-        Bitcoin Donation Page is the simpler alternative.
+
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col" className="w-[50%] font-medium">
+              Traditional financial services
+            </TableHead>
+            <TableHead scope="col" className="w-[50%] font-medium">
+              Bitcoin
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {comparisonRows.map(({ traditional, bitcoin }) => (
+            <TableRow key={traditional}>
+              <TableCell className="align-top text-muted-foreground">{traditional}</TableCell>
+              <TableCell className="align-top">{bitcoin}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+
+      <p className="text-sm leading-6 text-muted-foreground text-pretty">
+        Bitcoin has its own limitations, including price volatility, transaction fees, wallet compatibility
+        requirements, internet access requirements and different privacy properties. Third-party wallet providers
+        and exchange services may impose additional restrictions or identity requirements. Control over received
+        funds depends on the wallet or payment service you use.
       </p>
     </section>
   );

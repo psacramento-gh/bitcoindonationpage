@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "@/lib/constants";
 
-export const alt = `${APP_NAME} — Receive Bitcoin support privately`;
+export const alt = `${APP_NAME} — Free, private-by-design Bitcoin donations`;
 export const size = {
   width: 1200,
   height: 630,
@@ -39,25 +39,25 @@ export default function OpenGraphImage() {
             style={{
               display: "flex",
               color: "#18181b",
-              fontSize: 64,
+              fontSize: 56,
               fontWeight: 600,
               letterSpacing: "-0.04em",
               lineHeight: 1.1,
               maxWidth: 900,
             }}
           >
-            A simple, free and privacy-first way to receive support in Bitcoin.
+            Receive Bitcoin donations. Without unnecessary barriers.
           </div>
           <div
             style={{
               display: "flex",
               color: "#52525b",
-              fontSize: 28,
+              fontSize: 26,
               lineHeight: 1.4,
               maxWidth: 820,
             }}
           >
-            No personal-data signup. No platform fees. Donations go directly to your wallet.
+            Create a free donation page. Privacy-conscious, non-custodial and open source.
           </div>
         </div>
         <div
@@ -68,11 +68,9 @@ export default function OpenGraphImage() {
             fontSize: 22,
           }}
         >
-          <span>Open source</span>
+          <span>No personal data required</span>
           <span>·</span>
-          <span>Bitcoin only</span>
-          <span>·</span>
-          <span>Non-custodial</span>
+          <span>Financial freedom first</span>
         </div>
       </div>
     ),

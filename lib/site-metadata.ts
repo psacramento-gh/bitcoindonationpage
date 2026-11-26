@@ -35,7 +35,7 @@ export const CANONICAL_SITE_URL = canonicalSiteUrl();
 
 const OG_IMAGE_PATH = "/opengraph-image";
 const TWITTER_IMAGE_PATH = "/twitter-image";
-const OG_IMAGE_ALT = `${APP_NAME} — Receive Bitcoin support privately`;
+const OG_IMAGE_ALT = `${APP_NAME} — Free, private-by-design Bitcoin donations`;
 
 const sharedOpenGraphImages: NonNullable<Metadata["openGraph"]>["images"] = [
   {
@@ -61,6 +61,8 @@ type PublicPageMetadataOptions = {
   pathname: string;
   /** Use when `title` is `{ absolute: string }` so Open Graph gets the full string. */
   socialTitle?: string;
+  /** Open Graph / Twitter description when it should differ from the meta description. */
+  socialDescription?: string;
   robots?: Metadata["robots"];
 };
 
@@ -75,12 +77,14 @@ export function publicPageMetadata({
   description,
   pathname,
   socialTitle,
+  socialDescription,
   robots,
 }: PublicPageMetadataOptions): Metadata {
   const path = normalizePath(pathname);
   const resolvedSocialTitle =
     socialTitle ??
     (typeof title === "string" ? title : undefined);
+  const resolvedSocialDescription = socialDescription ?? description;
 
   return {
     ...(title !== undefined && { title }),
@@ -91,13 +95,13 @@ export function publicPageMetadata({
       type: "website",
       url: path,
       images: sharedOpenGraphImages,
-      ...(description !== undefined && { description }),
+      ...(resolvedSocialDescription !== undefined && { description: resolvedSocialDescription }),
       ...(resolvedSocialTitle !== undefined && { title: resolvedSocialTitle }),
     },
     twitter: {
       card: "summary_large_image",
       images: sharedTwitterImages,
-      ...(description !== undefined && { description }),
+      ...(resolvedSocialDescription !== undefined && { description: resolvedSocialDescription }),
       ...(resolvedSocialTitle !== undefined && { title: resolvedSocialTitle }),
     },
   };

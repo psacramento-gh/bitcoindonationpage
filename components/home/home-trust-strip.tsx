@@ -2,24 +2,24 @@ import { CodeXmlIcon, ShieldIcon, UserRoundXIcon, WalletIcon } from "lucide-reac
 
 const items = [
   {
-    title: "No personal-data signup",
-    body: "No email, phone number or identity required.",
-    icon: UserRoundXIcon,
+    title: "Free and open source",
+    body: "No subscriptions, paid features or platform fees.",
+    icon: CodeXmlIcon,
   },
   {
-    title: "Direct to your wallet",
-    body: "We never receive or hold donations.",
+    title: "Non-custodial",
+    body: "Donations go directly to your configured payment destinations.",
     icon: WalletIcon,
   },
   {
-    title: "Privacy-conscious payments",
-    body: "No reusable Bitcoin address on your page.",
-    icon: ShieldIcon,
+    title: "No personal data required",
+    body: "No conventional account or mandatory identity verification to create a page.",
+    icon: UserRoundXIcon,
   },
   {
-    title: "Open source",
-    body: "The code is public and can be inspected.",
-    icon: CodeXmlIcon,
+    title: "Privacy by design",
+    body: "Support for privacy-enhancing Bitcoin payment methods, with limitations that vary by method.",
+    icon: ShieldIcon,
   },
 ] as const;
 
