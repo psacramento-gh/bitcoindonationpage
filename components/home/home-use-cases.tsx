@@ -95,7 +95,7 @@ export function HomeUseCases() {
         ))}
       </ul>
 
-      <p className="text-center text-sm text-muted-foreground text-pretty">
+      <p className="text-sm text-muted-foreground text-pretty">
         Open to everyone. No need to explain or justify why you need an alternative.
       </p>
     </section>
