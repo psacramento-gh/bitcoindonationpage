@@ -62,9 +62,32 @@ async function openPglite(): Promise<Handle> {
   };
 }
 
-const POSTGRES_URL =
-  process.env.MIGRATE_POSTGRES_URL ||
+const DEFAULT_RATE_LIMIT_POSTGRES_URL =
   "postgres://bdp:bdp@127.0.0.1:5432/bdp_rate_limit_pg";
+const DEFAULT_MIGRATE_POSTGRES_URL =
+  "postgres://bdp:bdp@127.0.0.1:5432/bdp_migrate_pg";
+
+function samePostgresDatabase(left: string, right: string): boolean {
+  const a = new URL(left);
+  const b = new URL(right);
+  const port = (url: URL) => url.port || "5432";
+  return a.hostname === b.hostname && port(a) === port(b) && a.pathname === b.pathname;
+}
+
+// Migration tests drop the public schema. Keep this suite on its own database
+// even when MIGRATE_POSTGRES_URL points the migration suite at a local server.
+function rateLimitPostgresUrl(): string {
+  const url = process.env.RATE_LIMIT_POSTGRES_URL?.trim() || DEFAULT_RATE_LIMIT_POSTGRES_URL;
+  const migrateUrl = process.env.MIGRATE_POSTGRES_URL?.trim() || DEFAULT_MIGRATE_POSTGRES_URL;
+  if (samePostgresDatabase(url, migrateUrl)) {
+    throw new Error(
+      "RATE_LIMIT_POSTGRES_URL must name a different database from the PostgreSQL migration tests."
+    );
+  }
+  return url;
+}
+
+const POSTGRES_URL = rateLimitPostgresUrl();
 
 function postgresTarget(url: string): string {
   const parsed = new URL(url);
