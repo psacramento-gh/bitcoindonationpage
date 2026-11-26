@@ -75,6 +75,9 @@ export const RATE_LIMITS = {
     windowSeconds: () => envInt("RATE_LIMIT_PAYNYM_WINDOW_SECONDS", 900),
   },
   admin: {
+    // Production default: 10 attempts per 15 minutes.
+    // A Preview deployment may set a shorter window for manual testing.
+    // That override lives in the Preview environment only and does not change these defaults.
     max: () => envInt("RATE_LIMIT_ADMIN_MAX", 10),
     windowSeconds: () => envInt("RATE_LIMIT_ADMIN_WINDOW_SECONDS", 900),
   },

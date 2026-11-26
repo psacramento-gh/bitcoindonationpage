@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { assertHumanRequest, BOT_DENIED_MESSAGE } from "@/lib/bot-protection";
 import { createPageReport, getPageByPublicCode } from "@/lib/db/queries";
-import { isAllowedOrigin, requestIp } from "@/lib/http";
+import { isAllowedOrigin } from "@/lib/http";
 import { isPagePastDeletionDeadline } from "@/lib/page-lifecycle";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import {
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
     await assertHumanRequest(request);
-    await enforceRateLimit("report", requestIp(request.headers));
+    await enforceRateLimit("report", request.headers);
 
     const body = (await request.json()) as {
       publicCode?: unknown;

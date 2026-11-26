@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAllowedOrigin, requestIp } from "@/lib/http";
+import { isAllowedOrigin } from "@/lib/http";
 import { resolvePaynym } from "@/lib/paynym";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { validateBip47PaymentCode } from "@/lib/validation";
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     if (!isAllowedOrigin(request)) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
-    await enforceRateLimit("paynym", requestIp(request.headers));
+    await enforceRateLimit("paynym", request.headers);
 
     const body = (await request.json()) as { paynym?: string };
     const paynym = typeof body.paynym === "string" ? body.paynym : "";

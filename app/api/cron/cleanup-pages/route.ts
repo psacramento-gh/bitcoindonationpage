@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { deletePagesPastDeletionDeadline } from "@/lib/db/queries";
+import { pruneRateLimits } from "@/lib/rate-limit";
 
 const BATCH_SIZE = 100;
 const MAX_BATCHES = 50;
@@ -34,6 +35,8 @@ export async function GET(request: Request) {
       if (result.attempted === 0) break;
       if (result.deleted < BATCH_SIZE) break;
     }
+
+    await pruneRateLimits();
 
     return NextResponse.json({
       ok: true,

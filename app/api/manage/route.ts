@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { deletePage, updatePage } from "@/lib/db/queries";
-import { isAllowedOrigin, requestIp } from "@/lib/http";
+import { isAllowedOrigin } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { destroyCurrentSession, getAuthenticatedPage } from "@/lib/session";
 import { draftToContent, type PageDraft } from "@/lib/types";
@@ -16,7 +16,7 @@ export async function PATCH(request: Request) {
     if (!isAllowedOrigin(request)) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
-    await enforceRateLimit("mutate", requestIp(request.headers));
+    await enforceRateLimit("mutate", request.headers);
     const page = await getAuthenticatedPage();
     if (!page) {
       return NextResponse.json(
@@ -58,7 +58,7 @@ export async function DELETE(request: Request) {
     if (!isAllowedOrigin(request)) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
-    await enforceRateLimit("mutate", requestIp(request.headers));
+    await enforceRateLimit("mutate", request.headers);
     const page = await getAuthenticatedPage();
     if (!page) {
       return NextResponse.json(

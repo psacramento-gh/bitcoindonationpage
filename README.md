@@ -97,7 +97,7 @@ The public page shows a precise per-link badge (for example “GitHub account co
 
 ### Bot protection (application BotID)
 
-`POST /api/pages` and `POST /api/visit` run Vercel **BotID** in application code (`checkBotId` / `initBotId`). That is separate from Firewall managed rules such as **Bot Protection** and **AI Bots**. Turning those dashboard toggles off does **not** disable publish/visit checks.
+`POST /api/pages`, `POST /api/visit`, `POST /api/reports`, and `POST /api/admin/login` run Vercel **BotID** in application code (`checkBotId` / `initBotId`). Administrator login calls BotID only when the app is deployed on Vercel (`VERCEL=1`). A self-hosted server still requires the administrator password and the database rate limit. BotID is separate from Firewall managed rules such as **Bot Protection** and **AI Bots**. Turning those dashboard toggles off does **not** disable these checks.
 
 | Goal | What to do |
 | --- | --- |
@@ -105,17 +105,64 @@ The public page shows a precise per-link badge (for example “GitHub account co
 | Allow agents for testing | Set `BOTID_DISABLED=1` (and ideally `NEXT_PUBLIC_BOTID_DISABLED=1`), then redeploy. Prefer Preview over Production. |
 | Keep protection on, but let one test harness through | Set `BOTID_BYPASS_SECRET` and send header `x-botid-bypass: <secret>`. |
 
-Application-level rate limits remain configurable through environment variables. Optional WAF rate limits in the Vercel Firewall are an additional layer, not a substitute for BotID.
+`BOTID_DISABLED` and `BOTID_BYPASS_SECRET` skip BotID only. They do not skip the password check or the application rate limit. Leave both unset in Production.
+
+BotID can reject unusual automated browsers. A normal desktop or phone browser is the expected way to sign in and to publish a page. The client integration lives in `instrumentation-client.ts` and attaches a token to those `fetch` calls.
+
+### Rate limiting
+
+Limits are counted in the application database on Vercel and on a self-hosted server. A Vercel Firewall rate limit is an additional layer. In the project Firewall, a separate rule for `POST /api/admin/login` (for example 20 requests per 15 minutes per IP) can sit in front of the application limit. Keep the application limit as well.
+
+The address is taken only from infrastructure the deployment trusts:
+
+- On Vercel, the platform headers are `x-vercel-forwarded-for`, then `x-real-ip`, then `x-forwarded-for`. Vercel overwrites them, so a visitor cannot pick a fresh limit by sending their own forwarding header.
+- On a self-hosted server those headers are ignored unless `TRUSTED_PROXY_HOPS` is the number of reverse proxies (1–5) that append the connecting address to `X-Forwarded-For`. The limiter uses the address the proxy appended. Set this only when the app cannot be reached except through that proxy. Vercel does not need this variable.
+- A missing or malformed address shares one bucket. Omitting the header does not open a new limit. If the deployment is not behind trusted infrastructure, every visitor shares that bucket.
+
+IPv4 addresses are limited one address at a time. People behind the same NAT share a bucket.
+
+IPv6 addresses are grouped by /64. Rotating the interface identifier, including privacy extensions, stays in the same bucket. People who share a /64 — a typical home network, and some mobile networks — also share that bucket, so one busy visitor can use up the limit for others on the same prefix.
+
+Equivalent spellings share a bucket: uppercase, leading zeros, compressed and expanded IPv6, and IPv4-mapped IPv6 such as `::ffff:192.0.2.1` (stored as `192.0.2.1`).
+
+Each reservation is a single database statement. A request is allowed only when that statement reserves a free slot. An expired window resets inside the same statement. The behavior is the same on PostgreSQL and on local PGlite.
+
+The database stores a hash of the bucket and the normalized address, not the address itself. Set `RATE_LIMIT_HASH_KEY` to a random secret of at least 128 bits so the hash is keyed:
+
+```bash
+openssl rand -base64 32
+```
+
+That command prints 256 bits. In production, set the key. Without it, the app still stores a SHA-256 hash rather than the raw address, but an IPv4 hash can be reversed by trying every address. Rotating the key starts new windows. The daily cleanup cron deletes rate-limit rows whose window started more than 48 hours ago.
+
+Defaults below apply when the matching environment variable is unset. Preview and Production are separate Vercel environments, so a shorter Preview window does not change Production. Do not lower the Production values.
+
+| Action | Variable prefix | Default |
+| --- | --- | --- |
+| Create a page | `RATE_LIMIT_CREATE` | 5 per hour |
+| Open the editor with an Edit Key | `RATE_LIMIT_VISIT` | 20 per 15 minutes |
+| Edit, delete, or confirm a page | `RATE_LIMIT_MUTATE` | 30 per 15 minutes |
+| BIP 353 resolve | `RATE_LIMIT_BIP353` | 30 per 15 minutes |
+| PayNym resolve | `RATE_LIMIT_PAYNYM` | 30 per 15 minutes |
+| Administrator login | `RATE_LIMIT_ADMIN` | 10 per 15 minutes |
+| Link verification | `RATE_LIMIT_VERIFY` | 20 per 15 minutes |
+| Report a page | `RATE_LIMIT_REPORT` | 5 per hour |
+
+Each variable is `<PREFIX>_MAX` and `<PREFIX>_WINDOW_SECONDS`.
 
 ## Admin moderation
 
 `/admin` is a private moderation area for the site operator. It is separate from page Edit Keys and is disabled unless `ADMIN_PASSWORD` is set.
 
+Generate at least 128 bits of entropy. Do not choose a memorable password. This command prints 256 bits:
+
 ```bash
-ADMIN_PASSWORD=a-long-random-secret
+openssl rand -base64 32
 ```
 
-Treat this as a high-entropy secret. The admin area lists donation pages, can search by slug, title, or payment information, and can deactivate or reactivate hosting. Deactivation does not delete page data, does not expose Edit Keys, and has no effect on the recipient's wallet or Bitcoin funds. Public donation pages include a **Report this page** link; submissions appear under `/admin/reports`.
+Set that value as `ADMIN_PASSWORD`. The login route compares hashes and does not write the password or the session token to logs. Session tokens are stored only as hashes. On Vercel, BotID runs before the password is checked. The database rate limit still applies, including when the password is correct and the limit is already used up. The window opens again on its own when it expires.
+
+The admin area lists donation pages, can search by slug, title, or payment information, and can deactivate or reactivate hosting. Deactivation does not delete page data, does not expose Edit Keys, and has no effect on the recipient's wallet or Bitcoin funds. Public donation pages include a **Report this page** link; submissions appear under `/admin/reports`.
 
 ## Export / Embed
 

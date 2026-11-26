@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { confirmPaymentDetails, PageLifecycleError } from "@/lib/db/queries";
-import { isAllowedOrigin, requestIp } from "@/lib/http";
+import { isAllowedOrigin } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { getAuthenticatedPage } from "@/lib/session";
 
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     if (!isAllowedOrigin(request)) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
-    await enforceRateLimit("mutate", requestIp(request.headers));
+    await enforceRateLimit("mutate", request.headers);
     const page = await getAuthenticatedPage();
     if (!page) {
       return NextResponse.json(

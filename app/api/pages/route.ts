@@ -4,7 +4,6 @@ import { createPage } from "@/lib/db/queries";
 import { isAllowedOrigin } from "@/lib/http";
 import { getCurrentLegalVersions } from "@/lib/legal/queries";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
-import { requestIp } from "@/lib/http";
 import { draftToContent, type PageDraft } from "@/lib/types";
 import {
   firstError,
@@ -21,7 +20,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
     await assertHumanRequest(request);
-    await enforceRateLimit("create", requestIp(request.headers));
+    await enforceRateLimit("create", request.headers);
 
     const body = (await request.json()) as {
       draft?: PageDraft;

@@ -1,7 +1,11 @@
-import { and, eq, lt } from "drizzle-orm";
+import { hmac } from "@noble/hashes/hmac.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+import { lt, sql } from "drizzle-orm";
 import { RATE_LIMITS } from "@/lib/constants";
 import { getDb } from "@/lib/db";
 import { rateLimits } from "@/lib/db/schema";
+import { requestIp } from "@/lib/http";
 
 export class RateLimitError extends Error {
   constructor() {
@@ -10,39 +14,85 @@ export class RateLimitError extends Error {
   }
 }
 
-export async function enforceRateLimit(
-  bucket: keyof typeof RATE_LIMITS,
-  key: string
+type AppDatabase = Awaited<ReturnType<typeof getDb>>;
+
+export type RateLimitReservation = {
+  limit: number;
+  windowMs: number;
+  now?: Date;
+};
+
+let warnedMissingHashKey = false;
+
+/**
+ * One statement reserves a slot. The request is allowed only when the
+ * returned count is still within the limit. Concurrent calls lock the row,
+ * so two requests cannot both keep an increment that the other also wrote.
+ * An expired window resets inside that same statement.
+ *
+ * The stored key is a hash of the bucket and subject. Set
+ * `RATE_LIMIT_HASH_KEY` so the hash is keyed. The address itself is not stored.
+ */
+export async function reserveRateLimit(
+  db: AppDatabase,
+  bucket: string,
+  subject: string,
+  options: RateLimitReservation
 ): Promise<void> {
-  const { max, windowSeconds } = RATE_LIMITS[bucket];
-  const limit = max();
-  const windowMs = windowSeconds() * 1000;
-  const db = await getDb();
-  const id = `${bucket}:${key}`;
-  const now = new Date();
-  const existing = await db
-    .select()
-    .from(rateLimits)
-    .where(eq(rateLimits.key, id))
-    .limit(1);
-  const row = existing[0];
-  if (!row || now.getTime() - row.windowStart.getTime() >= windowMs) {
-    await db
-      .insert(rateLimits)
-      .values({ key: id, windowStart: now, count: 1 })
-      .onConflictDoUpdate({
-        target: rateLimits.key,
-        set: { windowStart: now, count: 1 },
-      });
-    return;
-  }
-  if (row.count >= limit) {
+  const { limit, windowMs } = options;
+  if (!Number.isInteger(limit) || limit < 1 || !Number.isInteger(windowMs) || windowMs < 1) {
     throw new RateLimitError();
   }
-  await db
-    .update(rateLimits)
-    .set({ count: row.count + 1 })
-    .where(and(eq(rateLimits.key, id), lt(rateLimits.count, limit)));
+
+  const now = options.now ?? new Date();
+  const cutoff = new Date(now.getTime() - windowMs);
+  const cap = limit + 1;
+  const key = rateLimitStorageKey(bucket, subject);
+  // ISO strings keep postgres.js from receiving a Date inside a SQL fragment.
+  const nowIso = now.toISOString();
+  const cutoffIso = cutoff.toISOString();
+
+  const updated = await db
+    .insert(rateLimits)
+    .values({ key, windowStart: now, count: 1 })
+    .onConflictDoUpdate({
+      target: rateLimits.key,
+      set: {
+        count: sql`CASE WHEN ${rateLimits.windowStart} <= ${cutoffIso}::timestamptz THEN 1 ELSE LEAST(${rateLimits.count} + 1, ${cap}) END`,
+        windowStart: sql`CASE WHEN ${rateLimits.windowStart} <= ${cutoffIso}::timestamptz THEN ${nowIso}::timestamptz ELSE ${rateLimits.windowStart} END`,
+      },
+    })
+    .returning({ count: rateLimits.count });
+
+  const count = Number(updated[0]?.count);
+  if (!Number.isInteger(count) || count > limit) {
+    throw new RateLimitError();
+  }
+}
+
+export async function enforceRateLimit(
+  bucket: keyof typeof RATE_LIMITS,
+  headerList: Headers
+): Promise<void> {
+  const { max, windowSeconds } = RATE_LIMITS[bucket];
+  const db = await getDb();
+  await reserveRateLimit(db, bucket, requestIp(headerList), {
+    limit: max(),
+    windowMs: windowSeconds() * 1000,
+  });
+}
+
+export function rateLimitStorageKey(bucket: string, subject: string): string {
+  const material = utf8ToBytes(`rate-limit:v1:${bucket}:${subject}`);
+  const secret = process.env.RATE_LIMIT_HASH_KEY?.trim();
+  if (!secret && process.env.VERCEL_ENV === "production" && !warnedMissingHashKey) {
+    warnedMissingHashKey = true;
+    console.warn(
+      "RATE_LIMIT_HASH_KEY is unset in production. Rate-limit identifiers are hashed without a key, so an IPv4 address could be recovered by trying every address. Set RATE_LIMIT_HASH_KEY to a random secret of at least 128 bits."
+    );
+  }
+  if (secret) return bytesToHex(hmac(sha256, utf8ToBytes(secret), material));
+  return bytesToHex(sha256(material));
 }
 
 export async function pruneRateLimits(): Promise<void> {
