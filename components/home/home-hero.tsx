@@ -7,12 +7,11 @@ export function HomeHero() {
     <section className="grid gap-6">
       <p className="text-sm font-medium text-primary">Open source · Bitcoin only · Non-custodial</p>
       <h1 className="text-4xl font-medium tracking-tight text-balance sm:text-5xl">
-        A simple, free and privacy-first way to receive support in Bitcoin.
+        Receive support in Bitcoin when other options aren&apos;t available.
       </h1>
       <p className="max-w-2xl text-lg text-muted-foreground text-pretty">
-        Create a professional donation page for free and share it anywhere. Supporters can send Bitcoin using
-        modern, privacy-conscious payment methods. No personal details required, no platform fees, and donations go
-        directly to your wallet.
+        Create a free, privacy-conscious Bitcoin donation page without a bank account, personal information or your
+        own server. Share it anywhere and receive donations directly in your wallet.
       </p>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <CtaLink href="/create">Create your donation page</CtaLink>
@@ -26,7 +25,7 @@ export function HomeHero() {
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">
-        Free and open source. Edit your page anytime with your Edit Key.
+        No platform fees. No intermediaries holding your funds. Free and open source.
       </p>
     </section>
   );
