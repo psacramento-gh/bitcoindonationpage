@@ -1,5 +1,9 @@
-import Link from "next/link";
 import { APP_NAME, GITHUB_REPO_URL } from "@/lib/constants";
+
+const GITHUB_ISSUES_URL = `${GITHUB_REPO_URL}/issues`;
+const PARTNERSHIP_EMAIL = "psacramento@proton.me";
+
+const linkClassName = "font-medium text-primary underline-offset-4 hover:underline";
 
 export function HomeOpenSource() {
   return (
@@ -12,22 +16,35 @@ export function HomeOpenSource() {
           presented.
         </p>
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <div>
         <a
           href={GITHUB_REPO_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className={`text-sm ${linkClassName}`}
         >
           View source on GitHub →
         </a>
-        <Link href="/privacy" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
-          Read the privacy policy →
-        </Link>
       </div>
-      <p className="rounded-xl bg-muted/60 px-4 py-4 text-sm font-medium text-foreground">
-        {APP_NAME} cannot access your wallet or your funds.
-      </p>
+      <div className="grid gap-3 rounded-xl bg-muted/60 px-4 py-4 text-sm">
+        <p className="font-medium text-foreground">Help make financial freedom more accessible</p>
+        <p className="leading-6 text-muted-foreground text-pretty">
+          We welcome collaboration with organizations, educators, developers and communities working to
+          improve financial accessibility, privacy and independence. If you believe {APP_NAME} could help
+          the people you support, we would like to hear from you.
+        </p>
+        <p className="leading-6 text-muted-foreground text-pretty">
+          Partnership discussions:{" "}
+          <a href={`mailto:${PARTNERSHIP_EMAIL}`} className={linkClassName}>
+            {PARTNERSHIP_EMAIL}
+          </a>
+          . For bugs and feature ideas, prefer{" "}
+          <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer" className={linkClassName}>
+            GitHub issues
+          </a>{" "}
+          so others can follow along. Neither channel provides emergency assistance.
+        </p>
+      </div>
     </section>
   );
 }
