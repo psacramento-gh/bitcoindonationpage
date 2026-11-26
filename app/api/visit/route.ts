@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { assertHumanRequest, BOT_DENIED_MESSAGE } from "@/lib/bot-protection";
 import { editKeyVerifier } from "@/lib/crypto";
 import { getPageByVerifier } from "@/lib/db/queries";
-import { isAllowedOrigin, requestIp } from "@/lib/http";
+import { isAllowedOrigin } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { createAuthenticatedSession } from "@/lib/session";
 
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
     await assertHumanRequest(request);
-    await enforceRateLimit("visit", requestIp(request.headers));
+    await enforceRateLimit("visit", request.headers);
     const body = (await request.json()) as { editKey?: string };
     const editKey = body.editKey?.trim() ?? "";
     const page = editKey ? await getPageByVerifier(editKeyVerifier(editKey)) : null;

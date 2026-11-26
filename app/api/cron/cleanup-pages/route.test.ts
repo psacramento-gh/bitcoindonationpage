@@ -4,7 +4,12 @@ vi.mock("@/lib/db/queries", () => ({
   deletePagesPastDeletionDeadline: vi.fn(async () => ({ deleted: 0, attempted: 0 })),
 }));
 
+vi.mock("@/lib/rate-limit", () => ({
+  pruneRateLimits: vi.fn(async () => undefined),
+}));
+
 import { deletePagesPastDeletionDeadline } from "@/lib/db/queries";
+import { pruneRateLimits } from "@/lib/rate-limit";
 import { GET } from "@/app/api/cron/cleanup-pages/route";
 
 describe("cleanup-pages cron auth", () => {
@@ -18,6 +23,7 @@ describe("cleanup-pages cron auth", () => {
     const response = await GET(new Request("http://localhost/api/cron/cleanup-pages"));
     expect(response.status).toBe(401);
     expect(deletePagesPastDeletionDeadline).not.toHaveBeenCalled();
+    expect(pruneRateLimits).not.toHaveBeenCalled();
   });
 
   it("fails closed when CRON_SECRET is missing", async () => {
@@ -29,6 +35,7 @@ describe("cleanup-pages cron auth", () => {
     );
     expect(response.status).toBe(401);
     expect(deletePagesPastDeletionDeadline).not.toHaveBeenCalled();
+    expect(pruneRateLimits).not.toHaveBeenCalled();
   });
 
   it("runs cleanup for authorized requests", async () => {
@@ -47,5 +54,6 @@ describe("cleanup-pages cron auth", () => {
     expect(body.ok).toBe(true);
     expect(body.deleted).toBe(2);
     expect(deletePagesPastDeletionDeadline).toHaveBeenCalled();
+    expect(pruneRateLimits).toHaveBeenCalled();
   });
 });

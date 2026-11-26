@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveBip353Bolt12Offer } from "@/lib/bip353";
-import { isAllowedOrigin, requestIp } from "@/lib/http";
+import { isAllowedOrigin } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     if (!isAllowedOrigin(request)) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
-    await enforceRateLimit("bip353", requestIp(request.headers));
+    await enforceRateLimit("bip353", request.headers);
 
     const body = (await request.json()) as { address?: string };
     const address = typeof body.address === "string" ? body.address : "";

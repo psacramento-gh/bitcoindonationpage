@@ -14,7 +14,7 @@ import {
   canonicalGithubProfileUrl,
   isVerifiableGithubProfileUrl,
 } from "@/lib/link-verification/github-profile";
-import { isAllowedOrigin, publicPageUrl, requestIp } from "@/lib/http";
+import { isAllowedOrigin, publicPageUrl } from "@/lib/http";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { getAuthenticatedPage } from "@/lib/session";
 
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     if (!isAllowedOrigin(request)) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
-    await enforceRateLimit("verify", requestIp(request.headers));
+    await enforceRateLimit("verify", request.headers);
     const page = await getAuthenticatedPage();
     if (!page) {
       return NextResponse.json(
