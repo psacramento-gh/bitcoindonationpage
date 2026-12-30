@@ -91,6 +91,27 @@ describe("saveManageDraft", () => {
     }
   });
 
+  it("reconciles to success when persisted content matches after trim normalization", async () => {
+    const submitted = { ...baseDraft, title: "  Saved on server  " };
+    const serverDraft = { ...baseDraft, title: "Saved on server" };
+    const outcome = await saveManageDraft({
+      submitted,
+      savedDraft: baseDraft,
+      deps: mockDeps({
+        patch: async () => {
+          throw new TypeError("Failed to fetch");
+        },
+        get: async () =>
+          Response.json({
+            slug: "helpcats",
+            publicCode: "abc123",
+            draft: serverDraft,
+          }),
+      }),
+    });
+    expect(outcome.kind).toBe("success");
+  });
+
   it("reconciles to success when PATCH connection is lost after commit", async () => {
     const submitted = { ...baseDraft, title: "Saved on server" };
     let patchCalls = 0;

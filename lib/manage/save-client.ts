@@ -2,7 +2,7 @@ import {
   MANAGE_RECONCILE_TIMEOUT_MS,
   MANAGE_SAVE_TIMEOUT_MS,
 } from "@/lib/manage/constants";
-import { draftsEqual } from "@/lib/manage/drafts-equal";
+import { persistedDraftsEqual } from "@/lib/manage/persisted-draft-equal";
 import { pageToDraft, type PageDraft } from "@/lib/types";
 import type { FieldErrors } from "@/lib/validation";
 
@@ -94,14 +94,14 @@ export async function reconcileUncertainSave(input: {
     };
   }
   const serverDraft = state.draft;
-  if (draftsEqual(serverDraft, input.submitted)) {
+  if (persistedDraftsEqual(serverDraft, input.submitted)) {
     return {
       kind: "success",
       slug: state.slug ?? input.submitted.slug,
       publicCode: state.publicCode ?? "",
     };
   }
-  if (draftsEqual(serverDraft, input.savedDraft)) {
+  if (persistedDraftsEqual(serverDraft, input.savedDraft)) {
     return {
       kind: "server_error",
       message: "Unable to save changes. Please try again.",
