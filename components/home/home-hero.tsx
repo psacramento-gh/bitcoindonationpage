@@ -7,7 +7,7 @@ export function HomeHero() {
     <section className="grid gap-6">
       <p className="text-sm font-medium text-primary">Open source · Bitcoin only · Non-custodial</p>
       <h1 className="text-4xl font-medium tracking-tight text-balance sm:text-5xl">
-        Receive support in Bitcoin when other options aren&apos;t available.
+        A simple, free and privacy-first way to receive support in Bitcoin.
       </h1>
       <p className="max-w-2xl text-lg text-muted-foreground text-pretty">
         Create a free, privacy-conscious Bitcoin donation page without a bank account, personal information or your
