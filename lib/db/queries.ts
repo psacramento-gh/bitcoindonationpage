@@ -295,35 +295,35 @@ export async function updatePage(
   content: PageContent
 ): Promise<PublicPage> {
   const db = await getDb();
-  const current = await getPageById(pageId);
-  if (!current) {
-    const error = new Error("Page not found.");
-    error.name = "NotFoundError";
-    throw error;
-  }
   const now = new Date();
-  await db
-    .update(pages)
-    .set({
-      slug: content.slug,
-      title: content.title,
-      intro: content.intro,
-      links: content.links,
-      accentColor: normalizeAccentColor(content.accentColor),
-      lightningAddress: content.lightningAddress,
-      bolt12Offer: content.bolt12Offer,
-      bolt12Bip353Address: content.bolt12Bip353Address,
-      silentPaymentAddress: content.silentPaymentAddress,
-      bip47Paynym: content.bip47Paynym,
-      bip47PaymentCode: content.bip47PaymentCode,
-      showPaymentMethodDetails: content.showPaymentMethodDetails !== false,
-      updatedAt: now,
-    })
-    .where(eq(pages.id, pageId));
-  await syncLinkVerificationsForPageLinks(pageId, content.links);
-  const updated = await getPageById(pageId);
-  if (!updated) throw new Error("Page not found.");
-  return updated;
+  return db.transaction(async (tx) => {
+    const updated = await tx
+      .update(pages)
+      .set({
+        slug: content.slug,
+        title: content.title,
+        intro: content.intro,
+        links: content.links,
+        accentColor: normalizeAccentColor(content.accentColor),
+        lightningAddress: content.lightningAddress,
+        bolt12Offer: content.bolt12Offer,
+        bolt12Bip353Address: content.bolt12Bip353Address,
+        silentPaymentAddress: content.silentPaymentAddress,
+        bip47Paynym: content.bip47Paynym,
+        bip47PaymentCode: content.bip47PaymentCode,
+        showPaymentMethodDetails: content.showPaymentMethodDetails !== false,
+        updatedAt: now,
+      })
+      .where(eq(pages.id, pageId))
+      .returning();
+    if (!updated[0]) {
+      const error = new Error("Page not found.");
+      error.name = "NotFoundError";
+      throw error;
+    }
+    await syncLinkVerificationsForPageLinks(pageId, content.links, tx);
+    return toPublicPage(updated[0]);
+  });
 }
 
 export async function deletePage(pageId: string): Promise<void> {
@@ -784,9 +784,12 @@ function toLinkVerificationManageView(
  * Drop verifications whose URL is no longer on the page (or no longer eligible
  * for that provider — e.g. not a GitHub profile / not a custom domain).
  */
+type DbExecutor = Pick<Awaited<ReturnType<typeof getDb>>, "select" | "delete">;
+
 export async function syncLinkVerificationsForPageLinks(
   pageId: string,
-  links: ExternalLink[]
+  links: ExternalLink[],
+  executor?: DbExecutor
 ): Promise<void> {
   const keep = new Set<string>();
   for (const link of links) {
@@ -795,7 +798,7 @@ export async function syncLinkVerificationsForPageLinks(
     const domain = canonicalDomainLinkUrl(link.url);
     if (domain) keep.add(domain);
   }
-  const db = await getDb();
+  const db = executor ?? (await getDb());
   const existing = await db
     .select()
     .from(linkVerifications)

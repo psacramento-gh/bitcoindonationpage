@@ -37,6 +37,8 @@ import type { LinkVerificationManageView } from "@/lib/link-verification/types";
 import { draftToContent, pageToDraft, type PageDraft } from "@/lib/types";
 import type { PublicPage } from "@/lib/types";
 import { publicPageUrlFromOrigin, resolvePublicSiteOrigin } from "@/lib/site-url";
+import { draftsEqual } from "@/lib/manage/drafts-equal";
+import { saveManageDraft } from "@/lib/manage/save-client";
 import {
   clearFieldErrorsForDraftKey,
   normalizeDraftLinks,
@@ -51,20 +53,6 @@ function reviveVerificationDates(
     verifiedAt: item.verifiedAt ? new Date(item.verifiedAt) : null,
     lastCheckedAt: item.lastCheckedAt ? new Date(item.lastCheckedAt) : null,
   }));
-}
-
-function draftsEqual(a: PageDraft, b: PageDraft): boolean {
-  if (a.links.length !== b.links.length) return false;
-  for (let index = 0; index < a.links.length; index += 1) {
-    const left = a.links[index];
-    const right = b.links[index];
-    if (left.label !== right.label || left.url !== right.url) return false;
-  }
-  const keys = Object.keys(a) as (keyof PageDraft)[];
-  return keys.every((key) => {
-    if (key === "links") return true;
-    return a[key] === b[key];
-  });
 }
 
 export function ManageForm({
@@ -90,6 +78,7 @@ export function ManageForm({
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [formWarning, setFormWarning] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -115,6 +104,25 @@ export function ManageForm({
       clearFieldErrorsForDraftKey(current, key, previous, value)
     );
     setFormError(null);
+    setFormWarning(null);
+  }
+
+  function refreshLinkVerifications() {
+    void (async () => {
+      try {
+        const verifyResponse = await fetch("/api/manage/link-verifications");
+        if (verifyResponse.ok) {
+          const verifyData = (await verifyResponse.json()) as {
+            verifications?: LinkVerificationManageView[];
+          };
+          if (verifyData.verifications) {
+            setVerifications(reviveVerificationDates(verifyData.verifications));
+          }
+        }
+      } catch {
+        // Keep local verification state if refresh fails.
+      }
+    })();
   }
 
   async function confirmPaymentDetails() {
@@ -166,40 +174,38 @@ export function ManageForm({
     }
     setSaving(true);
     setFormError(null);
+    setFormWarning(null);
     try {
-      const response = await fetch("/api/manage", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draft: submitted }),
+      const outcome = await saveManageDraft({
+        submitted,
+        savedDraft,
       });
-      const data = (await response.json()) as {
-        error?: string;
-        errors?: FieldErrors;
-        slug?: string;
-        publicCode?: string;
-      };
-      if (!response.ok) {
-        setErrors(data.errors ?? {});
-        setFormError(data.error || "Unable to save changes.");
+      if (outcome.kind === "validation_error") {
+        setErrors(outcome.errors);
+        setFormError(outcome.message);
         return;
       }
-      const savedSlug = data.slug ?? submitted.slug;
-      const publicCode = data.publicCode ?? page.publicCode;
+      if (outcome.kind === "auth_error" || outcome.kind === "forbidden") {
+        setFormError(outcome.message);
+        return;
+      }
+      if (outcome.kind === "rate_limit" || outcome.kind === "server_error") {
+        setFormError(outcome.message);
+        return;
+      }
+      if (outcome.kind === "unconfirmed" || outcome.kind === "timeout") {
+        setFormWarning(outcome.message);
+        return;
+      }
+      if (outcome.kind === "concurrent_edit") {
+        setFormWarning(outcome.message);
+        return;
+      }
+
+      const savedSlug = outcome.slug;
+      const publicCode = outcome.publicCode || page.publicCode;
       const persisted = { ...submitted, slug: savedSlug };
       setSavedDraft(persisted);
-      try {
-        const verifyResponse = await fetch("/api/manage/link-verifications");
-        if (verifyResponse.ok) {
-          const verifyData = (await verifyResponse.json()) as {
-            verifications?: LinkVerificationManageView[];
-          };
-          if (verifyData.verifications) {
-            setVerifications(reviveVerificationDates(verifyData.verifications));
-          }
-        }
-      } catch {
-        // Keep local verification state if refresh fails.
-      }
       setDraft((current) => {
         if (draftsEqual(current, submitted)) {
           return persisted;
@@ -210,6 +216,7 @@ export function ManageForm({
         return current;
       });
       setFormError(null);
+      setFormWarning(null);
       setErrors({});
       router.refresh();
       toast.success("Your page has been updated", {
@@ -224,8 +231,7 @@ export function ManageForm({
             ),
         },
       });
-    } catch {
-      setFormError("Unable to save changes. Please try again.");
+      refreshLinkVerifications();
     } finally {
       setSaving(false);
     }
@@ -402,6 +408,13 @@ export function ManageForm({
             </AlertDialogContent>
           </AlertDialog>
         </section>
+      ) : null}
+
+      {formWarning ? (
+        <Alert>
+          <AlertTitle>Save not confirmed</AlertTitle>
+          <AlertDescription>{formWarning}</AlertDescription>
+        </Alert>
       ) : null}
 
       {formError ? (
